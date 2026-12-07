@@ -1,12 +1,11 @@
 /**
- * Huwiyati API — Authentication Service
- * Wraps all /api/v1/Account endpoints from the real ASP.NET Core backend.
+ * Huwiyati API — Authentication & User Management Service
+ * Wraps /api/v1/Auth, /api/v1/Password, /api/v1/Profile, and /api/v1/users-management
+ * endpoints from the ASP.NET Core backend.
  *
  * Response shape from backend:
  *   { isSuccess, statusCode, message, data, errors }
  */
-
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5237";
 
 // ─── Shared utilities ──────────────────────────────────────────────────────────
 
@@ -81,6 +80,7 @@ export interface LoginPayload {
   nationalNumber: string;
   password: string;
   requestedRole: string;
+  organizationId?: string;
   branchId?: string;
   deviceIdentifier: string;
   deviceName?: string;
@@ -178,58 +178,58 @@ export interface ReactivatePayload {
 
 // ─── API calls ─────────────────────────────────────────────────────────────────
 
-/** POST /api/v1/Account/register */
+/** POST /api/v1/Auth/register */
 export async function apiRegister(payload: RegisterPayload) {
-  return apiFetch<RegisterResult>("POST", "/api/v1/Account/register", payload);
+  return apiFetch<RegisterResult>("POST", "/api/v1/Auth/register", payload);
 }
 
-/** POST /api/v1/Account/login */
+/** POST /api/v1/Auth/login */
 export async function apiLogin(payload: LoginPayload) {
-  return apiFetch<LoginResult>("POST", "/api/v1/Account/login", payload);
+  return apiFetch<LoginResult>("POST", "/api/v1/Auth/login", payload);
 }
 
-/** POST /api/v1/Account/verify-otp — confirms email OTP after register */
+/** POST /api/v1/Auth/verify-otp — confirms email OTP after register */
 export async function apiVerifyOtp(payload: VerifyOtpPayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/verify-otp", payload);
+  return apiFetch<void>("POST", "/api/v1/Auth/verify-otp", payload);
 }
 
-/** POST /api/v1/Account/verify-device — confirms a new browser/device */
+/** POST /api/v1/Auth/verify-device — confirms a new browser/device */
 export async function apiVerifyDevice(payload: VerifyDevicePayload) {
-  return apiFetch<LoginResult>("POST", "/api/v1/Account/verify-device", payload);
+  return apiFetch<LoginResult>("POST", "/api/v1/Auth/verify-device", payload);
 }
 
-/** POST /api/v1/Account/forgot-password */
+/** POST /api/v1/Password/forgot-password */
 export async function apiForgotPassword(payload: ForgotPasswordPayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/forgot-password", payload);
+  return apiFetch<void>("POST", "/api/v1/Password/forgot-password", payload);
 }
 
-/** POST /api/v1/Account/verify-reset-code */
+/** POST /api/v1/Password/verify-reset-code */
 export async function apiVerifyResetCode(payload: VerifyResetPayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/verify-reset-code", payload);
+  return apiFetch<void>("POST", "/api/v1/Password/verify-reset-code", payload);
 }
 
-/** POST /api/v1/Account/reset-password */
+/** POST /api/v1/Password/reset-password */
 export async function apiResetPassword(payload: ResetPasswordPayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/reset-password", payload);
+  return apiFetch<void>("POST", "/api/v1/Password/reset-password", payload);
 }
 
-/** POST /api/v1/Account/request-otp — resend OTP for deactivated accounts */
+/** POST /api/v1/Profile/request-otp — resend OTP for deactivated accounts */
 export async function apiRequestOtp(payload: RequestOtpPayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/request-otp", payload);
+  return apiFetch<void>("POST", "/api/v1/Profile/request-otp", payload);
 }
 
-/** POST /api/v1/Account/deactivate */
+/** POST /api/v1/Profile/deactivate-account */
 export async function apiDeactivateAccount(payload: DeactivatePayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/deactivate", payload);
+  return apiFetch<void>("POST", "/api/v1/Profile/deactivate-account", payload);
 }
 
-/** POST /api/v1/Account/reactivate */
+/** POST /api/v1/Profile/reactivate-account */
 export async function apiReactivateAccount(payload: ReactivatePayload) {
-  return apiFetch<void>("POST", "/api/v1/Account/reactivate", payload);
+  return apiFetch<void>("POST", "/api/v1/Profile/reactivate-account", payload);
 }
 
 /**
- * POST /api/v1/Account/refresh-token
+ * POST /api/v1/Auth/refresh-token
  * Rotates the refresh token and returns a fresh JWT access token.
  */
 export async function apiRefreshToken(): Promise<string | null> {
@@ -237,32 +237,32 @@ export async function apiRefreshToken(): Promise<string | null> {
 }
 
 /**
- * GET /api/v1/Account/citizen-status/{nationalNumber}
+ * GET /api/v1/users-management/citizen-status/{nationalNumber}
  * Retrieves citizen online account registration and activation status (Employee, Admin).
  */
 export async function apiGetCitizenAccountStatus(nationalNumber: string) {
   return apiClient.get<CitizenAccountStatusDto>(
-    `/api/v1/Account/citizen-status/${encodeURIComponent(nationalNumber.trim())}`
+    `/api/v1/users-management/citizen-status/${encodeURIComponent(nationalNumber.trim())}`
   );
 }
 
 /**
- * POST /api/v1/Account/activate-citizen
+ * POST /api/v1/users-management/activate-citizen
  * Staff-initiated manual activation of a registered citizen account.
  */
 export async function apiActivateCitizenAccount(nationalNumber: string) {
   return apiClient.post<CitizenAccountStatusDto>(
-    "/api/v1/Account/activate-citizen",
+    "/api/v1/users-management/activate-citizen",
     { nationalNumber: nationalNumber.trim() }
   );
 }
 
 /**
- * GET /api/v1/Account/all-users
+ * GET /api/v1/users-management/all-users
  * Retrieves all platform user accounts for SuperAdmin administration.
  */
 export async function apiGetAllUserAccounts() {
-  return apiClient.get<RegisteredUserAccountDto[]>("/api/v1/Account/all-users");
+  return apiClient.get<RegisteredUserAccountDto[]>("/api/v1/users-management/all-users");
 }
 
 /**

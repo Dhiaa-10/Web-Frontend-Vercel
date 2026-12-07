@@ -367,7 +367,7 @@ class HttpAdminService implements IAdminService {
       const requestPhotos = new Map<string, string>();
       try {
         const [srRes, cardsRes] = await Promise.allSettled([
-          apiClient.get<any[]>("/api/v1/service-requests"),
+          apiClient.get<any[]>("/api/v1/employee/service-requests"),
           apiClient.get<any[]>("/api/v1/national-id-cards"),
         ]);
         if (srRes.status === "fulfilled" && Array.isArray(srRes.value.data)) {

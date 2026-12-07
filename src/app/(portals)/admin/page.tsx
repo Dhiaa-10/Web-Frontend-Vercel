@@ -329,7 +329,7 @@ export default function SuperAdminOverviewPage() {
               <div className="flex justify-between items-center py-2 border-b border-slate-100">
                 <span className="text-slate-600">واجهة برمجة التطبيقات (API):</span>
                 <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  ASP.NET Core (Port 5237)
+                  ASP.NET Core Web API
                 </span>
               </div>
               <div className="flex justify-between items-center py-2 border-b border-slate-100">

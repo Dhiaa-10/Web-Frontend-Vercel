@@ -4,24 +4,32 @@ import { translateBackendError } from "@/lib/utils/errorTranslator";
 
 /**
  * Resolves the backend API base URL dynamically:
- * - If running in browser and accessed via LAN IP or custom host (not localhost),
- *   it automatically connects to the same host on port 5237.
- * - Otherwise falls back to NEXT_PUBLIC_API_BASE_URL or http://localhost:5237.
+ * - In the browser: defaults to "" (same-origin) so all `/api/*` and `/uploads/*`
+ *   requests route through Next.js `rewrites()` in `next.config.ts` to the
+ *   configured backend, avoiding browser CORS issues on Vercel and locally.
+ * - If NEXT_PUBLIC_DIRECT_API === "true" and NEXT_PUBLIC_API_BASE_URL is set,
+ *   requests are sent directly to that origin instead of the Next.js proxy.
+ * - On the server (SSR/Node): uses BACKEND_API_URL, NEXT_PUBLIC_API_BASE_URL,
+ *   or falls back to the hosted backend URL.
  */
+const DEFAULT_BACKEND_URL = "https://huwiyati-base.runasp.net";
+
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (typeof window !== "undefined") {
-    const hostname = window.location.hostname;
-    if (hostname && hostname !== "localhost" && hostname !== "127.0.0.1") {
-      if (envUrl && (envUrl.includes("localhost") || envUrl.includes("127.0.0.1"))) {
-        return envUrl.replace(/localhost|127\.0\.0\.1/, hostname);
-      }
-      if (!envUrl) {
-        return `http://${hostname}:5237`;
-      }
+    if (
+      process.env.NEXT_PUBLIC_DIRECT_API === "true" &&
+      process.env.NEXT_PUBLIC_API_BASE_URL
+    ) {
+      return process.env.NEXT_PUBLIC_API_BASE_URL.replace(/\/+$/, "");
     }
+    return "";
   }
-  return envUrl || "http://localhost:5237";
+
+  const serverUrl =
+    process.env.BACKEND_API_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    DEFAULT_BACKEND_URL;
+  return serverUrl.replace(/\/+$/, "");
 }
 
 /**
@@ -74,7 +82,7 @@ class ApiClient {
           return null;
         }
 
-        const res = await fetch(`${this.baseUrl}/api/v1/Account/refresh-token`, {
+        const res = await fetch(`${this.baseUrl}/api/v1/Auth/refresh-token`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -175,8 +183,8 @@ class ApiClient {
     if (
       res.status === 401 &&
       !isRetry &&
-      !endpoint.includes("/Account/refresh-token") &&
-      !endpoint.includes("/Account/login")
+      !endpoint.includes("/Auth/refresh-token") &&
+      !endpoint.includes("/Auth/login")
     ) {
       const newToken = await this.refreshToken();
       if (newToken) {

@@ -36,7 +36,6 @@ import {
 } from "@/lib/api/authService";
 import { employeesService } from "@/lib/api/employeesService";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
-import { getApiBaseUrl } from "@/lib/api/client";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -549,7 +548,7 @@ export default function LoginPage() {
         "جهاز جديد! تم إرسال رمز التحقق إلى بريدك الإلكتروني المسجّل. أدخله أدناه خلال 5 دقائق."
       );
     } catch (err) {
-      setErrorMessage("تعذّر الاتصال بالخادم. تحقق من أن الباكند يعمل على المنفذ 5237.");
+      setErrorMessage("تعذّر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت أو توفر الخدمة.");
       console.error("[Login]", err);
     } finally {
       setIsLoading(false);
@@ -820,29 +819,7 @@ export default function LoginPage() {
                   placeholder="000000"
                   className="w-full bg-[#F1F6F4] border border-[#E7EEEB] rounded-xl py-3 px-4 text-center text-2xl font-mono tracking-widest focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-[#163D42]"
                 />
-                {/* Dev Helper: Fetch OTP from test endpoint */}
-                <div className="mt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const apiBase = getApiBaseUrl();
-                        const res = await fetch(`${apiBase}/api/Test/latest-otp/${identifier.trim()}`);
-                        if (res.ok) {
-                          const data = await res.json();
-                          if (data.latestOTP) {
-                            setOtpCode(data.latestOTP);
-                          }
-                        }
-                      } catch (err) {
-                        console.error("Failed to fetch dev OTP", err);
-                      }
-                    }}
-                    className="text-xs text-[#147A77] hover:underline cursor-pointer font-medium"
-                  >
-                    ⚡ استرجاع رمز التحقق التجريبي تلقائياً (بيئة التطوير)
-                  </button>
-                </div>
+                {/* Dev Helper (disabled temporarily: /api/Test/latest-otp is not exposed on the cloud backend) */}
               </div>
 
               <button
