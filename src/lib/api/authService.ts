@@ -21,6 +21,7 @@ export {
   saveAuthTokens,
   clearAuthStorage,
   getDeviceIdentifier,
+  getBrowserDeviceInfo,
 } from "./tokenStorage";
 
 import { getToken, getRefreshToken, saveAuthTokens, clearAuthStorage } from "./tokenStorage";

@@ -50,16 +50,47 @@ export function clearAuthStorage(): void {
   }
 }
 
-/** Returns a stable device identifier for this browser (stored once, reused) */
-export function getDeviceIdentifier(nationalNumber?: string): string {
+/**
+ * Returns a stable, unique device identifier per browser/device (persisted in localStorage).
+ * Replaces legacy "test-trusted-device-*" placeholders so each browser/device is verified independently.
+ */
+export function getDeviceIdentifier(_nationalNumber?: string): string {
   if (typeof window === "undefined") return "server-side";
-  if (nationalNumber && nationalNumber.trim()) {
-    return `test-trusted-device-${nationalNumber.trim()}`;
-  }
+
   let id = window.localStorage.getItem(DEVICE_ID_KEY);
-  if (!id) {
-    id = "test-trusted-device-01011131317";
+  if (!id || id.startsWith("test-trusted-device-")) {
+    id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `web-${crypto.randomUUID()}`
+        : `web-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     window.localStorage.setItem(DEVICE_ID_KEY, id);
   }
   return id;
+}
+
+/** Detects a human-readable browser and OS label for trusted-device management */
+export function getBrowserDeviceInfo(): { deviceName: string; operatingSystem: string } {
+  if (typeof navigator === "undefined") {
+    return { deviceName: "Huwiyati Web Portal", operatingSystem: "Web" };
+  }
+
+  const ua = navigator.userAgent || "";
+  let os = navigator.platform || "Web";
+  if (/Windows/i.test(ua)) os = "Windows";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if (/Android/i.test(ua)) os = "Android";
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+
+  let browser = "Browser";
+  if (/Edg\//i.test(ua)) browser = "Edge";
+  else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+  else if (/Chrome\//i.test(ua)) browser = "Chrome";
+  else if (/Firefox\//i.test(ua)) browser = "Firefox";
+  else if (/Safari\//i.test(ua)) browser = "Safari";
+
+  return {
+    deviceName: `${browser} (${os})`,
+    operatingSystem: os,
+  };
 }

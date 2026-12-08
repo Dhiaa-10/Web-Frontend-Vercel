@@ -30,6 +30,7 @@ import {
   saveAuthTokens,
   clearAuthStorage,
   getDeviceIdentifier,
+  getBrowserDeviceInfo,
   decodeRolesFromToken,
   decodeBranchIdFromToken,
   type LoginResult,
@@ -485,7 +486,8 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      const deviceId = getDeviceIdentifier(currentIdentifier);
+      const deviceId = getDeviceIdentifier();
+      const { deviceName, operatingSystem } = getBrowserDeviceInfo();
       const requestedBackendRole = toBackendRole(role);
       const matchingAccount = DEMO_ACCOUNTS.find(
         (a) => a.nationalNumber === currentIdentifier
@@ -501,8 +503,8 @@ export default function LoginPage() {
         requestedRole: requestedBackendRole,
         branchId: branchId,
         deviceIdentifier: deviceId,
-        deviceName: "Huwiyati Web Portal",
-        operatingSystem: typeof navigator !== "undefined" ? navigator.platform : "Web",
+        deviceName,
+        operatingSystem,
       });
 
       if (!res.isSuccess) {
@@ -570,7 +572,7 @@ export default function LoginPage() {
     try {
       const res = await apiVerifyDevice({
         nationalNumber: identifier.trim(),
-        deviceIdentifier: getDeviceIdentifier(identifier.trim()),
+        deviceIdentifier: getDeviceIdentifier(),
         code: otpCode.trim(),
       });
 
