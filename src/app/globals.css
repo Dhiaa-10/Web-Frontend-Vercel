@@ -439,3 +439,74 @@ html.dark select:autofill {
   caret-color: #F1F6F4 !important;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   Verification Seal Animations (/verify)
+   ══════════════════════════════════════════════════════════════ */
+@keyframes verify-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes verify-pulse-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+@keyframes verify-check-draw {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes verify-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-verify-pop {
+  animation: verify-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-verify-ring {
+  animation: verify-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-verify-check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: verify-check-draw 0.5s ease-out 0.22s forwards;
+}
+
+.animate-verify-fade-up {
+  animation: verify-fade-up 0.5s ease-out 0.15s both;
+}
+
