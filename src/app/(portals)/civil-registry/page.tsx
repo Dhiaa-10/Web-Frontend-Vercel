@@ -33,6 +33,7 @@ function CivilRegistryDashboardContent() {
   const [births, setBirths] = useState<BirthCertificateDto[]>([]);
   const [deaths, setDeaths] = useState<DeathCertificateDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
 
   const loadData = async () => {
     setLoading(true);
@@ -59,10 +60,11 @@ function CivilRegistryDashboardContent() {
   }, []);
 
   const isSuperAdmin = !user || user.role === "SUPER_ADMIN" || !user.branchId;
+  const showAll = isSuperAdmin || viewScope === "all";
   const userBranchId = user?.branchId?.toLowerCase();
   const userBranchName = user?.branchName?.trim().toLowerCase();
 
-  const branchCards = isSuperAdmin
+  const branchCards = showAll
     ? cards
     : cards.filter(
         (c) =>
@@ -70,7 +72,7 @@ function CivilRegistryDashboardContent() {
           (userBranchName && c.branchName && c.branchName.trim().toLowerCase() === userBranchName)
       );
 
-  const branchFamilies = isSuperAdmin
+  const branchFamilies = showAll
     ? families
     : families.filter(
         (f) =>
@@ -78,22 +80,16 @@ function CivilRegistryDashboardContent() {
           (userBranchName && f.branchName && f.branchName.trim().toLowerCase() === userBranchName)
       );
 
-  const branchBirths = isSuperAdmin
-    ? births
-    : births.filter(
-        (b) =>
-          (b.hospitalBranchId && b.hospitalBranchId.toLowerCase() === userBranchId) ||
-          (userBranchName && b.hospitalName && b.hospitalName.trim().toLowerCase() === userBranchName)
-      );
+  // Note: BirthCertificateDto only carries hospitalBranchId (no civil issuingBranchId in backend DTO),
+  // so civil registry dashboards display the central birth registry across branches.
+  const branchBirths = births;
 
-  const branchDeaths = isSuperAdmin
+  const branchDeaths = showAll
     ? deaths
     : deaths.filter(
         (d) =>
           (d.issuingBranchId && d.issuingBranchId.toLowerCase() === userBranchId) ||
-          (userBranchName && d.issuingBranchName && d.issuingBranchName.trim().toLowerCase() === userBranchName) ||
-          (d.hospitalBranchId && d.hospitalBranchId.toLowerCase() === userBranchId) ||
-          (userBranchName && d.hospitalName && d.hospitalName.trim().toLowerCase() === userBranchName)
+          (userBranchName && d.issuingBranchName && d.issuingBranchName.trim().toLowerCase() === userBranchName)
       );
 
   const totalActiveCards = branchCards.filter((c) => c.status === "Active" || !c.status).length;
@@ -121,12 +117,42 @@ function CivilRegistryDashboardContent() {
           {!isSuperAdmin && user?.branchName && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mt-2">
               <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-              <span>المؤشرات والإحصائيات خاصة بفرع: {user.branchName}</span>
+              <span>
+                {viewScope === "branch"
+                  ? `المؤشرات والإحصائيات خاصة بفرع: ${user.branchName}`
+                  : "المؤشرات والإحصائيات على مستوى كافة فروع الجمهورية"}
+              </span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {!isSuperAdmin && (
+            <div className="inline-flex rounded-xl bg-white border border-[#e0e3e5] p-1">
+              <button
+                type="button"
+                onClick={() => setViewScope("branch")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "branch"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                فرعنا فقط
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewScope("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "all"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                كافة الفروع
+              </button>
+            </div>
+          )}
           <button
             onClick={loadData}
             disabled={loading}

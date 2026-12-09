@@ -151,11 +151,13 @@ export default function SuperAdminOverviewPage() {
           <h3 className="text-xs text-[#41484d] mb-1 font-semibold">
             المواطنون المقيدون في السجل المدني
           </h3>
-          <p className="text-xl text-amber-600 font-black tracking-tight">
-            صلاحية مقيّدة
+          <p className="text-3xl text-[#191c1e] font-black tracking-tight font-mono">
+            {loading ? "—" : (metrics?.totalCitizens ?? 0)}
           </p>
-          <p className="text-[11px] text-amber-600 font-medium mt-1 flex items-center gap-1">
-            يتطلب تفعيل صلاحية SuperAdmin من مسؤول الباكند
+          <p className="text-[11px] text-[#41484d] font-medium mt-1 flex items-center gap-1">
+            {loading
+              ? "جاري جلب البيانات الحية..."
+              : `حسابات بانتظار التفعيل: ${metrics?.pendingVerifications ?? 0}`}
           </p>
         </div>
 
@@ -341,7 +343,7 @@ export default function SuperAdminOverviewPage() {
               <div className="flex justify-between items-center py-2">
                 <span className="text-slate-600">زمن استجابة الاستعلام:</span>
                 <span className="font-mono text-slate-700 font-bold">
-                  {metrics?.serverLatencyMs || 24} ms
+                  {metrics?.serverLatencyMs ? `${metrics.serverLatencyMs} ms` : "—"}
                 </span>
               </div>
             </div>

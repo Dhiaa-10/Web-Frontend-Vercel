@@ -278,6 +278,27 @@ export async function apiGetAllUserAccounts() {
 }
 
 /**
+ * GET /api/v1/service-centers-lookup/organizations
+ * Retrieves all active government organizations (accessible to all authenticated roles).
+ */
+export async function apiGetActiveOrganizations() {
+  return apiClient.get<{ id: string; name: string }[]>(
+    "/api/v1/service-centers-lookup/organizations"
+  );
+}
+
+/**
+ * GET /api/v1/service-centers-lookup?organizationId={id}
+ * Retrieves all active service centers/branches for a specific organization (accessible to all authenticated roles).
+ */
+export async function apiGetActiveBranchesByOrganization(organizationId: string) {
+  return apiClient.get<ServiceCenterBranchDto[]>(
+    "/api/v1/service-centers-lookup",
+    { organizationId: organizationId.trim() }
+  );
+}
+
+/**
  * GET /api/v1/service-centers-lookup/{id}
  * Retrieves active organization and branch details for any authenticated user (Citizen, Employee, Admin, SuperAdmin).
  */

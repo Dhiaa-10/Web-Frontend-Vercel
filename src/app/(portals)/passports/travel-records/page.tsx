@@ -542,7 +542,7 @@ export default function TravelRecordsAndPortsPage() {
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="text-[11px] text-gray-500">
-              ضابط المنفذ المعتمد: <strong>النقيب عادل قاسم الأنسي</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
+              ضابط المنفذ المعتمد: <strong>{user?.fullName || "ضابط الجوازات المناوب"}</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
             </div>
 
             <button

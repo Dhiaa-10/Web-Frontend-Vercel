@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CreditCard,
   Search,
@@ -28,6 +29,7 @@ import {
   Edit3,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { apiGetCitizenAccountStatus } from "@/lib/api/authService";
 import { filesService } from "@/lib/api/filesService";
 import {
   NationalIdCardDto,
@@ -44,6 +46,8 @@ import { QrCodeModal } from "@/components/shared/QrCodeModal";
 function IdCardsContent() {
   const { user } = useAuth();
   const { toast } = useNotification();
+  const searchParams = useSearchParams();
+  const queryNid = searchParams.get("nid") || "";
 
   // Data states
   const [cards, setCards] = useState<NationalIdCardDto[]>([]);
@@ -51,10 +55,22 @@ function IdCardsContent() {
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
   const [modalError, setModalError] = useState<string | null>(null);
 
   // Modals
   const [issueModalOpen, setIssueModalOpen] = useState(false);
+  const [issueMode, setIssueMode] = useState<"existing" | "new">("new");
+  const [existingNationalNumber, setExistingNationalNumber] = useState("");
+  const [lookingUpExisting, setLookingUpExisting] = useState(false);
+  const [existingPersonLookup, setExistingPersonLookup] = useState<{
+    personId: string;
+    fullName: string;
+    nationalNumber: string;
+    hasActiveCard: boolean;
+    hasAccount: boolean;
+    accountStatus?: string | null;
+  } | null>(null);
   const [renewModalOpen, setRenewModalOpen] = useState(false);
   const [viewCardModal, setViewCardModal] = useState<NationalIdCardDto | null>(null);
   const [qrModalCard, setQrModalCard] = useState<NationalIdCardDto | null>(null);
@@ -79,7 +95,7 @@ function IdCardsContent() {
     }
   };
 
-  const branchCivilRegistryDefault = user?.branchId || "018f7d9a-2000-7000-8000-000000000002";
+  const branchCivilRegistryDefault = user?.branchId || "";
 
   // Form: Issue Card
   const [issueForm, setIssueForm] = useState<{
@@ -429,9 +445,60 @@ function IdCardsContent() {
     fetchCards();
   }, []);
 
-  // Isolate cards by branch if user is not SUPER_ADMIN
+  const lookupExistingPerson = async (nidToLookup?: string) => {
+    const q = (nidToLookup ?? existingNationalNumber).trim();
+    if (!q || q.length !== 11) {
+      showNotification("error", "يرجى إدخال الرقم الوطني الصحيح (11 رقماً).");
+      return;
+    }
+
+    setLookingUpExisting(true);
+    setModalError(null);
+    setExistingPersonLookup(null);
+    try {
+      const [statusRes, historyCards] = await Promise.all([
+        apiGetCitizenAccountStatus(q),
+        civilRegistryService.getNationalIdCardHistory(q).catch(() => []),
+      ]);
+
+      if (!statusRes.isSuccess || !statusRes.data) {
+        showNotification("error", statusRes.message || "لم يتم العثور على قيد مدني بهذا الرقم الوطني.");
+        return;
+      }
+
+      const hasActiveCard = historyCards.some((c) => c.status === "Active");
+      setExistingPersonLookup({
+        personId: statusRes.data.personId,
+        fullName: statusRes.data.personFullName,
+        nationalNumber: statusRes.data.nationalNumber,
+        hasActiveCard,
+        hasAccount: statusRes.data.hasRegisteredAccount,
+        accountStatus: statusRes.data.status,
+      });
+
+      if (hasActiveCard) {
+        setModalError("هذا المواطن يملك بطاقة شخصية نشطة وسارية مسبقاً؛ استخدم خيار «تجديد بطاقة قائمة» بدلاً من الإصدار الجديد.");
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "تعذر البحث عن بيانات المواطن.";
+      showNotification("error", msg);
+    } finally {
+      setLookingUpExisting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (queryNid && /^\d{11}$/.test(queryNid.trim())) {
+      setIssueMode("existing");
+      setExistingNationalNumber(queryNid.trim());
+      setIssueModalOpen(true);
+      lookupExistingPerson(queryNid.trim());
+    }
+  }, [queryNid]);
+
+  // Filter cards by branch scope unless SUPER_ADMIN or user switched to "all"
   const branchCards = React.useMemo(() => {
-    if (!user || user.role === "SUPER_ADMIN" || !user.branchId) {
+    if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return cards;
     }
     const userBranchId = user.branchId.toLowerCase();
@@ -441,9 +508,9 @@ function IdCardsContent() {
         (c.issuingBranchId && c.issuingBranchId.toLowerCase() === userBranchId) ||
         (userBranchName && c.branchName && c.branchName.trim().toLowerCase() === userBranchName)
     );
-  }, [cards, user]);
+  }, [cards, user, viewScope]);
 
-  // Filtered Cards within user's branch
+  // Filtered Cards within active scope
   const filteredCards = branchCards.filter((c) => {
     const q = searchTerm.trim().toLowerCase();
     const matchesSearch =
@@ -463,34 +530,57 @@ function IdCardsContent() {
   // Submit Issue
   const handleIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!issueForm.firstName || !issueForm.fatherName || !issueForm.familyName) {
+    if (!branchCivilRegistryDefault) {
+      showNotification("error", "لم يتم تحديد فرع الأحوال المدنية في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
+
+    if (issueMode === "existing") {
+      if (!existingPersonLookup?.personId) {
+        showNotification("error", "يرجى البحث أولاً عن الرقم الوطني للمواطن المقيد للتحقق من وجوده.");
+        return;
+      }
+      if (existingPersonLookup.hasActiveCard) {
+        showNotification("error", "هذا المواطن لديه بطاقة شخصية نشطة بالفعل.");
+        return;
+      }
+    } else if (!issueForm.firstName || !issueForm.fatherName || !issueForm.familyName) {
       showNotification("error", "يرجى ملء الاسم الرباعي كاملاً.");
       return;
     }
 
     setSubmitting(true);
     try {
-      const cmd: IssueNationalIdCardCommand = {
-        firstName: issueForm.firstName.trim(),
-        fatherName: issueForm.fatherName.trim(),
-        grandfatherName: issueForm.grandfatherName.trim() || issueForm.fatherName.trim(),
-        familyName: issueForm.familyName.trim(),
-        dateOfBirth: issueForm.dateOfBirth,
-        placeOfBirth: issueForm.placeOfBirth,
-        gender: issueForm.gender,
-        bloodGroup: issueForm.bloodGroup,
-        maritalStatus: issueForm.maritalStatus,
-        nationality: issueForm.nationality,
-        governorate: issueForm.governorate,
-        district: issueForm.district,
-        addressDetails: issueForm.addressDetails,
-        photoUrl: issueForm.photoUrl || undefined,
-        issuingBranchId: branchCivilRegistryDefault,
-      };
+      const cmd: IssueNationalIdCardCommand =
+        issueMode === "existing" && existingPersonLookup
+          ? {
+              personId: existingPersonLookup.personId,
+              photoUrl: issueForm.photoUrl || undefined,
+              issuingBranchId: branchCivilRegistryDefault,
+            }
+          : {
+              firstName: issueForm.firstName.trim(),
+              fatherName: issueForm.fatherName.trim(),
+              grandfatherName: issueForm.grandfatherName.trim() || issueForm.fatherName.trim(),
+              familyName: issueForm.familyName.trim(),
+              dateOfBirth: issueForm.dateOfBirth,
+              placeOfBirth: issueForm.placeOfBirth,
+              gender: issueForm.gender,
+              bloodGroup: issueForm.bloodGroup,
+              maritalStatus: issueForm.maritalStatus,
+              nationality: issueForm.nationality,
+              governorate: issueForm.governorate,
+              district: issueForm.district,
+              addressDetails: issueForm.addressDetails,
+              photoUrl: issueForm.photoUrl || undefined,
+              issuingBranchId: branchCivilRegistryDefault,
+            };
 
       const newCard = await civilRegistryService.issueNationalIdCard(cmd);
       setCards((prev) => [newCard, ...prev]);
       setIssueModalOpen(false);
+      setExistingPersonLookup(null);
+      setExistingNationalNumber("");
       showNotification("success", `تم إصدار البطاقة الشخصية الذكية برقم وطني [${newCard.nationalNumber}] بنجاح.`);
       setViewCardModal(newCard);
     } catch (err: unknown) {
@@ -504,6 +594,10 @@ function IdCardsContent() {
   // Submit Renew
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!branchCivilRegistryDefault) {
+      showNotification("error", "لم يتم تحديد فرع الأحوال المدنية في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
     if (!renewForm.nationalNumber) {
       showNotification("error", "يرجى إدخال الرقم الوطني للمواطن.");
       return;
@@ -571,7 +665,11 @@ function IdCardsContent() {
           {user?.role !== "SUPER_ADMIN" && user?.branchName && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mt-2">
               <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>نطاق العرض محدد بأعمال فرع: {user.branchName}</span>
+              <span>
+                {viewScope === "branch"
+                  ? `نطاق العرض محدد بفرع: ${user.branchName}`
+                  : "نطاق العرض: كافة فروع الجمهورية"}
+              </span>
             </div>
           )}
         </div>
@@ -676,7 +774,34 @@ function IdCardsContent() {
           />
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          {user?.role !== "SUPER_ADMIN" && (
+            <div className="inline-flex rounded-xl bg-[#f7f9fb] border border-[#e0e3e5] p-1">
+              <button
+                type="button"
+                onClick={() => setViewScope("branch")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "branch"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                فرعنا فقط
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewScope("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "all"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                كافة الفروع
+              </button>
+            </div>
+          )}
+
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -871,9 +996,86 @@ function IdCardsContent() {
             </div>
 
             <form onSubmit={handleIssueSubmit} className="space-y-4 pt-4">
-              <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
-                تقوم هذه العملية بإنشاء قيد مواطن جديد أو إصدار الهوية الوطنية وإصدار بطاقة ذكية صالحة لمدة 10 سنوات وتوليد رمز QR مشفر تلقائياً.
+              {/* Issue Mode Tabs: Existing Registered Citizen vs Brand New Person */}
+              <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIssueMode("existing");
+                    setModalError(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    issueMode === "existing"
+                      ? "bg-[#052F31] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  مواطن مقيد مسبقاً (برقم وطني)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIssueMode("new");
+                    setModalError(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    issueMode === "new"
+                      ? "bg-[#052F31] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  مواطن جديد كلياً (توليد رقم وطني)
+                </button>
               </div>
+
+              <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
+                {issueMode === "existing"
+                  ? "يصدر هذا المسار بطاقة شخصية على نفس الرقم الوطني القائم للمواطن (مثلاً من لديه قيد ميلاد أو حساب تطبيق) دون إنشاء رقم وطني ثانٍ."
+                  : "تقوم هذه العملية بإنشاء قيد مواطن جديد كلياً في السجل المدني وتوليد رقم وطني جديد وإصدار بطاقة ذكية صالحة لمدة 10 سنوات."}
+              </div>
+
+              {issueMode === "existing" && (
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <label className="block text-xs font-bold text-slate-700">
+                    الرقم الوطني الموجود للمواطن (11 خانة) *
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={11}
+                      value={existingNationalNumber}
+                      onChange={(e) => setExistingNationalNumber(e.target.value)}
+                      placeholder="أدخل الرقم الوطني للتحقق من القيد..."
+                      className="flex-1 px-3 py-2 bg-white border border-[#e0e3e5] rounded-xl text-xs font-mono focus:outline-none focus:border-[#0C4A4E]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => lookupExistingPerson()}
+                      disabled={lookingUpExisting}
+                      className="px-4 py-2 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      {lookingUpExisting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                      <span>تحقق</span>
+                    </button>
+                  </div>
+
+                  {existingPersonLookup && (
+                    <div
+                      className={`p-3 rounded-xl border text-xs ${
+                        existingPersonLookup.hasActiveCard
+                          ? "bg-amber-50 border-amber-200 text-amber-900"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      }`}
+                    >
+                      <p className="font-bold">الاسم الكامل: {existingPersonLookup.fullName}</p>
+                      <p className="font-mono text-[11px] mt-0.5">
+                        الرقم الوطني: {existingPersonLookup.nationalNumber}
+                        {existingPersonLookup.hasAccount ? ` • حالة الحساب: ${existingPersonLookup.accountStatus}` : " • غير مسجل بالتطبيق بعد"}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Photo Upload with Live Preview */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
@@ -932,6 +1134,7 @@ function IdCardsContent() {
                 </div>
               </div>
 
+              {issueMode === "new" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -1088,6 +1291,7 @@ function IdCardsContent() {
                   />
                 </div>
               </div>
+              )}
 
               {modalError && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 animate-in fade-in">

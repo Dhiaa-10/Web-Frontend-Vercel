@@ -2,6 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
+import {
+  apiGetActiveBranchesByOrganization,
+  apiGetCitizenAccountStatus,
+  ServiceCenterBranchDto,
+} from "@/lib/api/authService";
+import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
+import { ServiceTypeDto } from "@/types/serviceRequests";
 import { VitalEvent } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -26,16 +34,20 @@ export default function HospitalVitalEventsPage() {
   const { toast } = useNotification();
   const [activeTab, setActiveTab] = useState<"birth" | "death" | "history">("birth");
   const [recentEvents, setRecentEvents] = useState<VitalEvent[]>([]);
+  const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
+  const [civilBranches, setCivilBranches] = useState<ServiceCenterBranchDto[]>([]);
+  const [targetCivilBranchId, setTargetCivilBranchId] = useState<string>("");
+  const [civilServiceTypes, setCivilServiceTypes] = useState<ServiceTypeDto[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Birth Form — cleared defaults, hospital/doctor auto-filled from session
+  // Birth Form — cleared defaults, hospital/doctor auto-filled from session (1-based bloodGroup: 1=O+..8=AB-)
   const [birthForm, setBirthForm] = useState({
     fatherNationalId: "",
     motherNationalId: "",
     childFullName: "",
     dateOfBirth: new Date().toISOString().slice(0, 16),
     gender: "ذكر",
-    bloodGroup: 6,
+    bloodGroup: 1,
     birthWeight: "",
     deliveryType: "ولادة طبيعية",
     doctorName: user.fullName || "",
@@ -74,7 +86,7 @@ export default function HospitalVitalEventsPage() {
 
   const loadRecentEvents = async () => {
     try {
-      const res = await civilRegistryService.getVitalEvents({ pageSize: 15 });
+      const res = await civilRegistryService.getVitalEvents({ pageSize: 50 });
       setRecentEvents(res.items);
     } catch (err) {
       console.error(err);
@@ -83,7 +95,33 @@ export default function HospitalVitalEventsPage() {
 
   useEffect(() => {
     loadRecentEvents();
+    const civilOrgId = AGENCY_ORGANIZATION_IDS["الأحوال المدنية"];
+    Promise.all([
+      apiGetActiveBranchesByOrganization(civilOrgId).catch(() => null),
+      serviceRequestsService.getServiceTypes(civilOrgId).catch(() => []),
+    ]).then(([branchesRes, types]) => {
+      if (branchesRes?.isSuccess && branchesRes.data && branchesRes.data.length > 0) {
+        setCivilBranches(branchesRes.data);
+        setTargetCivilBranchId(branchesRes.data[0].id);
+      }
+      if (Array.isArray(types)) {
+        setCivilServiceTypes(types);
+      }
+    });
   }, []);
+
+  const displayedEvents = React.useMemo(() => {
+    if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
+      return recentEvents;
+    }
+    const branchId = user.branchId.toLowerCase();
+    const branchName = user.branchName?.trim().toLowerCase();
+    return recentEvents.filter(
+      (ev) =>
+        (ev.hospitalBranchId && ev.hospitalBranchId.toLowerCase() === branchId) ||
+        (branchName && ev.hospitalName && ev.hospitalName.trim().toLowerCase() === branchName)
+    );
+  }, [recentEvents, user, viewScope]);
 
   // Update hospital/doctor fields when user session loads
   useEffect(() => {
@@ -99,27 +137,22 @@ export default function HospitalVitalEventsPage() {
     }));
   }, [user.fullName, user.branchName]);
 
-  // Lookup Father — NID must be 11 digits
+  // Lookup Father — NID must be 11 digits (falls back to citizen-status if person has no ID card)
   const handleLookupFather = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, fatherNationalId: nid }));
     if (nid.length === 11) {
       setIsLookingUpFather(true);
       try {
-        const [citizen, families] = await Promise.all([
-          civilRegistryService.searchCitizenByNationalId(nid),
+        const [citizen, statusRes, families] = await Promise.all([
+          civilRegistryService.searchCitizenByNationalId(nid).catch(() => null),
+          apiGetCitizenAccountStatus(nid).catch(() => null),
           civilRegistryService.getFamilies().catch(() => []),
         ]);
-        if (citizen) {
-          setFatherName(citizen.fullName);
-        } else {
-          setFatherName("رقم غير مسجل في السجل المدني");
-        }
+        const resolvedName =
+          citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "");
+        setFatherName(resolvedName || "رقم غير مسجل في السجل المدني");
         const fam = families.find((f) => f.headOfFamilyNationalNumber?.trim() === nid.trim());
-        if (fam) {
-          setFatherFamily({ id: fam.id, familyNumber: fam.familyNumber });
-        } else {
-          setFatherFamily(null);
-        }
+        setFatherFamily(fam ? { id: fam.id, familyNumber: fam.familyNumber } : null);
       } catch (err) {
         console.error("Error looking up father or family:", err);
       } finally {
@@ -135,12 +168,13 @@ export default function HospitalVitalEventsPage() {
   const handleLookupMother = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, motherNationalId: nid }));
     if (nid.length === 11) {
-      const citizen = await civilRegistryService.searchCitizenByNationalId(nid);
-      if (citizen) {
-        setMotherName(citizen.fullName);
-      } else {
-        setMotherName("رقم غير مسجل في السجل المدني");
-      }
+      const [citizen, statusRes] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nid).catch(() => null),
+        apiGetCitizenAccountStatus(nid).catch(() => null),
+      ]);
+      const resolvedName =
+        citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "");
+      setMotherName(resolvedName || "رقم غير مسجل في السجل المدني");
     } else {
       setMotherName("");
     }
@@ -150,12 +184,13 @@ export default function HospitalVitalEventsPage() {
   const handleLookupDeceased = async (nid: string) => {
     setDeathForm((prev) => ({ ...prev, deceasedNationalId: nid }));
     if (nid.length === 11) {
-      const citizen = await civilRegistryService.searchCitizenByNationalId(nid);
-      if (citizen) {
-        setDeceasedName(citizen.fullName);
-      } else {
-        setDeceasedName("رقم غير مسجل في السجل المدني");
-      }
+      const [citizen, statusRes] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nid).catch(() => null),
+        apiGetCitizenAccountStatus(nid).catch(() => null),
+      ]);
+      const resolvedName =
+        citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "");
+      setDeceasedName(resolvedName || "رقم غير مسجل في السجل المدني");
     } else {
       setDeceasedName("");
     }
@@ -163,7 +198,7 @@ export default function HospitalVitalEventsPage() {
 
   const handleSubmitBirth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!birthForm.fatherNationalId || !birthForm.childFullName) {
+    if (!birthForm.fatherNationalId || !birthForm.motherNationalId || !birthForm.childFullName) {
       showToast("يرجى ملء كافة بيانات المولود والأبوين المطلوبة", "error");
       return;
     }
@@ -172,31 +207,61 @@ export default function HospitalVitalEventsPage() {
       return;
     }
 
+    const civilIssuingBranchId =
+      targetCivilBranchId || civilBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000001";
+
+    let resolvedFamilyId = fatherFamily?.id;
+    if (!resolvedFamilyId) {
+      const families = await civilRegistryService.getFamilies().catch(() => []);
+      const match = families.find(
+        (f) => f.headOfFamilyNationalNumber?.trim() === birthForm.fatherNationalId.trim()
+      );
+      if (match) resolvedFamilyId = match.id;
+    }
+
+    if (!resolvedFamilyId) {
+      showToast(
+        "لم يتم العثور على قيد عائلي نشط للأب. يشترط السجل المدني وجود بطاقة عائلية سارية لإصدار بلاغ الولادة.",
+        "error"
+      );
+      return;
+    }
+
+    const birthServiceType = civilServiceTypes.find(
+      (s) => s.code === "BIRTH_CERTIFICATE_REGISTRATION"
+    );
+    if (!birthServiceType) {
+      showToast("تعذر العثور على نوع خدمة تسجيل المواليد (BIRTH_CERTIFICATE_REGISTRATION) في الخادم.", "error");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
-      const hospitalBranchId = user.branchId || "018f7d9a-2000-7000-8000-000000000003";
-      const civilRegistryIssuingBranchId = "018f7d9a-2000-7000-8000-000000000001"; // مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)
-
-      await civilRegistryService.registerBirth(
-        {
-          childFirstName: birthForm.childFullName,
-          childGender: birthForm.gender === "ذكر" ? "Male" : "Female",
-          fatherNationalNumber: birthForm.fatherNationalId,
-          motherNationalNumber: birthForm.motherNationalId,
+      await serviceRequestsService.createRequestOnBehalf({
+        nationalNumber: birthForm.fatherNationalId.trim(),
+        serviceTypeId: birthServiceType.id,
+        branchId: civilIssuingBranchId,
+        requestDataJson: {
+          fatherNationalNumber: birthForm.fatherNationalId.trim(),
+          motherNationalNumber: birthForm.motherNationalId.trim(),
+          firstName: birthForm.childFullName.trim(),
           dateOfBirth: birthForm.dateOfBirth.split("T")[0],
-          placeOfBirth: birthForm.hospitalName || "المستشفى",
+          placeOfBirth: birthForm.hospitalName || user.branchName || "المستشفى",
+          gender: birthForm.gender === "ذكر" ? 1 : 2,
+          bloodGroup: Number(birthForm.bloodGroup),
           governorate: birthForm.governorate || "أمانة العاصمة",
           district: birthForm.district || "السبعين",
           addressDetails: birthForm.addressDetails || "صنعاء - الجمهورية اليمنية",
-          familyId: fatherFamily?.id,
-          bloodGroup: Number(birthForm.bloodGroup),
+          hospitalBranchId: user.branchId,
+          familyId: resolvedFamilyId,
+          issuingBranchId: civilIssuingBranchId,
         },
-        hospitalBranchId,
-        civilRegistryIssuingBranchId
-      );
+      });
 
+      const targetBranchName =
+        civilBranches.find((b) => b.id === civilIssuingBranchId)?.branchName || "الأحوال المدنية";
       showToast(
-        `تم تسجيل بلاغ الميلاد بنجاح وإرسال الإخطار الرسمي إلى مصلحة الأحوال المدنية (المولود: ${birthForm.childFullName})`
+        `تم إرسال بلاغ الولادة كطلب رسمي إلى (${targetBranchName}) للمراجعة والاعتماد وإصدار شهادة الميلاد للمولود: ${birthForm.childFullName}.`
       );
       loadRecentEvents();
       setActiveTab("history");
@@ -219,26 +284,36 @@ export default function HospitalVitalEventsPage() {
       return;
     }
 
+    const civilIssuingBranchId =
+      targetCivilBranchId || civilBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000001";
+    const deathServiceType = civilServiceTypes.find(
+      (s) => s.code === "DEATH_CERTIFICATE_REGISTRATION"
+    );
+    if (!deathServiceType) {
+      showToast("تعذر العثور على نوع خدمة تسجيل الوفيات (DEATH_CERTIFICATE_REGISTRATION) في الخادم.", "error");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
-      const hospitalBranchId = user.branchId || "018f7d9a-2000-7000-8000-000000000003";
-      const civilRegistryIssuingBranchId = "018f7d9a-2000-7000-8000-000000000001"; // مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)
-
-      await civilRegistryService.registerDeath(
-        {
-          deceasedNationalNumber: deathForm.deceasedNationalId,
+      await serviceRequestsService.createRequestOnBehalf({
+        nationalNumber: deathForm.deceasedNationalId.trim(),
+        serviceTypeId: deathServiceType.id,
+        branchId: civilIssuingBranchId,
+        requestDataJson: {
+          nationalNumber: deathForm.deceasedNationalId.trim(),
+          hospitalBranchId: user.branchId,
+          issuingBranchId: civilIssuingBranchId,
           deathDate: deathForm.deathDateTime.split("T")[0],
-          causeOfDeath: deathForm.causeOfDeath,
-          placeOfDeath: `${deathForm.hospitalName} - ${deathForm.department}`,
-          governorate: deathForm.governorate,
-          district: deathForm.district,
+          placeOfDeath: `${deathForm.hospitalName}${deathForm.department ? ` - ${deathForm.department}` : ""}`,
+          causeOfDeath: deathForm.causeOfDeath.trim(),
         },
-        hospitalBranchId,
-        civilRegistryIssuingBranchId
-      );
+      });
 
+      const targetBranchName =
+        civilBranches.find((b) => b.id === civilIssuingBranchId)?.branchName || "الأحوال المدنية";
       showToast(
-        `تم قيد واقعة الوفاة وتثبيتها في السجل المدني الموحد للمتوفى ذو الرقم الوطني ${deathForm.deceasedNationalId}`
+        `تم إرسال إخطار الوفاة كطلب رسمي إلى (${targetBranchName}) لاعتماده وإصدار شهادة الوفاة للمواطن (${deathForm.deceasedNationalId}).`
       );
       loadRecentEvents();
       setActiveTab("history");
@@ -306,7 +381,7 @@ export default function HospitalVitalEventsPage() {
           }`}
         >
           <FileText className="w-4 h-4 text-[#0C4A4E]" />
-          <span>الوقائع المسجلة والمرسلة مؤخراً ({recentEvents.length})</span>
+          <span>الوقائع المعتمدة بالسجل المدني ({displayedEvents.length})</span>
         </button>
       </div>
 
@@ -493,14 +568,14 @@ export default function HospitalVitalEventsPage() {
                   onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: Number(e.target.value) })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
                 >
-                  <option value={6}>O+</option>
-                  <option value={7}>O-</option>
-                  <option value={0}>A+</option>
-                  <option value={1}>A-</option>
-                  <option value={2}>B+</option>
-                  <option value={3}>B-</option>
-                  <option value={4}>AB+</option>
-                  <option value={5}>AB-</option>
+                  <option value={1}>O+</option>
+                  <option value={2}>O-</option>
+                  <option value={3}>A+</option>
+                  <option value={4}>A-</option>
+                  <option value={5}>B+</option>
+                  <option value={6}>B-</option>
+                  <option value={7}>AB+</option>
+                  <option value={8}>AB-</option>
                 </select>
               </div>
             </div>
@@ -554,6 +629,25 @@ export default function HospitalVitalEventsPage() {
               />
             </div>
 
+            {civilBranches.length > 0 && (
+              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <label className="block text-emerald-950 font-bold mb-1">
+                  فرع الأحوال المدنية المستلم للطلب *
+                </label>
+                <select
+                  value={targetCivilBranchId}
+                  onChange={(e) => setTargetCivilBranchId(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-white border border-emerald-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
+                >
+                  {civilBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.branchName} ({b.governorate})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
               <button
                 type="submit"
@@ -561,7 +655,7 @@ export default function HospitalVitalEventsPage() {
                 className="px-6 py-3 bg-[#0C4A4E] hover:bg-[#052F31] disabled:opacity-50 text-white rounded-xl font-bold flex items-center gap-2 shadow-sm transition text-xs cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>إرسال وتوثيق لدى مصلحة الأحوال المدنية</span>
+                <span>إرسال البلاغ كطلب رسمي للأحوال المدنية</span>
               </button>
             </div>
           </form>
@@ -687,6 +781,25 @@ export default function HospitalVitalEventsPage() {
               />
             </div>
 
+            {civilBranches.length > 0 && (
+              <div className="p-4 rounded-xl bg-rose-50/50 border border-rose-200">
+                <label className="block text-rose-950 font-bold mb-1">
+                  فرع الأحوال المدنية المستلم لإخطار الوفاة *
+                </label>
+                <select
+                  value={targetCivilBranchId}
+                  onChange={(e) => setTargetCivilBranchId(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-white border border-rose-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                >
+                  {civilBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.branchName} ({b.governorate})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
               <button
                 type="submit"
@@ -694,7 +807,7 @@ export default function HospitalVitalEventsPage() {
                 className="px-6 py-3 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl font-bold flex items-center gap-2 shadow-sm transition text-xs cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>إرسال إخطار الوفاة وتثبيته في السجل المدني</span>
+                <span>إرسال إخطار الوفاة كطلب رسمي للأحوال المدنية</span>
               </button>
             </div>
           </form>
@@ -704,14 +817,37 @@ export default function HospitalVitalEventsPage() {
       {/* TAB 3: Recent Events Table */}
       {activeTab === "history" && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-[#052F31] font-extrabold text-base flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#0C4A4E]" />
-              سجل الوقائع الحيوية المرسلة إلكترونياً
+              سجل الوقائع الحيوية المعتمدة في السجل المدني
             </h3>
-            <span className="text-xs text-slate-500 font-medium">
-              مرتبطة مباشرة بالسجل المدني المركزي
-            </span>
+            {user?.role !== "SUPER_ADMIN" && (
+              <div className="inline-flex rounded-xl bg-slate-50 border border-slate-200 p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewScope("branch")}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    viewScope === "branch"
+                      ? "bg-[#052F31] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  مستشفانا فقط
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope("all")}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    viewScope === "all"
+                      ? "bg-[#052F31] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  كافة المستشفيات
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -729,7 +865,7 @@ export default function HospitalVitalEventsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {recentEvents.map((ev) => (
+                {displayedEvents.map((ev) => (
                   <tr key={ev.id} className="hover:bg-slate-50/70 transition">
                     <td className="p-3 font-mono text-[#052F31] font-bold">{ev.certificateNumber}</td>
                     <td className="p-3">

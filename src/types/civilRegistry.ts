@@ -90,6 +90,8 @@ export interface VitalEvent {
   motherName?: string;
   spouseName?: string;
   hospitalName?: string;
+  hospitalBranchId?: string;
+  issuingBranchId?: string;
   courtName?: string;
   causeOfDeath?: string;
   placeOfEvent: string;
@@ -209,8 +211,8 @@ export interface IssueBirthCertificateCommand {
   firstName: string;
   dateOfBirth: string;
   placeOfBirth: string;
-  gender: number; // 0 = Male, 1 = Female
-  bloodGroup: number; // 0=APos, 1=ANeg, 2=BPos, 3=BNeg, 4=ABPos, 5=ABNeg, 6=OPos, 7=ONeg
+  gender: number; // 1 = Male, 2 = Female
+  bloodGroup: number; // 1=OPos, 2=ONeg, 3=APos, 4=ANeg, 5=BPos, 6=BNeg, 7=ABPos, 8=ABNeg
   governorate: string;
   district: string;
   addressDetails: string;
