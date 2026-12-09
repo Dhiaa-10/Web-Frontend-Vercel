@@ -47,6 +47,7 @@ export function clearAuthStorage(): void {
     window.localStorage.removeItem(AUTH_TOKEN_KEY);
     window.localStorage.removeItem(REFRESH_TOKEN_KEY);
     window.localStorage.removeItem(AUTH_SESSION_KEY);
+    window.dispatchEvent(new CustomEvent("hwyati:auth-cleared"));
   }
 }
 

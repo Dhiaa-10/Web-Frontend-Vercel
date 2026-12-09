@@ -82,10 +82,21 @@ export interface LoginPayload {
   password: string;
   requestedRole: string;
   organizationId?: string;
-  branchId?: string;
   deviceIdentifier: string;
   deviceName?: string;
   operatingSystem?: string;
+}
+
+export interface ServiceCenterBranchDto {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  branchName: string;
+  governorate: string;
+  district: string;
+  addressDetails?: string;
+  phoneNumber?: string;
+  isActive: boolean;
 }
 
 export interface LoginResult {
@@ -267,22 +278,47 @@ export async function apiGetAllUserAccounts() {
 }
 
 /**
+ * GET /api/v1/service-centers-lookup/{id}
+ * Retrieves active organization and branch details for any authenticated user (Citizen, Employee, Admin, SuperAdmin).
+ */
+export async function apiGetActiveBranchById(branchId: string) {
+  return apiClient.get<ServiceCenterBranchDto>(
+    `/api/v1/service-centers-lookup/${encodeURIComponent(branchId.trim())}`
+  );
+}
+
+/**
+ * Decode a JWT payload safely (supports base64url and UTF-8 claims such as Arabic names).
+ */
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder("utf-8").decode(bytes);
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Decode the roles claim from a JWT without a library.
  * Returns an empty array if the token is missing or malformed.
  */
 export function decodeRolesFromToken(token: string): string[] {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    const roleClaim =
-      payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
-      payload["role"] ||
-      payload["roles"] ||
-      payload["Role"];
-    if (!roleClaim) return [];
-    return Array.isArray(roleClaim) ? roleClaim : [roleClaim];
-  } catch {
-    return [];
-  }
+  const payload = decodeJwtPayload(token);
+  if (!payload) return [];
+  const roleClaim =
+    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
+    payload["role"] ||
+    payload["roles"] ||
+    payload["Role"];
+  if (!roleClaim) return [];
+  return Array.isArray(roleClaim) ? (roleClaim as string[]) : [String(roleClaim)];
 }
 
 /**
@@ -290,16 +326,20 @@ export function decodeRolesFromToken(token: string): string[] {
  * Returns null if the token is missing, malformed, or has no branch ID.
  */
 export function decodeBranchIdFromToken(token: string): string | null {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return (
-      payload["BranchId"] ||
-      payload["branchId"] ||
-      payload["branch_id"] ||
-      null
-    );
-  } catch {
-    return null;
-  }
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const val = payload["BranchId"] || payload["branchId"] || payload["branch_id"];
+  return typeof val === "string" && val.trim() ? val.trim() : null;
+}
+
+/**
+ * Decode the OrganizationId claim from a JWT without a library.
+ * Returns null if the token is missing, malformed, or has no organization ID.
+ */
+export function decodeOrganizationIdFromToken(token: string): string | null {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const val = payload["OrganizationId"] || payload["organizationId"] || payload["organization_id"];
+  return typeof val === "string" && val.trim() ? val.trim() : null;
 }
 

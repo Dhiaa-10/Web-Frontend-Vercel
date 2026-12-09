@@ -20,145 +20,33 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
-import { useAuth, getProfileForRoleAndAgency } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import type { AgencyType, RoleType } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import {
   apiLogin,
   apiVerifyDevice,
-  saveToken,
+  apiGetActiveBranchById,
   saveAuthTokens,
   clearAuthStorage,
   getDeviceIdentifier,
   getBrowserDeviceInfo,
   decodeRolesFromToken,
   decodeBranchIdFromToken,
+  decodeOrganizationIdFromToken,
   type LoginResult,
 } from "@/lib/api/authService";
 import { employeesService } from "@/lib/api/employeesService";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
+import {
+  getOrganizationIdForAgency,
+  resolveAgencyFromOrganization,
+  getPortalPathForUser,
+} from "@/lib/constants/portal-config";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 type ActiveRoleType = Exclude<RoleType, "NONE">;
-
-interface DemoAccount {
-  role: ActiveRoleType;
-  roleLabel: string;
-  nationalNumber: string;
-  name: string;
-  agency: AgencyType;
-  badgeColor: string;
-  category: "admin" | "employee";
-  branchId?: string;
-}
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  // ══════════════════════════════════════════════════════════════════
-  // حسابات الإدارة والمشرفين
-  // ══════════════════════════════════════════════════════════════════
-  {
-    role: "SUPER_ADMIN",
-    roleLabel: "سوبر أدمن",
-    nationalNumber: "01011135650",
-    name: "مصعب محمد أحمد ناشر النجري",
-    agency: "وزارة الداخلية",
-    badgeColor: "bg-[#E6F1EE] text-[#052F31] border-[#BFE5DF]",
-    category: "admin",
-  },
-  {
-    role: "ADMIN",
-    roleLabel: "أدمن الأحوال المدنية",
-    nationalNumber: "01011135651",
-    name: "أحمد محمود علي المدير",
-    agency: "الأحوال المدنية",
-    branchId: "018f7d9a-2000-7000-8000-000000000002",
-    badgeColor: "bg-[#E6F1EE] text-[#147A77] border-[#BFE5DF]",
-    category: "admin",
-  },
-  {
-    role: "ADMIN",
-    roleLabel: "أدمن المستشفيات",
-    nationalNumber: "01011200001",
-    name: "يوسف حمود عبده المخلافي",
-    agency: "المستشفيات",
-    branchId: "018f7d9a-2000-7000-8000-000000000003",
-    badgeColor: "bg-[#EAF4FB] text-[#437CA4] border-[#BCE0F7]",
-    category: "admin",
-  },
-  {
-    role: "ADMIN",
-    roleLabel: "أدمن الجوازات",
-    nationalNumber: "01011200002",
-    name: "وليد ناجي محمد القباطي",
-    agency: "الجوازات",
-    branchId: "018f7d9a-2000-7000-8000-000000000005",
-    badgeColor: "bg-[#E6F1EE] text-[#147A77] border-[#BFE5DF]",
-    category: "admin",
-  },
-  {
-    role: "ADMIN",
-    roleLabel: "أدمن المرور",
-    nationalNumber: "01011200003",
-    name: "عمر فارع سالم الحمادي",
-    agency: "المرور",
-    branchId: "018f7d9a-2000-7000-8000-000000000001",
-    badgeColor: "bg-[#FFF3D8] text-[#9A762D] border-[#FCE1A8]",
-    category: "admin",
-  },
-
-  // ══════════════════════════════════════════════════════════════════
-  // حسابات الموظفين التنفيذيين
-  // ══════════════════════════════════════════════════════════════════
-  {
-    role: "EMPLOYEE",
-    roleLabel: "موظف الأحوال المدنية",
-    nationalNumber: "01011200007",
-    name: "سارة عبد المجيد محمد السالمي",
-    agency: "الأحوال المدنية",
-    branchId: "018f7d9a-2000-7000-8000-000000000001",
-    badgeColor: "bg-[#E6F1EE] text-[#147A77] border-[#BFE5DF]",
-    category: "employee",
-  },
-  {
-    role: "EMPLOYEE",
-    roleLabel: "موظف المستشفيات",
-    nationalNumber: "01011200004",
-    name: "ريم طارق عبد الله الدهمشي",
-    agency: "المستشفيات",
-    branchId: "018f7d9a-2000-7000-8000-000000000003",
-    badgeColor: "bg-[#EAF4FB] text-[#437CA4] border-[#BCE0F7]",
-    category: "employee",
-  },
-  {
-    role: "EMPLOYEE",
-    roleLabel: "موظف الجوازات",
-    nationalNumber: "01011200005",
-    name: "باسل أمين خالد الشرعبي",
-    agency: "الجوازات",
-    branchId: "018f7d9a-2000-7000-8000-000000000005",
-    badgeColor: "bg-[#E6F1EE] text-[#147A77] border-[#BFE5DF]",
-    category: "employee",
-  },
-  {
-    role: "EMPLOYEE",
-    roleLabel: "موظف المرور",
-    nationalNumber: "01011200006",
-    name: "منصور علي حسن الشوكاني",
-    agency: "المرور",
-    branchId: "018f7d9a-2000-7000-8000-000000000001",
-    badgeColor: "bg-[#FFF3D8] text-[#9A762D] border-[#FCE1A8]",
-    category: "employee",
-  },
-];
-
-
-/** Map backend role string → our frontend RoleType */
-function mapBackendRole(roles: string[]): ActiveRoleType {
-  if (roles.some((r) => r === "SuperAdmin")) return "SUPER_ADMIN";
-  if (roles.some((r) => r === "Admin")) return "ADMIN";
-  return "EMPLOYEE";
-}
 
 /** Map frontend role type to backend role string expected by FluentValidation */
 function toBackendRole(role: ActiveRoleType): string {
@@ -167,32 +55,36 @@ function toBackendRole(role: ActiveRoleType): string {
   return "Employee";
 }
 
-/** Get authoritative backend branch ID for agency */
-function getBranchIdForAgency(agency: AgencyType): string | undefined {
+function getJobTitleForRoleAndAgency(role: ActiveRoleType, agency: AgencyType): string {
+  if (role === "SUPER_ADMIN") {
+    return "مشرف عام المنظومة الوطنية (سوبر أدمن)";
+  }
+  if (role === "ADMIN") {
+    switch (agency) {
+      case "الجوازات":
+        return "مدير عام فرع الهجرة والجوازات";
+      case "الأحوال المدنية":
+        return "مدير فرع الأحوال المدنية";
+      case "المرور":
+        return "مدير إدارة المرور";
+      case "المستشفيات":
+        return "مدير عام المستشفى";
+      default:
+        return "مدير الفرع";
+    }
+  }
   switch (agency) {
     case "الجوازات":
-      return "018f7d9a-2000-7000-8000-000000000005";
-    case "المستشفيات":
-      return "018f7d9a-2000-7000-8000-000000000003";
-    case "المرور":
-      return "018f7d9a-2000-7000-8000-000000000001";
+      return "موظف فحص واعتماد الجوازات";
     case "الأحوال المدنية":
-      return "018f7d9a-2000-7000-8000-000000000001";
+      return "موظف كاونتر وتفعيل بيومتري حضوري";
+    case "المرور":
+      return "موظف الرخص والمخالفات";
+    case "المستشفيات":
+      return "مسؤول السجل الطبي والمواليد";
     default:
-      return "018f7d9a-2000-7000-8000-000000000001";
+      return "موظف مختص";
   }
-}
-
-/** Decide where to redirect after successful login — always redirects to dashboard for all accounts and levels */
-function getRedirectPath(role: RoleType, agency: AgencyType): string {
-  if (role === "SUPER_ADMIN") return "/admin";
-
-  if (agency === "الجوازات") return "/passports";
-  if (agency === "المستشفيات") return "/hospitals";
-  if (agency === "المرور") return "/traffic";
-  if (agency === "الأحوال المدنية") return "/civil-registry";
-
-  return "/civil-registry";
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -219,17 +111,18 @@ export default function LoginPage() {
   const [otpCode, setOtpCode] = useState("");
 
   // Pending device verification data
-  const [pendingUserId, setPendingUserId] = useState("");
-  const [pendingLoginResult, setPendingLoginResult] = useState<LoginResult | null>(null);
+  const [pendingCredentials, setPendingCredentials] = useState<{
+    nationalNumber: string;
+    password: string;
+    role: ActiveRoleType;
+    agency: AgencyType;
+    organizationId?: string;
+  } | null>(null);
 
   // Loading / error
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  // Quick demo accounts filter & feedback
-  const [demoFilter, setDemoFilter] = useState<"all" | "admin" | "employee">("all");
-  const [filledAccountKey, setFilledAccountKey] = useState<string | null>(null);
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -257,20 +150,23 @@ export default function LoginPage() {
   };
 
   /** Complete the session after a successful authentication */
-  const completeSession = async (result: LoginResult, expectedRole?: ActiveRoleType) => {
+  const completeSession = async (
+    result: LoginResult,
+    expectedRole?: ActiveRoleType,
+    expectedAgency?: AgencyType
+  ) => {
     // Persist JWT and Refresh Token
     saveAuthTokens(result.accessToken, result.refreshToken);
 
     // Decode actual backend roles from token
     const backendRoles = decodeRolesFromToken(result.accessToken);
-    const tokenIsSuperAdmin = backendRoles.includes("SuperAdmin");
-    const tokenIsAdmin      = backendRoles.includes("Admin");
-    const tokenIsEmployee   = backendRoles.includes("Employee") || backendRoles.includes("Citizen");
+    const tokenIsSuperAdmin = backendRoles.some((r) => r.toLowerCase() === "superadmin");
+    const tokenIsAdmin = backendRoles.some((r) => r.toLowerCase() === "admin");
+    const tokenIsEmployee = backendRoles.some((r) => r.toLowerCase() === "employee");
 
     // ── STRICT ROLE CHECK ──────────────────────────────────────────────────────
-    // The role the user explicitly selected in the UI MUST match what the backend token says.
-    // This prevents SuperAdmin accounts from logging in as Employee/Admin and vice versa.
     const selectedRole = expectedRole ?? role;
+    const selectedAgency = expectedAgency ?? agency;
 
     if (selectedRole === "SUPER_ADMIN" && !tokenIsSuperAdmin) {
       clearAuthStorage();
@@ -288,171 +184,104 @@ export default function LoginPage() {
       return;
     }
 
-    // ── RESOLVE AUTHORITATIVE ROLE ────────────────────────────────────────────
-    // Now that validation passed, use the selected role as authoritative
     const resolvedRole: RoleType = selectedRole;
-
-    // Resolve agency
-    let resolvedAgency: AgencyType = agency;
+    let resolvedAgency: AgencyType = "وزارة الداخلية";
+    let actualOrgId = "";
+    let actualOrgName = "";
     let actualBranchName = "";
     let actualBranchId = "";
-    let actualJobTitle = "";
 
     if (resolvedRole === "SUPER_ADMIN") {
       resolvedAgency = "وزارة الداخلية";
-      actualJobTitle = "مشرف عام المنظومة الوطنية (سوبر أدمن)";
       actualBranchName = "المركز الوطني لتقنية المعلومات - ديوان الوزارة";
       actualBranchId = "22222222-bbbb-cccc-dddd-000000000001";
     } else {
-      // ── 1. FETCH REAL BRANCH DATA FOR ADMIN OR EMPLOYEE ───────────────────
-      if (resolvedRole === "ADMIN") {
+      // ── 1. EXTRACT AUTHORITATIVE CLAIMS FROM JWT ─────────────────────────────
+      actualBranchId = decodeBranchIdFromToken(result.accessToken) || "";
+      actualOrgId = decodeOrganizationIdFromToken(result.accessToken) || "";
+
+      // Fallback lookup if token came from an endpoint without BranchId claim
+      if (!actualBranchId && resolvedRole === "ADMIN") {
         try {
           const empRes = await employeesService.getEmployees();
           if (empRes.isSuccess) {
-            // Try to find this specific user's employee record by nationalNumber
             const loginNationalNumber = result.nationalNumber || identifier.trim();
             const myRecord = empRes.employees.find(
               (e) => e.nationalNumber === loginNationalNumber
             );
-
-            if (myRecord) {
-              actualBranchName = myRecord.branchName || "";
-              actualBranchId = myRecord.branchId || "";
-            } else if (empRes.branchName) {
-              actualBranchName = empRes.branchName;
-              actualBranchId = empRes.branchId || "";
-            }
-
-            // Resolve agency from organizationName returned by backend
-            const orgName = myRecord?.organizationName || empRes.organizationName || "";
-            if (orgName.includes("أحوال") || orgName.includes("السجل المدني") || orgName.includes("المدنية")) {
-              resolvedAgency = "الأحوال المدنية";
-            } else if (orgName.includes("جوازات") || orgName.includes("هجرة") || orgName.includes("الجنسية")) {
-              resolvedAgency = "الجوازات";
-            } else if (orgName.includes("مرور") || orgName.includes("السير")) {
-              resolvedAgency = "المرور";
-            } else if (orgName.includes("مستشف") || orgName.includes("صحة") || orgName.includes("طب")) {
-              resolvedAgency = "المستشفيات";
-            } else if (agency && agency !== "وزارة الداخلية") {
-              resolvedAgency = agency;
-            }
+            actualBranchName = myRecord?.branchName || empRes.branchName || "";
+            actualBranchId = myRecord?.branchId || empRes.branchId || "";
+            actualOrgName = myRecord?.organizationName || empRes.organizationName || "";
           }
         } catch (e) {
-          console.warn("[Login] Could not fetch real branch data for admin:", e);
+          console.warn("[Login] Could not fetch admin branch record:", e);
         }
-      } else if (resolvedRole === "EMPLOYEE") {
-        // Decode authoritative branch from token first
-        const tokenBranchId = decodeBranchIdFromToken(result.accessToken);
-        if (tokenBranchId) {
-          actualBranchId = tokenBranchId;
-        } else {
-          try {
-            const requestsRes = await serviceRequestsService.getBranchServiceRequests({ pageSize: 1 });
-            if (requestsRes.items && requestsRes.items.length > 0) {
-              const firstReq = requestsRes.items[0];
-              if (firstReq.branchName) {
-                actualBranchName = firstReq.branchName;
-              }
-              if (firstReq.branchId) {
-                actualBranchId = firstReq.branchId;
-              }
-            }
-          } catch (e) {
-            console.warn("[Login] Could not fetch branch requests for employee:", e);
+      } else if (!actualBranchId && resolvedRole === "EMPLOYEE") {
+        try {
+          const requestsRes = await serviceRequestsService.getBranchServiceRequests({ pageSize: 1 });
+          const firstReq = requestsRes.items?.[0];
+          if (firstReq) {
+            actualBranchName = firstReq.branchName || "";
+            actualBranchId = firstReq.branchId || "";
           }
+        } catch (e) {
+          console.warn("[Login] Could not fetch branch requests for employee:", e);
         }
       }
 
-      // ── 2. DECODE BRANCH ID FROM TOKEN IF NOT YET RESOLVED ────────────────
-      const tokenBranchId = decodeBranchIdFromToken(result.accessToken);
-      if (!actualBranchId && tokenBranchId) {
-        actualBranchId = tokenBranchId;
-      }
-
-      // ── 3. MAP SEEDED BRANCH NAMES AUTHORITATIVELY ────────────────────────
-      const KNOWN_BRANCHES: Record<string, { name: string; agency: AgencyType }> = {
-        "018f7d9a-2000-7000-8000-000000000001": {
-          name: "مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)",
-          agency: "الأحوال المدنية",
-        },
-        "018f7d9a-2000-7000-8000-000000000002": {
-          name: "مصلحة الأحوال المدنية - عدن",
-          agency: "الأحوال المدنية",
-        },
-        "018f7d9a-2000-7000-8000-000000000003": {
-          name: "مستشفى الثورة العام",
-          agency: "المستشفيات",
-        },
-        "018f7d9a-2000-7000-8000-000000000004": {
-          name: "مستشفى الجمهوري التعليمي",
-          agency: "المستشفيات",
-        },
-        "018f7d9a-2000-7000-8000-000000000005": {
-          name: "مصلحة الهجرة والجوازات والجنسية - صنعاء",
-          agency: "الجوازات",
-        },
-      };
-
-      if (actualBranchId && KNOWN_BRANCHES[actualBranchId]) {
-        if (!actualBranchName) {
-          actualBranchName = KNOWN_BRANCHES[actualBranchId].name;
-        }
-        if (!resolvedAgency || resolvedAgency === "وزارة الداخلية") {
-          resolvedAgency = KNOWN_BRANCHES[actualBranchId].agency;
+      // ── 2. FETCH LIVE BRANCH & ORGANIZATION FROM SERVICE-CENTERS-LOOKUP ──────
+      if (actualBranchId) {
+        try {
+          const branchRes = await apiGetActiveBranchById(actualBranchId);
+          if (branchRes.isSuccess && branchRes.data) {
+            actualBranchName = branchRes.data.branchName || actualBranchName;
+            actualOrgId = branchRes.data.organizationId || actualOrgId;
+            actualOrgName = branchRes.data.organizationName || actualOrgName;
+          }
+        } catch (e) {
+          console.warn("[Login] Could not fetch active branch details:", e);
         }
       }
 
-      // ── 4. FALLBACK BY AGENCY IF STILL EMPTY ──────────────────────────────
-      if (!actualBranchName) {
-        if (agency && agency !== "وزارة الداخلية") resolvedAgency = agency;
-        if (resolvedAgency === "الجوازات") {
-          actualBranchName = "مصلحة الهجرة والجوازات والجنسية - صنعاء";
-          actualBranchId = actualBranchId || "018f7d9a-2000-7000-8000-000000000005";
-        } else if (resolvedAgency === "الأحوال المدنية") {
-          actualBranchName = "مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)";
-          actualBranchId = actualBranchId || "018f7d9a-2000-7000-8000-000000000001";
-        } else if (resolvedAgency === "المرور") {
-          actualBranchName = "إدارة شرطة السير والمرور - صنعاء";
-          actualBranchId = actualBranchId || "018f7d9a-2000-7000-8000-000000000001";
-        } else if (resolvedAgency === "المستشفيات") {
-          actualBranchName = "مستشفى الثورة العام";
-          actualBranchId = actualBranchId || "018f7d9a-2000-7000-8000-000000000003";
-        }
+      // ── 3. STRICT ORGANIZATION & AGENCY VERIFICATION ─────────────────────────
+      const detectedAgency = resolveAgencyFromOrganization(actualOrgId, actualOrgName);
+      const expectedOrgId = getOrganizationIdForAgency(selectedAgency);
+
+      const orgIdMismatch =
+        Boolean(expectedOrgId) &&
+        Boolean(actualOrgId) &&
+        actualOrgId.toLowerCase() !== expectedOrgId!.toLowerCase();
+
+      if (!actualBranchId || !detectedAgency || detectedAgency !== selectedAgency || orgIdMismatch) {
+        clearAuthStorage();
+        setErrorMessage(
+          detectedAgency
+            ? `تم رفض الوصول: هذا الحساب تابع لجهة «${detectedAgency}» ولا يملك صلاحية الدخول إلى بوابة «${selectedAgency}».`
+            : "تم رفض الوصول: تعذّر التحقق من انتماء هذا الحساب للجهة الحكومية المختارة."
+        );
+        return;
       }
 
-      // ── 5. SET JOB TITLE BASED ON ROLE AND AGENCY ─────────────────────────
-      if (resolvedRole === "ADMIN") {
-        if (resolvedAgency === "الجوازات") actualJobTitle = "مدير عام فرع الهجرة والجوازات";
-        else if (resolvedAgency === "الأحوال المدنية") actualJobTitle = "مدير فرع الأحوال المدنية";
-        else if (resolvedAgency === "المرور") actualJobTitle = "مدير إدارة المرور";
-        else if (resolvedAgency === "المستشفيات") actualJobTitle = "مدير عام المستشفى";
-        else actualJobTitle = "مدير الفرع";
-      } else {
-        if (resolvedAgency === "الجوازات") actualJobTitle = "موظف فحص واعتماد الجوازات";
-        else if (resolvedAgency === "الأحوال المدنية") actualJobTitle = "موظف كاونتر وتفعيل بيومتري حضوري";
-        else if (resolvedAgency === "المرور") actualJobTitle = "موظف الرخص والمخالفات";
-        else if (resolvedAgency === "المستشفيات") actualJobTitle = "مسؤول السجل الطبي والمواليد";
-        else actualJobTitle = "موظف مختص";
-      }
+      resolvedAgency = detectedAgency;
     }
 
-    const profile = getProfileForRoleAndAgency(resolvedRole, resolvedAgency);
-    if (!actualBranchName) actualBranchName = profile.branchName;
-    if (!actualJobTitle) actualJobTitle = profile.jobTitle;
+    const actualJobTitle = getJobTitleForRoleAndAgency(selectedRole, resolvedAgency);
 
     // Update AuthContext session with verified live data
     updateSession({
-      fullName: result.fullName || profile.fullName,
-      nationalNumber: result.nationalNumber || profile.nationalNumber,
+      fullName: result.fullName || result.nationalNumber,
+      nationalNumber: result.nationalNumber,
       role: resolvedRole,
       agency: resolvedAgency,
+      organizationId: actualOrgId,
       branchName: actualBranchName,
       branchId: actualBranchId,
       jobTitle: actualJobTitle,
       loginSource: "login_page",
     });
 
-    const targetUrl = getRedirectPath(resolvedRole, resolvedAgency);
+    setPendingCredentials(null);
+    const targetUrl = getPortalPathForUser(resolvedRole, resolvedAgency);
     router.push(targetUrl);
   };
 
@@ -489,26 +318,22 @@ export default function LoginPage() {
       const deviceId = getDeviceIdentifier();
       const { deviceName, operatingSystem } = getBrowserDeviceInfo();
       const requestedBackendRole = toBackendRole(role);
-      const matchingAccount = DEMO_ACCOUNTS.find(
-        (a) => a.nationalNumber === currentIdentifier
-      );
-      const branchId =
+      const organizationId =
         requestedBackendRole === "SuperAdmin"
           ? undefined
-          : matchingAccount?.branchId || getBranchIdForAgency(agency);
+          : getOrganizationIdForAgency(agency);
 
       const res = await apiLogin({
         nationalNumber: currentIdentifier,
         password: currentPassword,
         requestedRole: requestedBackendRole,
-        branchId: branchId,
+        organizationId,
         deviceIdentifier: deviceId,
         deviceName,
         operatingSystem,
       });
 
       if (!res.isSuccess) {
-        // Collect detailed validation errors if returned from backend
         const errorList = res.errors && res.errors.length > 0 ? res.errors.join("، ") : "";
         const msg = res.message ?? "فشل تسجيل الدخول. تحقق من بياناتك.";
 
@@ -518,10 +343,14 @@ export default function LoginPage() {
           setErrorMessage("رقم الهوية أو كلمة المرور غير صحيحة.");
         } else if (msg.includes("Access Denied: You do not possess")) {
           setErrorMessage("تم رفض الوصول: هذا الحساب لا يملك صلاحية الرتبة المطلوبة.");
-        } else if (msg.includes("Branch ID is required")) {
-          setErrorMessage("معرّف الفرع مطلوب لتسجيل دخول موظفي ومشرفي الفروع.");
+        } else if (msg.includes("not affiliated with the selected organization")) {
+          setErrorMessage(
+            `تم رفض الوصول: هذا الحساب غير تابع لجهة «${agency}». يرجى اختيار الجهة الصحيحة.`
+          );
         } else if (msg.includes("not assigned as an active staff member")) {
-          setErrorMessage("تم رفض الوصول: الحساب غير مسجل كموظف نشط في هذا الفرع.");
+          setErrorMessage("تم رفض الوصول: الحساب غير مسجل كموظف نشط في أي فرع.");
+        } else if (msg.includes("inactive or does not exist")) {
+          setErrorMessage("تم رفض الوصول: الفرع المسند لهذا الحساب غير نشط أو غير موجود.");
         } else if (msg.includes("suspended")) {
           setErrorMessage("حسابك موقوف من قِبل الإدارة. يرجى مراجعة أحد مراكز الخدمة.");
         } else if (msg.includes("deactivated")) {
@@ -538,13 +367,18 @@ export default function LoginPage() {
 
       // Case A: trusted device → direct login
       if (!loginData.requiresDeviceVerification) {
-        await completeSession(loginData);
+        await completeSession(loginData, role, agency);
         return;
       }
 
       // Case B: new device → show OTP step
-      setPendingUserId(loginData.userId);
-      setPendingLoginResult(loginData);
+      setPendingCredentials({
+        nationalNumber: currentIdentifier,
+        password: currentPassword,
+        role,
+        agency,
+        organizationId,
+      });
       setStep("device_otp");
       setSuccessMessage(
         "جهاز جديد! تم إرسال رمز التحقق إلى بريدك الإلكتروني المسجّل. أدخله أدناه خلال 5 دقائق."
@@ -570,9 +404,11 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
+      const deviceId = getDeviceIdentifier();
+      const targetNationalNumber = pendingCredentials?.nationalNumber || identifier.trim();
       const res = await apiVerifyDevice({
-        nationalNumber: identifier.trim(),
-        deviceIdentifier: getDeviceIdentifier(),
+        nationalNumber: targetNationalNumber,
+        deviceIdentifier: deviceId,
         code: otpCode.trim(),
       });
 
@@ -581,7 +417,33 @@ export default function LoginPage() {
         return;
       }
 
-      await completeSession(res.data);
+      // Device is now trusted in the backend. Re-authenticate silently via /Auth/login
+      // so we obtain a complete JWT carrying OrganizationId, BranchId, exact Role, and RefreshToken.
+      let finalResult = res.data;
+      const activeRole = pendingCredentials?.role ?? role;
+      const activeAgency = pendingCredentials?.agency ?? agency;
+
+      if (pendingCredentials) {
+        try {
+          const { deviceName, operatingSystem } = getBrowserDeviceInfo();
+          const freshLogin = await apiLogin({
+            nationalNumber: pendingCredentials.nationalNumber,
+            password: pendingCredentials.password,
+            requestedRole: toBackendRole(activeRole),
+            organizationId: pendingCredentials.organizationId,
+            deviceIdentifier: deviceId,
+            deviceName,
+            operatingSystem,
+          });
+          if (freshLogin.isSuccess && freshLogin.data && !freshLogin.data.requiresDeviceVerification) {
+            finalResult = freshLogin.data;
+          }
+        } catch (err) {
+          console.warn("[VerifyDevice] Silent re-login failed, falling back to verify result:", err);
+        }
+      }
+
+      await completeSession(finalResult, activeRole, activeAgency);
     } catch (err) {
       setErrorMessage("تعذّر التحقق من الرمز. حاول مرة أخرى.");
       console.error("[VerifyDevice]", err);
@@ -847,6 +709,7 @@ export default function LoginPage() {
                 onClick={() => {
                   setStep("credentials");
                   setOtpCode("");
+                  setPendingCredentials(null);
                   setErrorMessage("");
                   setSuccessMessage("");
                   clearAuthStorage();
@@ -865,108 +728,6 @@ export default function LoginPage() {
           <p className="text-center">هذه البوابة تخضع لإشراف ورقابة الجهات الحكومية المختصة.</p>
         </div>
       </main>
-
-      {/* Quick Test Accounts Card (Optional helper for development / QA) */}
-      {step === "credentials" && (
-        <div className="w-full max-w-md mt-4 bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-[#E7EEEB] shadow-xs z-10">
-          <div className="flex items-center justify-between font-bold text-[#0C4A4E] mb-2.5">
-            <span className="text-xs">💡 حسابات معتمدة في قاعدة البيانات (للتجربة السريعة):</span>
-            <span className="text-[10px] text-[#6D898A] font-mono">كلمة المرور: Password123</span>
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 mb-2.5">
-            <button
-              type="button"
-              onClick={() => setDemoFilter("all")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                demoFilter === "all"
-                  ? "bg-[#0C4A4E] text-white shadow-2xs"
-                  : "bg-[#F1F6F4] text-[#456A6D] hover:bg-[#E7EEEB]"
-              }`}
-            >
-              الكل ({DEMO_ACCOUNTS.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setDemoFilter("admin")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                demoFilter === "admin"
-                  ? "bg-[#0C4A4E] text-white shadow-2xs"
-                  : "bg-[#F1F6F4] text-[#456A6D] hover:bg-[#E7EEEB]"
-              }`}
-            >
-              حسابات الإدارة ({DEMO_ACCOUNTS.filter((a) => a.category === "admin").length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setDemoFilter("employee")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                demoFilter === "employee"
-                  ? "bg-[#0C4A4E] text-white shadow-2xs"
-                  : "bg-[#F1F6F4] text-[#456A6D] hover:bg-[#E7EEEB]"
-              }`}
-            >
-              حسابات الموظفين ({DEMO_ACCOUNTS.filter((a) => a.category === "employee").length})
-            </button>
-          </div>
-
-          {/* Accounts List */}
-          <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
-            {DEMO_ACCOUNTS.filter((acc) => {
-              if (demoFilter === "admin") return acc.category === "admin";
-              if (demoFilter === "employee") return acc.category === "employee";
-              return true;
-            }).map((acc) => {
-              const accountKey = `${acc.role}-${acc.nationalNumber}-${acc.agency}-${acc.roleLabel}`;
-              const isFilled = filledAccountKey === accountKey;
-              return (
-                <div
-                  key={accountKey}
-                  className={`flex items-center justify-between p-2 rounded-xl transition-all border ${
-                    isFilled
-                      ? "bg-[#E6F1EE] border-[#147A77] ring-1 ring-[#147A77]"
-                      : "bg-[#F1F6F4]/50 hover:bg-[#F1F6F4] border-[#E7EEEB]"
-                  }`}
-                >
-                  <div className="min-w-0 pr-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${acc.badgeColor}`}>
-                        {acc.roleLabel}
-                      </span>
-                      <span className="font-semibold text-[#163D42] text-[11px] truncate">
-                        {acc.name}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-[#456A6D] font-mono mt-0.5">
-                      {acc.nationalNumber} • {acc.agency}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIdentifier(acc.nationalNumber);
-                      setPassword("Password123");
-                      setRole(acc.role);
-                      setAgency(acc.agency);
-                      setErrorMessage("");
-                      setFilledAccountKey(accountKey);
-                      setTimeout(() => setFilledAccountKey(null), 2500);
-                    }}
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer shadow-2xs ${
-                      isFilled
-                        ? "bg-[#126B58] text-white border border-[#126B58]"
-                        : "text-[#0C4A4E] hover:text-[#052F31] bg-white hover:bg-[#E6F1EE] border border-[#BFE5DF]"
-                    }`}
-                  >
-                    {isFilled ? "✓ تم التحديد" : "تعبئة الحقول"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Agency Selection Overlay */}
       {isAgencyOverlayOpen && (

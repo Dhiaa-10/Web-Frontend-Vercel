@@ -27,19 +27,38 @@ import {
   CreditCard,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
-import { useAuth, RoleType } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useNotification } from "@/context/NotificationContext";
 import { SettingsModal } from "@/components/settings/SettingsModal";
-import { adminService } from "@/lib/api/adminService";
-import { employeesService } from "@/lib/api/employeesService";
-import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
+import {
+  getToken,
+  decodeRolesFromToken,
+  decodeOrganizationIdFromToken,
+  decodeBranchIdFromToken,
+  apiGetActiveBranchById,
+} from "@/lib/api/authService";
+import {
+  PORTAL_TO_AGENCY,
+  PortalType,
+  resolveAgencyFromOrganization,
+  getPortalPathForUser,
+} from "@/lib/constants/portal-config";
 
 export interface UnifiedPortalLayoutProps {
-  portalType: "admin" | "civil-registry" | "passports" | "traffic" | "hospitals";
+  portalType: PortalType;
   portalTitle: string;
   portalSubtitle: string;
   children: React.ReactNode;
+}
+
+const ADMIN_ONLY_SEGMENTS = ["/employees", "/reports"];
+
+function isAdminOnlyRoute(pathname: string, portalType: PortalType): boolean {
+  if (portalType === "admin") return false;
+  return ADMIN_ONLY_SEGMENTS.some(
+    (seg) => pathname === `/${portalType}${seg}` || pathname.startsWith(`/${portalType}${seg}/`)
+  );
 }
 
 export function UnifiedPortalLayout({
@@ -56,74 +75,105 @@ export function UnifiedPortalLayout({
   const isRtl = language === "ar";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Strict Role Boundary & Session Protection:
-  // 1. Unauthenticated sessions are redirected immediately to /login
-  // 2. SuperAdmin is strictly confined to /admin (sovereign supervision).
-  // 3. Operational roles are strictly confined to their agency portals.
+  // Compute authoritative redirect target synchronously so unauthorized children never render.
+  const getUnauthorizedRedirect = (): string | null => {
+    if (!isInitialized) return null;
+
+    const token = getToken();
+    if (!isAuthenticated || user.role === "NONE" || !user.role || !token) {
+      return "/login";
+    }
+
+    // Verify JWT role claim matches the session role to prevent localStorage tampering
+    const tokenRoles = decodeRolesFromToken(token).map((r) => r.toLowerCase());
+    if (tokenRoles.length > 0) {
+      if (user.role === "SUPER_ADMIN" && !tokenRoles.includes("superadmin")) return "/login";
+      if (user.role === "ADMIN" && !tokenRoles.includes("admin")) return "/login";
+      if (user.role === "EMPLOYEE" && !tokenRoles.includes("employee")) return "/login";
+    }
+
+    if (user.role === "SUPER_ADMIN") {
+      return portalType === "admin" ? null : "/admin";
+    }
+
+    // Operational roles (ADMIN / EMPLOYEE) cannot enter /admin
+    if (portalType === "admin") {
+      return getPortalPathForUser(user.role, user.agency);
+    }
+
+    // Verify JWT OrganizationId claim (when present) matches both session agency and current portalType
+    const tokenOrgId = decodeOrganizationIdFromToken(token);
+    const tokenAgency = tokenOrgId ? resolveAgencyFromOrganization(tokenOrgId) : null;
+    const effectiveAgency = tokenAgency ?? user.agency;
+    const expectedAgency = PORTAL_TO_AGENCY[portalType];
+
+    if (effectiveAgency !== expectedAgency) {
+      return getPortalPathForUser(user.role, effectiveAgency);
+    }
+
+    // Operational EMPLOYEE cannot access ADMIN-only pages (/employees, /reports)
+    if (user.role === "EMPLOYEE" && isAdminOnlyRoute(pathname, portalType)) {
+      return `/${portalType}`;
+    }
+
+    return null;
+  };
+
+  const redirectTarget = getUnauthorizedRedirect();
+
+  // Strict Role, Agency, and Sub-Route Boundary Guard
   useEffect(() => {
     if (!isInitialized) return;
+    if (redirectTarget) {
+      router.replace(redirectTarget);
+    }
+  }, [isInitialized, redirectTarget, router]);
 
-    if (!isAuthenticated || user.role === "NONE" || !user.role) {
-      router.replace("/login");
+  // Dynamically sync and verify live branch details from backend lookup when authorized
+  useEffect(() => {
+    if (
+      !isAuthenticated ||
+      !isInitialized ||
+      redirectTarget ||
+      user.role === "SUPER_ADMIN" ||
+      user.role === "NONE"
+    ) {
       return;
     }
-
-    if (user.role === "SUPER_ADMIN" && portalType !== "admin") {
-      router.replace("/admin");
-    } else if (user.role !== "SUPER_ADMIN" && portalType === "admin") {
-      if (user.agency === "الأحوال المدنية") router.replace("/civil-registry");
-      else if (user.agency === "الجوازات") router.replace("/passports");
-      else if (user.agency === "المرور") router.replace("/traffic");
-      else if (user.agency === "المستشفيات") router.replace("/hospitals");
-      else router.replace("/login");
-    }
-  }, [user.role, user.agency, isAuthenticated, isInitialized, portalType, router]);
-
-  // Dynamically sync and verify live branch name directly from backend
-  useEffect(() => {
-    if (!isAuthenticated || !isInitialized || user.role === "SUPER_ADMIN" || user.role === "NONE") return;
 
     let isMounted = true;
 
     async function syncLiveBranch() {
       try {
-        if (user.role === "ADMIN") {
-          const empRes = await employeesService.getEmployees();
-          if (isMounted && empRes.isSuccess) {
-            const liveBranch = empRes.branchName || empRes.employees[0]?.branchName;
-            const liveBranchId = empRes.branchId;
-            if (liveBranch && liveBranch !== user.branchName) {
-              const belongsToCivil = portalType === "civil-registry" && (liveBranch.includes("الأحوال") || liveBranch.includes("المدنية"));
-              const belongsToPassport = portalType === "passports" && (liveBranch.includes("الجوازات") || liveBranch.includes("الهجرة"));
-              const belongsToHospital = portalType === "hospitals" && (liveBranch.includes("مستشفى") || liveBranch.includes("صحي"));
-              const belongsToTraffic = portalType === "traffic" && (liveBranch.includes("مرور") || liveBranch.includes("السير"));
-              if (belongsToCivil || belongsToPassport || belongsToHospital || belongsToTraffic) {
-                updateSession({
-                  branchName: liveBranch,
-                  branchId: liveBranchId || user.branchId,
-                });
-              }
-            }
-          }
-        } else if (user.role === "EMPLOYEE") {
-          // Employee has access to /api/v1/employee/service-requests
-          const requestsRes = await serviceRequestsService.getBranchServiceRequests({ pageSize: 1 });
-          if (isMounted && requestsRes.items && requestsRes.items.length > 0) {
-            const liveBranch = requestsRes.items[0].branchName;
-            const liveBranchId = requestsRes.items[0].branchId;
-            if (liveBranch && liveBranch !== user.branchName) {
-              const belongsToCivil = portalType === "civil-registry" && (liveBranch.includes("الأحوال") || liveBranch.includes("المدنية"));
-              const belongsToPassport = portalType === "passports" && (liveBranch.includes("الجوازات") || liveBranch.includes("الهجرة"));
-              const belongsToHospital = portalType === "hospitals" && (liveBranch.includes("مستشفى") || liveBranch.includes("صحي"));
-              const belongsToTraffic = portalType === "traffic" && (liveBranch.includes("مرور") || liveBranch.includes("السير"));
-              if (belongsToCivil || belongsToPassport || belongsToHospital || belongsToTraffic) {
-                updateSession({
-                  branchName: liveBranch,
-                  branchId: liveBranchId || user.branchId,
-                });
-              }
-            }
-          }
+        const token = getToken();
+        const targetBranchId = (token && decodeBranchIdFromToken(token)) || user.branchId;
+        if (!targetBranchId) return;
+
+        const res = await apiGetActiveBranchById(targetBranchId);
+        if (!isMounted || !res.isSuccess || !res.data) return;
+
+        const liveAgency = resolveAgencyFromOrganization(
+          res.data.organizationId,
+          res.data.organizationName
+        );
+        const expectedAgency = PORTAL_TO_AGENCY[portalType];
+
+        if (liveAgency && liveAgency !== expectedAgency) {
+          router.replace(getPortalPathForUser(user.role, liveAgency));
+          return;
+        }
+
+        if (
+          res.data.branchName !== user.branchName ||
+          res.data.id !== user.branchId ||
+          res.data.organizationId !== user.organizationId
+        ) {
+          updateSession({
+            branchName: res.data.branchName,
+            branchId: res.data.id,
+            organizationId: res.data.organizationId,
+            ...(liveAgency ? { agency: liveAgency } : {}),
+          });
         }
       } catch (err) {
         console.warn("[UnifiedPortalLayout] Branch sync error:", err);
@@ -135,7 +185,18 @@ export function UnifiedPortalLayout({
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, isInitialized, user.role, user.branchName, portalType, updateSession, user.branchId]);
+  }, [
+    isAuthenticated,
+    isInitialized,
+    redirectTarget,
+    user.role,
+    user.branchName,
+    user.branchId,
+    user.organizationId,
+    portalType,
+    updateSession,
+    router,
+  ]);
 
   const handleLogout = async () => {
     const isConfirmed = await confirm({
@@ -518,7 +579,7 @@ export function UnifiedPortalLayout({
     );
   }
 
-  if (!isAuthenticated || user.role === "NONE" || !user.role) {
+  if (!isAuthenticated || user.role === "NONE" || !user.role || redirectTarget) {
     return null;
   }
 

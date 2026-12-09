@@ -350,9 +350,12 @@ class LivePassportsService implements IPassportsService {
     isFlagged: boolean;
     message: string;
   }> {
+    if (!dto.issuingBranchId) {
+      throw new Error("معرّف فرع الجوازات مطلوب لتسجيل حركة السفر.");
+    }
     await this.addTravelRecord({
       passportNumber: dto.passportNumber,
-      issuingBranchId: "018f7d9a-2000-7000-8000-000000000003", // Default port branch
+      issuingBranchId: dto.issuingBranchId,
       country: dto.destinationOrOriginCountry,
       entryDate: new Date().toISOString().split("T")[0],
       exitDate: dto.movementType === "Exit" ? new Date().toISOString().split("T")[0] : null,

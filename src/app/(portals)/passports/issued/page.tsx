@@ -126,7 +126,7 @@ export default function IssuedPassportsPage() {
     }
   };
 
-  const defaultBranchId = user?.branchId || "018f7d9a-2000-7000-8000-000000000005";
+  const branchId = user?.branchId || "";
 
   useEffect(() => {
     loadPassports();
@@ -184,6 +184,10 @@ export default function IssuedPassportsPage() {
   const handleIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!issueForm.nationalNumber.trim()) return;
+    if (!branchId) {
+      showAlertFeedback("error", "لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -193,7 +197,7 @@ export default function IssuedPassportsPage() {
         nationalNumber: issueForm.nationalNumber.trim(),
         passportType: issueForm.passportType,
         photoUrl: issueForm.photoUrl || null,
-        issuingBranchId: defaultBranchId,
+        issuingBranchId: branchId,
       });
 
       showAlertFeedback(
@@ -215,6 +219,10 @@ export default function IssuedPassportsPage() {
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renewForm.nationalNumber.trim()) return;
+    if (!branchId) {
+      showAlertFeedback("error", "لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -222,7 +230,7 @@ export default function IssuedPassportsPage() {
     try {
       const renewedPass = await passportsService.renewPassport({
         nationalNumber: renewForm.nationalNumber.trim(),
-        issuingBranchId: defaultBranchId,
+        issuingBranchId: branchId,
         passportType: renewForm.passportType,
         photoUrl: renewForm.photoUrl || null,
       });

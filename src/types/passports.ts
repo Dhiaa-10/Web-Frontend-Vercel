@@ -179,6 +179,7 @@ export interface TravelRecordFilterParams extends PaginationParams {
 
 export interface RecordTravelMovementDto {
   passportNumber: string;
+  issuingBranchId: string;
   movementType: TravelMovementType;
   portName: string;
   portType: BorderPortType;
