@@ -33,6 +33,7 @@ export interface UserSession {
   nationalNumber: string;
   role: RoleType;
   agency: AgencyType;
+  organizationId?: string;
   branchName: string;
   branchId: string;
   jobTitle: string;
@@ -55,8 +56,6 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isInitialized: boolean;
   inactivityWarning: boolean;
-  setRole: (role: RoleType) => void;
-  setAgency: (agency: AgencyType) => void;
   updateSession: (partial: Partial<UserSession>) => void;
   extendSession: () => void;
   logout: (options?: LogoutOptions) => void;
@@ -73,6 +72,7 @@ export const EMPTY_USER: UserSession = {
   nationalNumber: "",
   role: "NONE",
   agency: "وزارة الداخلية",
+  organizationId: "",
   branchName: "",
   branchId: "",
   jobTitle: "",
@@ -112,108 +112,11 @@ function parseStoredSession(raw: string | null): UserSession | null {
   }
 }
 
-export const getProfileForRoleAndAgency = (role: RoleType, agency: AgencyType) => {
-  if (role === "NONE") {
-    return {
-      fullName: "",
-      nationalNumber: "",
-      agency,
-      jobTitle: "",
-      branchName: "",
-    };
-  }
-
-  if (role === "SUPER_ADMIN") {
-    return {
-      fullName: "ضياء محمد عبدالمجيد السالمي",
-      nationalNumber: "01011131317",
-      agency: "وزارة الداخلية" as AgencyType,
-      jobTitle: "مشرف عام المنظومة الوطنية (سوبر أدمن)",
-      branchName: "المركز الوطني لتقنية المعلومات - ديوان الوزارة",
-    };
-  }
-
-  if (role === "ADMIN") {
-    switch (agency) {
-      case "الجوازات":
-        return {
-          fullName: "العميد فؤاد منصور العريقي",
-          nationalNumber: "01010025671",
-          agency,
-          jobTitle: "مدير عام مصلحة الهجرة والجوازات - فرع الأمانة",
-          branchName: "الفرع الرئيسي - صنعاء",
-        };
-      case "المرور":
-        return {
-          fullName: "العقيد ركن نبيل قاسم الصبري",
-          nationalNumber: "01010034890",
-          agency,
-          jobTitle: "مدير عام الإدارة العامة لمرور أمانة العاصمة",
-          branchName: "مرور أمانة العاصمة - الحصبة",
-        };
-      case "المستشفيات":
-        return {
-          fullName: "د. عادل محمد الأغبري",
-          nationalNumber: "01010041289",
-          agency,
-          jobTitle: "مدير عام المنظومة الطبية والربط المركزي",
-          branchName: "هيئة مستشفى الثورة العام النموذجي - صنعاء",
-        };
-      default:
-        return {
-          fullName: "اللواء د. هاشم محمد الوادعي",
-          nationalNumber: "01010019842",
-          agency: "الأحوال المدنية" as AgencyType,
-          jobTitle: "مدير عام الأحوال المدنية والسجل المدني - فرع الأمانة",
-          branchName: "فرع عصر - أمانة العاصمة",
-        };
-    }
-  }
-
-  // EMPLOYEE
-  switch (agency) {
-    case "الجوازات":
-      return {
-        fullName: "الرائد خالد يحيى العريقي",
-        nationalNumber: "01010022334",
-        agency,
-        jobTitle: "ضابط فحص واعتماد الجوازات - كاونتر 2",
-        branchName: "صالة إصدار وتجديد الجوازات",
-      };
-    case "المرور":
-      return {
-        fullName: "المساعد نشوان عادل الوجيه",
-        nationalNumber: "01010033445",
-        agency,
-        jobTitle: "ضابط فحص رخص القيادة وكروت الملكية",
-        branchName: "وحدة الضبط المروري وإصدار الرخص",
-      };
-    case "المستشفيات":
-      return {
-        fullName: "د. مريم عبدالرحمن القاضي",
-        nationalNumber: "01010044556",
-        agency,
-        jobTitle: "طبيبة استقبال ومسؤولة السجل الطبي (EHR)",
-        branchName: "العيادات الخارجية والسجل الطبي الموحد",
-      };
-    default:
-      return {
-        fullName: "سارة عبد المجيد محمد السالمي",
-        nationalNumber: "01011200007",
-        agency: "الأحوال المدنية" as AgencyType,
-        jobTitle: "موظف كاونتر وتفعيل بيومتري حضوري",
-        branchName: "صالة التفعيل الحضوري والتحقق البيومتري",
-      };
-  }
-};
-
 const AuthContext = createContext<AuthContextType>({
   user: EMPTY_USER,
   isAuthenticated: false,
   isInitialized: false,
   inactivityWarning: false,
-  setRole: () => {},
-  setAgency: () => {},
   updateSession: () => {},
   extendSession: () => {},
   logout: () => {},
@@ -362,8 +265,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           const freshToken = await apiClient.refreshToken();
           if (!freshToken) {
-            // apiClient.refreshToken() already cleared storage and dispatched AUTH_EXPIRED_EVENT;
-            // ensure state and redirect are strictly enforced here too.
             logout({
               reason: "expired",
               redirect: !isPublicRoute(pathnameRef.current),
@@ -408,7 +309,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [verifySessionHealth]);
 
-  // 2. Listen to global `hwyati:auth-expired` event dispatched by apiClient
+  // 2. Listen to global `hwyati:auth-expired` and `hwyati:auth-cleared` events
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -423,9 +324,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     };
 
+    const handleAuthCleared = () => {
+      setUser(EMPTY_USER);
+      setIsAuthenticated(false);
+      setInactivityWarning(false);
+      inactivityWarningShownRef.current = false;
+    };
+
     window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    window.addEventListener("hwyati:auth-cleared", handleAuthCleared);
     return () => {
       window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+      window.removeEventListener("hwyati:auth-cleared", handleAuthCleared);
     };
   }, [logout]);
 
@@ -507,6 +417,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           prev.nationalNumber !== storedSession.nationalNumber ||
           prev.role !== storedSession.role ||
           prev.agency !== storedSession.agency ||
+          prev.organizationId !== storedSession.organizationId ||
           prev.branchId !== storedSession.branchId;
 
         hasNotifiedExpiryRef.current = false;
@@ -598,7 +509,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const saveUser = useCallback((newUser: UserSession) => {
     setUser(newUser);
-    const authed = newUser.role !== "NONE";
+    const hasToken =
+      typeof window !== "undefined" && Boolean(getToken());
+    const authed = newUser.role !== "NONE" && hasToken;
     setIsAuthenticated(authed);
     if (authed) {
       hasNotifiedExpiryRef.current = false;
@@ -616,39 +529,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setRole = useCallback(
-    (newRole: RoleType) => {
-      const profile = getProfileForRoleAndAgency(newRole, userRef.current.agency);
-      const updated: UserSession = {
-        ...userRef.current,
-        role: newRole,
-        fullName: profile.fullName,
-        nationalNumber: profile.nationalNumber,
-        jobTitle: profile.jobTitle,
-        branchName: profile.branchName,
-        agency: profile.agency,
-      };
-      saveUser(updated);
-    },
-    [saveUser]
-  );
-
-  const setAgency = useCallback(
-    (newAgency: AgencyType) => {
-      const profile = getProfileForRoleAndAgency(userRef.current.role, newAgency);
-      const updated: UserSession = {
-        ...userRef.current,
-        agency: newAgency,
-        fullName: profile.fullName,
-        nationalNumber: profile.nationalNumber,
-        jobTitle: profile.jobTitle,
-        branchName: profile.branchName,
-      };
-      saveUser(updated);
-    },
-    [saveUser]
-  );
-
   const updateSession = useCallback(
     (partial: Partial<UserSession>) => {
       const updated = { ...userRef.current, ...partial };
@@ -664,8 +544,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         isInitialized,
         inactivityWarning,
-        setRole,
-        setAgency,
         updateSession,
         extendSession,
         logout,

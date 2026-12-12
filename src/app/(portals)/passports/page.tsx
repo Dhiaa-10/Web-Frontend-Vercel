@@ -41,24 +41,11 @@ export default function PassportsDirectorPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [data, empRes, allPassports] = await Promise.all([
-        passportsService.getDirectorMetrics(),
-        employeesService.getEmployees().catch(() => ({ employees: [] })),
-        passportsService.getPassports().catch(() => []),
-      ]);
-
-      const userBranchId = user?.branchId?.toLowerCase();
-      const userBranchName = user?.branchName?.trim().toLowerCase();
       const isSuperAdmin = !user || user.role === "SUPER_ADMIN" || !user.branchId;
-
-      if (!isSuperAdmin) {
-        const branchPassports = allPassports.filter(
-          (p) =>
-            (p.issuingBranchId && p.issuingBranchId.toLowerCase() === userBranchId) ||
-            (userBranchName && p.issuingBranchName && p.issuingBranchName.trim().toLowerCase() === userBranchName)
-        );
-        data.totalIssuedPassports = branchPassports.length;
-      }
+      const [data, empRes] = await Promise.all([
+        passportsService.getDirectorMetrics(isSuperAdmin ? undefined : user?.branchId),
+        employeesService.getEmployees().catch(() => ({ employees: [] })),
+      ]);
 
       setMetrics(data);
       setEmployees(empRes.employees || []);

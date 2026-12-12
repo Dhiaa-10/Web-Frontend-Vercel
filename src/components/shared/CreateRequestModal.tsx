@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
-import { adminService } from "@/lib/api/adminService";
+import { apiGetActiveBranchesByOrganization, apiGetCitizenAccountStatus } from "@/lib/api/authService";
+import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import { filesService } from "@/lib/api/filesService";
 import {
   ServiceTypeDto,
@@ -29,6 +30,7 @@ import {
   CreateServiceRequestCommand,
 } from "@/types/serviceRequests";
 import { CitizenCivilRecord } from "@/types/civilRegistry";
+import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { DateInput } from "@/components/ui";
 
@@ -38,43 +40,27 @@ interface BranchOption {
   governorate?: string;
 }
 
-const DEFAULT_BRANCHES: BranchOption[] = [
-  {
-    id: "018f7d9a-2000-7000-8000-000000000001",
-    name: "مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)",
-    governorate: "أمانة العاصمة",
-  },
-  {
-    id: "018f7d9a-2000-7000-8000-000000000002",
-    name: "مصلحة الأحوال المدنية - عدن",
-    governorate: "عدن",
-  },
-  {
-    id: "018f7d9a-2000-7000-8000-000000000005",
-    name: "مصلحة الهجرة والجوازات والجنسية - صنعاء",
-    governorate: "أمانة العاصمة",
-  },
-  {
-    id: "22222222-bbbb-cccc-dddd-000000000007",
-    name: "مصلحة الهجرة والجوازات - فرع كريتر عدن",
-    governorate: "عدن",
-  },
-  {
-    id: "22222222-bbbb-cccc-dddd-000000000008",
-    name: "منفذ الوديعة البري - مصلحة الجوازات",
-    governorate: "حضرموت",
-  },
-  {
-    id: "018f7d9a-2000-7000-8000-000000000003",
-    name: "مستشفى الثورة العام",
-    governorate: "أمانة العاصمة",
-  },
-  {
-    id: "018f7d9a-2000-7000-8000-000000000004",
-    name: "مستشفى الجمهوري التعليمي",
-    governorate: "أمانة العاصمة",
-  },
-];
+const FALLBACK_BRANCHES: Record<"civil-registry" | "passports", BranchOption[]> = {
+  "civil-registry": [
+    {
+      id: "018f7d9a-2000-7000-8000-000000000001",
+      name: "مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)",
+      governorate: "أمانة العاصمة",
+    },
+    {
+      id: "018f7d9a-2000-7000-8000-000000000002",
+      name: "مصلحة الأحوال المدنية - عدن",
+      governorate: "عدن",
+    },
+  ],
+  passports: [
+    {
+      id: "018f7d9a-2000-7000-8000-000000000005",
+      name: "مصلحة الهجرة والجوازات والجنسية - صنعاء",
+      governorate: "أمانة العاصمة",
+    },
+  ],
+};
 
 interface CreateRequestModalProps {
   isOpen: boolean;
@@ -89,6 +75,7 @@ export function CreateRequestModal({
   onSuccess,
   portalType,
 }: CreateRequestModalProps) {
+  const { user } = useAuth();
   const { toast } = useNotification();
 
   // Loading & service type data
@@ -97,7 +84,8 @@ export function CreateRequestModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [serviceTypes, setServiceTypes] = useState<ServiceTypeDto[]>([]);
-  const [branches, setBranches] = useState<BranchOption[]>(DEFAULT_BRANCHES);
+  const [branches, setBranches] = useState<BranchOption[]>(FALLBACK_BRANCHES[portalType]);
+  const [hospitalBranches, setHospitalBranches] = useState<BranchOption[]>([]);
 
   // Form base values
   const [nationalNumber, setNationalNumber] = useState("");
@@ -233,86 +221,44 @@ export function CreateRequestModal({
       setLoadingInitial(true);
       setErrorMsg(null);
       try {
-        const [allTypes, allBranches] = await Promise.all([
-          serviceRequestsService.getServiceTypes().catch(() => []),
-          adminService.getBranches().catch(() => []),
+        const targetOrgId =
+          portalType === "passports"
+            ? AGENCY_ORGANIZATION_IDS["الجوازات"]
+            : AGENCY_ORGANIZATION_IDS["الأحوال المدنية"];
+
+        const [allTypes, branchesRes, hospitalsRes] = await Promise.all([
+          serviceRequestsService.getServiceTypes(targetOrgId).catch(() => []),
+          apiGetActiveBranchesByOrganization(targetOrgId).catch(() => null),
+          portalType === "civil-registry"
+            ? apiGetActiveBranchesByOrganization(AGENCY_ORGANIZATION_IDS["المستشفيات"]).catch(() => null)
+            : Promise.resolve(null),
         ]);
 
         // Filter service types according to the portal
-        let filteredTypes = allTypes;
-        if (portalType === "passports") {
-          filteredTypes = allTypes.filter(
-            (t) => t.code.includes("PASSPORT") || t.name.includes("جواز")
-          );
-        } else {
-          filteredTypes = allTypes.filter(
-            (t) => !t.code.includes("PASSPORT") && !t.name.includes("جواز")
-          );
-        }
-
-        // Fallback default service types if none returned by backend yet
-        if (filteredTypes.length === 0) {
-          if (portalType === "passports") {
-            filteredTypes = [
-              {
-                id: "018f7d9a-6000-7000-8000-000000000002",
-                name: "تجديد جواز سفر إلكتروني",
-                code: "PASSPORT_RENEWAL",
-                organizationId: "11111111-aaaa-bbbb-cccc-000000000002",
-                organizationName: "مصلحة الهجرة والجوازات والجنسية",
-                isActive: true,
-              },
-            ];
-          } else {
-            filteredTypes = [
-              {
-                id: "018f7d9a-6000-7000-8000-000000000001",
-                name: "تجديد بطاقة شخصية",
-                code: "NATIONAL_ID_RENEWAL",
-                organizationId: "11111111-aaaa-bbbb-cccc-000000000001",
-                organizationName: "مصلحة الأحوال المدنية والسجل المدني",
-                isActive: true,
-              },
-              {
-                id: "018f7d9a-6000-7000-8000-000000000003",
-                name: "تجديد بطاقة عائلية",
-                code: "FAMILY_CARD_RENEWAL",
-                organizationId: "11111111-aaaa-bbbb-cccc-000000000001",
-                organizationName: "مصلحة الأحوال المدنية والسجل المدني",
-                isActive: true,
-              },
-              {
-                id: "018f7d9a-6000-7000-8000-000000000004",
-                name: "تسجيل شهادة ميلاد",
-                code: "BIRTH_CERTIFICATE_REGISTRATION",
-                organizationId: "11111111-aaaa-bbbb-cccc-000000000001",
-                organizationName: "مصلحة الأحوال المدنية والسجل المدني",
-                isActive: true,
-              },
-              {
-                id: "018f7d9a-6000-7000-8000-000000000005",
-                name: "تسجيل شهادة وفاة",
-                code: "DEATH_CERTIFICATE_REGISTRATION",
-                organizationId: "11111111-aaaa-bbbb-cccc-000000000001",
-                organizationName: "مصلحة الأحوال المدنية والسجل المدني",
-                isActive: true,
-              },
-            ];
-          }
-        }
+        const filteredTypes =
+          portalType === "passports"
+            ? allTypes.filter((t) => t.code.includes("PASSPORT") || t.name.includes("جواز"))
+            : allTypes.filter((t) => !t.code.includes("PASSPORT") && !t.name.includes("جواز"));
 
         setServiceTypes(filteredTypes);
 
-        // Branches
-        if (allBranches && allBranches.length > 0) {
-          const mapped: BranchOption[] = allBranches.map((b) => ({
+        const liveBranches = branchesRes?.isSuccess ? (branchesRes.data ?? []) : [];
+        if (liveBranches.length > 0) {
+          const mapped: BranchOption[] = liveBranches.map((b) => ({
             id: b.id,
             name: b.branchName,
             governorate: b.governorate,
           }));
           setBranches(mapped);
         } else {
-          setBranches(DEFAULT_BRANCHES);
+          setBranches(FALLBACK_BRANCHES[portalType]);
+        }
+
+        const liveHospitals = hospitalsRes?.isSuccess ? (hospitalsRes.data ?? []) : [];
+        if (liveHospitals.length > 0) {
+          setHospitalBranches(
+            liveHospitals.map((h) => ({ id: h.id, name: h.branchName, governorate: h.governorate }))
+          );
         }
       } catch (err) {
         console.warn("Failed to load initial dropdown data:", err);
@@ -322,7 +268,7 @@ export function CreateRequestModal({
     };
 
     loadData();
-  }, [isOpen, portalType]);
+  }, [isOpen, portalType, user?.branchId]);
 
   const selectedService = serviceTypes.find((s) => s.id === selectedServiceTypeId);
 
@@ -337,14 +283,49 @@ export function CreateRequestModal({
     setSearchingCitizen(true);
     setErrorMsg(null);
     try {
-      const res = await civilRegistryService.searchCitizenByNationalId(nationalNumber.trim());
-      setFoundCitizen(res);
+      const [cardCitizen, statusRes] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nationalNumber.trim()).catch(() => null),
+        apiGetCitizenAccountStatus(nationalNumber.trim()).catch(() => null),
+      ]);
+
+      let resolved: CitizenCivilRecord | null = cardCitizen;
+      if (!resolved && statusRes?.isSuccess && statusRes.data) {
+        const acc = statusRes.data;
+        resolved = {
+          id: acc.personId,
+          nationalNumber: acc.nationalNumber,
+          firstName: acc.personFullName?.split(" ")[0] || "",
+          fatherName: acc.personFullName?.split(" ")[1] || "",
+          grandfatherName: acc.personFullName?.split(" ")[2] || "",
+          familyName: acc.personFullName?.split(" ")[3] || "",
+          fullName: acc.personFullName,
+          motherName: "—",
+          dateOfBirth: "—",
+          placeOfBirth: "—",
+          gender: "Male",
+          nationality: "يمني",
+          maritalStatus: "Single",
+          bloodType: "—",
+          governorate: "—",
+          district: "—",
+          addressDetails: "",
+          photoUrl: "",
+          personStatus: "Active",
+          accountStatus: (acc.status as CitizenCivilRecord["accountStatus"]) || "PendingActivation",
+          phoneNumber: acc.phoneNumber || "",
+          email: acc.email || "",
+          biometricRegistered: true,
+          createdAt: acc.createdAt || "",
+        };
+      }
+
+      setFoundCitizen(resolved);
       setCitizenSearched(true);
-      if (res) {
-        setFatherNationalNumber(res.nationalNumber);
-        setDeceasedNationalNumber(res.nationalNumber);
-        if (res.photoUrl && !photoUrl) {
-          setPhotoUrl(res.photoUrl);
+      if (resolved) {
+        setFatherNationalNumber(resolved.nationalNumber);
+        setDeceasedNationalNumber(resolved.nationalNumber);
+        if (resolved.photoUrl && !photoUrl) {
+          setPhotoUrl(resolved.photoUrl);
         }
       }
     } catch (err: unknown) {
@@ -400,6 +381,7 @@ export function CreateRequestModal({
         district: district.trim(),
         addressDetails: addressDetails.trim(),
         photoUrl: photoUrl || undefined,
+        documentUrl: documentUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
     } else if (sCode === "PASSPORT_RENEWAL") {
@@ -412,6 +394,7 @@ export function CreateRequestModal({
         passportType: Number(passportType),
         previousPassportNumber: previousPassportNumber.trim() || undefined,
         photoUrl: photoUrl || undefined,
+        documentUrl: documentUrl || undefined,
         urgentPriority,
         issuingBranchId: selectedBranchId,
       };
@@ -422,6 +405,7 @@ export function CreateRequestModal({
       }
       requestDataJson = {
         familyNumber: familyNumber.trim(),
+        documentUrl: documentUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
     } else if (sCode === "BIRTH_CERTIFICATE_REGISTRATION") {
@@ -454,6 +438,15 @@ export function CreateRequestModal({
         return;
       }
 
+      const families = await civilRegistryService.getFamilies().catch(() => []);
+      const fatherFamily = families.find(
+        (f) => f.headOfFamilyNationalNumber?.trim() === fatherNationalNumber.trim()
+      );
+      if (!fatherFamily) {
+        setErrorMsg("لم يتم العثور على قيد عائلي نشط للأب. يشترط وجود بطاقة عائلية سارية لربط المولود.");
+        return;
+      }
+
       requestDataJson = {
         fatherNationalNumber: fatherNationalNumber.trim(),
         motherNationalNumber: motherNationalNumber.trim(),
@@ -466,7 +459,8 @@ export function CreateRequestModal({
         district: district.trim(),
         addressDetails: addressDetails.trim(),
         hospitalBranchId,
-        familyId: "018f7d9a-3000-7000-8000-000000000001",
+        familyId: fatherFamily.id,
+        documentUrl: documentUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
     } else if (sCode === "DEATH_CERTIFICATE_REGISTRATION") {
@@ -485,6 +479,7 @@ export function CreateRequestModal({
         placeOfDeath: placeOfDeath.trim(),
         causeOfDeath: causeOfDeath.trim(),
         hospitalBranchId: hospitalBranchId || undefined,
+        documentUrl: documentUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
     }
@@ -1035,12 +1030,22 @@ export function CreateRequestModal({
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   >
                     <option value="">اختر مستشفى الولادة...</option>
-                    <option value="018f7d9a-2000-7000-8000-000000000003">
-                      مستشفى الثورة العام النموذجي
-                    </option>
-                    <option value="018f7d9a-2000-7000-8000-000000000004">
-                      مستشفى الجمهوري التعليمي
-                    </option>
+                    {hospitalBranches.length > 0 ? (
+                      hospitalBranches.map((h) => (
+                        <option key={h.id} value={h.id}>
+                          {h.name}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="018f7d9a-2000-7000-8000-000000000003">
+                          مستشفى الثورة العام النموذجي
+                        </option>
+                        <option value="018f7d9a-2000-7000-8000-000000000004">
+                          مستشفى الجمهوري التعليمي
+                        </option>
+                      </>
+                    )}
                   </select>
                 </div>
 
@@ -1132,6 +1137,39 @@ export function CreateRequestModal({
                 </div>
               </div>
             )}
+
+            {/* Shared Document Attachment Upload */}
+            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <FileText className="w-4 h-4 text-[#0C4A4E]" />
+                <span>مرفق داعم للمعاملة (اختياري):</span>
+                {documentUrl && (
+                  <span className="text-emerald-700 font-bold">✓ تم رفع المرفق</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 shadow-xs">
+                  <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
+                  <span>{uploadingDoc ? "جاري الرفع..." : documentUrl ? "تغيير المرفق" : "رفع مستند / PDF"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={handleDocumentUpload}
+                    disabled={uploadingDoc}
+                    className="hidden"
+                  />
+                </label>
+                {documentUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDocumentUrl("")}
+                    className="text-rose-600 hover:underline text-[11px]"
+                  >
+                    إزالة
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Modal Footer Actions */}

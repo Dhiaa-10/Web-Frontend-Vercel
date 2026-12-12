@@ -22,6 +22,8 @@ import {
   Clock,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { apiGetActiveBranchesByOrganization, ServiceCenterBranchDto } from "@/lib/api/authService";
+import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import {
   BirthCertificateDto,
   DeathCertificateDto,
@@ -64,6 +66,9 @@ function VitalEventsContent() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
+  const [hospitalBranches, setHospitalBranches] = useState<ServiceCenterBranchDto[]>([]);
+  const [selectedHospitalBranchId, setSelectedHospitalBranchId] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
 
   // Modals
@@ -84,15 +89,10 @@ function VitalEventsContent() {
     }
   };
 
-  // Branch fallbacks from seeds if not set in user profile
-  const isNonCivilBranch =
-    user?.branchId === "018f7d9a-2000-7000-8000-000000000003" ||
-    user?.branchId === "018f7d9a-2000-7000-8000-000000000004" ||
-    user?.branchId === "018f7d9a-2000-7000-8000-000000000005";
-  const branchCivilRegistryDefault = (!isNonCivilBranch && user?.branchId) ? user.branchId : "018f7d9a-2000-7000-8000-000000000001";
-  const branchHospitalDefault = "018f7d9a-2000-7000-8000-000000000003"; // مستشفى الثورة العام النموذجي
+  const branchCivilRegistryDefault = user?.branchId || "";
+  const branchHospitalDefault = selectedHospitalBranchId || hospitalBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000003";
 
-  // New Birth Form
+  // New Birth Form (1-based C# enums: Gender 1=Male/2=Female, BloodGroup 1=OPos..8=ABNeg)
   const [birthForm, setBirthForm] = useState(createEmptyBirthForm);
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
@@ -167,25 +167,29 @@ function VitalEventsContent() {
 
   useEffect(() => {
     fetchData();
+    apiGetActiveBranchesByOrganization(AGENCY_ORGANIZATION_IDS["المستشفيات"])
+      .then((res) => {
+        if (res.isSuccess && res.data && res.data.length > 0) {
+          setHospitalBranches(res.data);
+          setSelectedHospitalBranchId(res.data[0].id);
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  // Filter births by branch if user is not SUPER_ADMIN or Civil Registry
+  // BirthCertificateDto has no issuingBranchId in backend DTO, so Civil Registry displays the national birth registry;
+  // for non-Civil-Registry agencies (if any), filter by hospitalBranchId.
   const branchBirths = React.useMemo(() => {
-    if (!user || user.role === "SUPER_ADMIN" || !user.branchId || user.agency === "الأحوال المدنية") {
+    if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || user.agency === "الأحوال المدنية") {
       return birthCertificates;
     }
-    const userBranchId = user.branchId.toLowerCase();
-    const userBranchName = user.branchName?.trim().toLowerCase();
-    return birthCertificates.filter(
-      (b) =>
-        (b.hospitalBranchId && b.hospitalBranchId.toLowerCase() === userBranchId) ||
-        (userBranchName && b.hospitalName && b.hospitalName.trim().toLowerCase() === userBranchName)
-    );
-  }, [birthCertificates, user]);
+    const userBranchId = user.branchId?.toLowerCase();
+    return birthCertificates.filter((b) => b.hospitalBranchId?.toLowerCase() === userBranchId);
+  }, [birthCertificates, user, viewScope]);
 
-  // Filter deaths by branch if user is not SUPER_ADMIN or Civil Registry
+  // Filter deaths by issuingBranchId when viewScope === "branch"
   const branchDeaths = React.useMemo(() => {
-    if (!user || user.role === "SUPER_ADMIN" || !user.branchId || user.agency === "الأحوال المدنية") {
+    if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return deathCertificates;
     }
     const userBranchId = user.branchId.toLowerCase();
@@ -193,11 +197,9 @@ function VitalEventsContent() {
     return deathCertificates.filter(
       (d) =>
         (d.issuingBranchId && d.issuingBranchId.toLowerCase() === userBranchId) ||
-        (userBranchName && d.issuingBranchName && d.issuingBranchName.trim().toLowerCase() === userBranchName) ||
-        (d.hospitalBranchId && d.hospitalBranchId.toLowerCase() === userBranchId) ||
-        (userBranchName && d.hospitalName && d.hospitalName.trim().toLowerCase() === userBranchName)
+        (userBranchName && d.issuingBranchName && d.issuingBranchName.trim().toLowerCase() === userBranchName)
     );
-  }, [deathCertificates, user]);
+  }, [deathCertificates, user, viewScope]);
 
   // Filtered Births within user's branch
   const filteredBirths = branchBirths.filter((b) => {
@@ -226,6 +228,10 @@ function VitalEventsContent() {
   // Submit Birth
   const handleBirthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!branchCivilRegistryDefault) {
+      showNotification("error", "لم يتم تحديد فرع الأحوال المدنية في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
     if (!birthForm.firstName.trim() || !birthForm.fatherNationalNumber.trim() || !birthForm.motherNationalNumber.trim()) {
       showNotification("error", "يرجى ملء اسم المولود والرقم الوطني للأب والرقم الوطني للأم.");
       return;
@@ -297,6 +303,10 @@ function VitalEventsContent() {
   // Submit Death
   const handleDeathSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!branchCivilRegistryDefault) {
+      showNotification("error", "لم يتم تحديد فرع الأحوال المدنية في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
     if (!deathForm.nationalNumber.trim()) {
       showNotification("error", "يرجى إدخال الرقم الوطني للمتوفى.");
       return;
@@ -361,7 +371,34 @@ function VitalEventsContent() {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {user?.role !== "SUPER_ADMIN" && (
+            <div className="inline-flex rounded-xl bg-white border border-[#e0e3e5] p-1">
+              <button
+                type="button"
+                onClick={() => setViewScope("branch")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "branch"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                فرعنا فقط
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewScope("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewScope === "all"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                كافة الفروع
+              </button>
+            </div>
+          )}
+
           <button
             onClick={fetchData}
             disabled={loading}
@@ -630,8 +667,8 @@ function VitalEventsContent() {
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
                     <option value="">اختر الجنس...</option>
-                    <option value="0">ذكر (Male)</option>
-                    <option value="1">أنثى (Female)</option>
+                    <option value="1">ذكر (Male)</option>
+                    <option value="2">أنثى (Female)</option>
                   </select>
                 </div>
 
@@ -718,14 +755,14 @@ function VitalEventsContent() {
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
                     <option value="">اختر فصيلة الدم...</option>
-                    <option value="0">A+</option>
-                    <option value="1">A-</option>
-                    <option value="2">B+</option>
-                    <option value="3">B-</option>
-                    <option value="4">AB+</option>
-                    <option value="5">AB-</option>
-                    <option value="6">O+</option>
-                    <option value="7">O-</option>
+                    <option value="1">O+</option>
+                    <option value="2">O-</option>
+                    <option value="3">A+</option>
+                    <option value="4">A-</option>
+                    <option value="5">B+</option>
+                    <option value="6">B-</option>
+                    <option value="7">AB+</option>
+                    <option value="8">AB-</option>
                   </select>
                 </div>
 

@@ -63,12 +63,12 @@ function mapBackendToCivilRequest(dto: ServiceRequestDto): CivilServiceRequest {
     requestNumber: dto.requestNumber,
     personId: dto.personId,
     personFullName: dto.personFullName || "مواطن يمني",
-    personNationalNumber: dto.nationalNumber || "01010000000",
+    personNationalNumber: dto.nationalNumber || "",
     personPhoto: parsed.photoUrl
       ? filesService.getFullUrl(parsed.photoUrl)
       : (dto as any).personPhoto
       ? filesService.getFullUrl((dto as any).personPhoto)
-      : "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80",
+      : "",
     serviceTypeId: dto.serviceTypeId,
     serviceName: dto.serviceTypeName || "خدمة السجل المدني",
     serviceCode: dto.serviceTypeCode || "CIV_SVC",
@@ -90,13 +90,7 @@ function mapBackendToCivilRequest(dto: ServiceRequestDto): CivilServiceRequest {
             type: "pdf",
           },
         ]
-      : [
-          {
-            name: "وثيقة إثبات الهوية / عقد الزواج",
-            fileUrl: "/docs/identity_proof.pdf",
-            type: "pdf",
-          },
-        ],
+      : [],
   };
 }
 
@@ -292,26 +286,28 @@ class CivilRegistryService {
 
   public async getDashboardMetrics(): Promise<CivilRegistryMetrics> {
     try {
-      const [cards, births, deaths, families] = await Promise.all([
+      const [cards, births, deaths, branchRequests] = await Promise.all([
         this.getNationalIdCards().catch(() => []),
         this.getBirthCertificates().catch(() => []),
         this.getDeathCertificates().catch(() => []),
-        this.getFamilies().catch(() => []),
+        serviceRequestsService.getBranchServiceRequests({ pageSize: 50 }).catch(() => ({ items: [] })),
       ]);
 
       const totalActiveCards = cards.filter((c) => c.status === "Active" || !c.status).length;
       const totalBirths = births.length;
       const totalDeaths = deaths.length;
-      const totalFamilies = families.length;
+      const pendingRequests = (branchRequests.items || []).filter(
+        (r) => r.status === "Pending" || r.status === "UnderReview"
+      ).length;
       const totalRegisteredCitizens = totalActiveCards + totalBirths;
 
       return {
         totalRegisteredCitizens,
-        pendingActivationsCount: totalFamilies,
+        pendingActivationsCount: pendingRequests,
         processedTodayCount: totalActiveCards,
         vitalEventsThisMonthCount: totalBirths + totalDeaths,
-        activeCivilOfficersCount: 1,
-        biometricAccuracyPercentage: 99.8,
+        activeCivilOfficersCount: 0,
+        biometricAccuracyPercentage: 100,
       };
     } catch {
       return {
@@ -431,11 +427,8 @@ class CivilRegistryService {
     return apiGetCitizenAccountStatus(nationalNumber);
   }
 
-  public async rejectActivation(nationalNumber: string, reason: string): Promise<{ success: boolean; message: string }> {
-    return {
-      success: true,
-      message: `تم توثيق الرفض: ${reason}`,
-    };
+  public async rejectActivation(_nationalNumber: string, _reason: string): Promise<{ success: boolean; message: string }> {
+    throw new Error("رفض أو تعليق حسابات المواطنين غير مدعوم من نقطة النهاية الحالية للخادم؛ يرجى مراجعة المشرف العام.");
   }
 
   public async getServiceRequests(params?: ServiceRequestFilterParams): Promise<PaginatedResponse<CivilServiceRequest>> {
@@ -489,92 +482,54 @@ class CivilRegistryService {
   }
 
   public async updateRequestStatus(dto: UpdateRequestStatusDto): Promise<CivilServiceRequest> {
-    // Check if ID looks like a real UUID from backend
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dto.requestId);
-
-    if (isGuid) {
-      try {
-        const backendStatus =
-          dto.status === "Approved"
-            ? "Approved"
-            : dto.status === "Rejected"
-            ? "Rejected"
-            : dto.status === "UnderReview"
-            ? "UnderReview"
-            : dto.status === "Issued" || dto.status === "Completed"
-            ? "Issued"
-            : "Pending";
-
-        const updated = await serviceRequestsService.changeRequestStatus({
-          serviceRequestId: dto.requestId,
-          newStatus: backendStatus,
-          note: dto.officerNotes,
-          rejectionReason: dto.rejectionReason,
-        });
-
-        return mapBackendToCivilRequest(updated);
-      } catch (err) {
-        console.error("[CivilRegistryService] changeRequestStatus error:", err);
-        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
-      }
+    if (!isGuid) {
+      throw new Error("معرّف الطلب غير صالح لتحديث الحالة في الخادم.");
     }
 
-    return {
-      id: dto.requestId,
-      requestNumber: "REQ-001",
-      personId: "",
-      personFullName: "",
-      personNationalNumber: "",
-      personPhoto: "",
-      serviceTypeId: "",
-      serviceName: "خدمة مدنية",
-      serviceCode: "CIV-01",
-      branchId: "",
-      branchName: "",
-      status: dto.status,
-      submissionDate: new Date().toISOString(),
-      fee: 0,
-      isPaid: true,
-      attachments: [],
-      officerNotes: dto.officerNotes,
-      rejectionReason: dto.rejectionReason,
-    };
+    try {
+      const backendStatus =
+        dto.status === "Approved"
+          ? "Approved"
+          : dto.status === "Rejected"
+          ? "Rejected"
+          : dto.status === "UnderReview"
+          ? "UnderReview"
+          : dto.status === "Issued" || dto.status === "Completed"
+          ? "Issued"
+          : "Pending";
+
+      const updated = await serviceRequestsService.changeRequestStatus({
+        serviceRequestId: dto.requestId,
+        newStatus: backendStatus,
+        note: dto.officerNotes,
+        rejectionReason: dto.rejectionReason,
+      });
+
+      return mapBackendToCivilRequest(updated);
+    } catch (err) {
+      console.error("[CivilRegistryService] changeRequestStatus error:", err);
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async cancelRequest(requestId: string, reason?: string): Promise<CivilServiceRequest> {
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId);
-
-    if (isGuid) {
-      try {
-        const updated = await serviceRequestsService.cancelRequestOnBehalf({
-          serviceRequestId: requestId,
-          reason,
-        });
-
-        return mapBackendToCivilRequest(updated);
-      } catch (err) {
-        console.error("[CivilRegistryService] cancelRequest error:", err);
-        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
-      }
+    if (!isGuid) {
+      throw new Error("معرّف الطلب غير صالح لإلغاء الطلب في الخادم.");
     }
 
-    return {
-      id: requestId,
-      requestNumber: "REQ-001",
-      personId: "",
-      personFullName: "",
-      personNationalNumber: "",
-      personPhoto: "",
-      serviceTypeId: "",
-      serviceName: "خدمة مدنية",
-      serviceCode: "CIV-01",
-      branchId: "",
-      branchName: "",
-      status: "Cancelled",
-      submissionDate: new Date().toISOString(),
-      attachments: [],
-      rejectionReason: reason || "تم إلغاء الطلب من قبل الموظف",
-    };
+    try {
+      const updated = await serviceRequestsService.cancelRequestOnBehalf({
+        serviceRequestId: requestId,
+        reason,
+      });
+
+      return mapBackendToCivilRequest(updated);
+    } catch (err) {
+      console.error("[CivilRegistryService] cancelRequest error:", err);
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async createRequest(command: CreateServiceRequestCommand): Promise<CivilServiceRequest> {
@@ -600,9 +555,10 @@ class CivilRegistryService {
         fatherName: b.fatherFullName,
         motherName: b.motherFullName,
         hospitalName: b.hospitalName,
+        hospitalBranchId: b.hospitalBranchId,
         placeOfEvent: b.placeOfBirth,
-        governorate: "أمانة العاصمة",
-        district: "السبعين",
+        governorate: "—",
+        district: "—",
         status: "Verified" as const,
         approvedByOfficer: "معتمد إلكترونياً",
       })),
@@ -615,12 +571,14 @@ class CivilRegistryService {
         subjectName: d.fullName,
         subjectNationalNumber: d.nationalNumber,
         hospitalName: d.hospitalName,
+        hospitalBranchId: d.hospitalBranchId,
+        issuingBranchId: d.issuingBranchId,
         placeOfEvent: d.placeOfDeath || "",
-        governorate: "أمانة العاصمة",
-        district: "السبعين",
+        governorate: "—",
+        district: "—",
         causeOfDeath: d.causeOfDeath,
         status: "Verified" as const,
-        approvedByOfficer: "معتمد إلكترونياً",
+        approvedByOfficer: d.issuingBranchName || "معتمد إلكترونياً",
       })),
     ];
 
@@ -672,8 +630,8 @@ class CivilRegistryService {
       firstName: dto.childFirstName.trim(),
       dateOfBirth: dto.dateOfBirth,
       placeOfBirth: dto.placeOfBirth || "مستشفى",
-      gender: dto.childGender === "Female" ? 1 : 0,
-      bloodGroup: dto.bloodGroup ?? 6,
+      gender: dto.childGender === "Female" ? 2 : 1, // 1 = Male, 2 = Female
+      bloodGroup: dto.bloodGroup ?? 1, // 1 = OPositive
       governorate,
       district,
       addressDetails,

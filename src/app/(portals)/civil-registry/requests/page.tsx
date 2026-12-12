@@ -295,10 +295,10 @@ export default function CivilRequestsPage() {
               className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg px-4 py-2 text-sm text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
             >
               <option value="all">جميع الخدمات</option>
-              <option value="NAT_ID_NEW">إصدار بطاقة شخصية جديدة</option>
-              <option value="NAT_ID_RENEW">تجديد بطاقة شخصية</option>
-              <option value="FAMILY_CARD_NEW">إصدار بطاقة عائلية</option>
-              <option value="BIRTH_CERT">شهادة ميلاد مميكنة</option>
+              <option value="NATIONAL_ID_RENEWAL">تجديد بطاقة شخصية</option>
+              <option value="FAMILY_CARD_RENEWAL">تجديد بطاقة عائلية</option>
+              <option value="BIRTH_CERTIFICATE_REGISTRATION">تسجيل شهادة ميلاد</option>
+              <option value="DEATH_CERTIFICATE_REGISTRATION">تسجيل شهادة وفاة</option>
             </select>
           </div>
         </div>
@@ -590,20 +590,33 @@ export default function CivilRequestsPage() {
               <div>
                 <h4 className="font-bold text-slate-700 mb-2">المرفقات والوثائق المقدمة:</h4>
                 <div className="space-y-2">
-                  {selectedRequest.attachments.map((att, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 bg-white border border-slate-200 rounded-lg flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#0C4A4E]" />
-                        <span className="font-semibold text-slate-700">{att.name}</span>
+                  {selectedRequest.attachments.length === 0 ? (
+                    <p className="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                      لا توجد مرفقات مرفوعة مع هذا الطلب.
+                    </p>
+                  ) : (
+                    selectedRequest.attachments.map((att, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 bg-white border border-slate-200 rounded-lg flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-[#0C4A4E]" />
+                          <span className="font-semibold text-slate-700">{att.name}</span>
+                        </div>
+                        {att.fileUrl ? (
+                          <a
+                            href={att.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] text-[#0C4A4E] hover:underline font-bold"
+                          >
+                            معاينة الوثيقة
+                          </a>
+                        ) : null}
                       </div>
-                      <span className="text-[11px] text-[#0C4A4E] hover:underline cursor-pointer">
-                        معاينة الوثيقة
-                      </span>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 

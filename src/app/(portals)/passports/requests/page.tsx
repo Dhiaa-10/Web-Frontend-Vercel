@@ -26,10 +26,12 @@ import {
 import { passportsService } from "@/lib/api/passportsService";
 import { PassportRequest } from "@/types/passports";
 import { CreateRequestModal } from "@/components/shared/CreateRequestModal";
+import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate } from "@/lib/utils";
 
 export default function PassportRequestsPage() {
+  const { user } = useAuth();
   const { toast } = useNotification();
   const [requests, setRequests] = useState<PassportRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PassportRequest | null>(null);
@@ -477,10 +479,10 @@ export default function PassportRequestsPage() {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-emerald-950">
-                      تطابق سجل الأحوال المدنية والبصمة الرقمية
+                      تطابق سجل الأحوال المدنية والهوية الوطنية
                     </h4>
                     <p className="text-[11px] text-emerald-700">
-                      الهوية الوطنية <strong>{selectedRequest.nationalNumber}</strong> مفعلة وموثقة بيومترياً بنسبة 99.4%
+                      الرقم الوطني المرتبط بالطلب: <strong>{selectedRequest.nationalNumber}</strong>
                     </p>
                   </div>
                 </div>
@@ -530,29 +532,42 @@ export default function PassportRequestsPage() {
                   المرفقات والوثائق الرسمية المرفوعة
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {selectedRequest.attachments.map((att, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-gray-100/70 transition-colors flex items-center justify-between group"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileCheck2 className="w-4 h-4 text-[#0C4A4E] shrink-0" />
-                        <span className="text-xs text-gray-700 font-medium truncate">
-                          {att.name}
-                        </span>
+                  {selectedRequest.attachments.length === 0 ? (
+                    <p className="text-xs text-gray-400 col-span-3 bg-gray-50 border border-gray-200 rounded-xl p-3">
+                      لا توجد مرفقات مرفوعة مع هذا الطلب.
+                    </p>
+                  ) : (
+                    selectedRequest.attachments.map((att, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-gray-100/70 transition-colors flex items-center justify-between group"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileCheck2 className="w-4 h-4 text-[#0C4A4E] shrink-0" />
+                          <span className="text-xs text-gray-700 font-medium truncate">
+                            {att.name}
+                          </span>
+                        </div>
+                        {att.fileUrl ? (
+                          <a
+                            href={att.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] text-[#0C4A4E] hover:underline font-bold"
+                          >
+                            معاينة
+                          </a>
+                        ) : null}
                       </div>
-                      <span className="text-[10px] text-gray-400 group-hover:text-[#0C4A4E] font-bold">
-                        معاينة
-                      </span>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
               {/* Officer Notes Input */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700">
-                  ملاحظات ضابط الفحص والاعتماد:
+                  ملاحظات ضابط الفحص والاعتماد ({user?.fullName || "ضابط الجوازات"}):
                 </label>
                 <textarea
                   rows={2}
@@ -563,7 +578,7 @@ export default function PassportRequestsPage() {
                 />
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons (Sequential Lifecycle: Pending -> UnderReview -> Approved -> Printed/Issued) */}
               <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
                 {selectedRequest.status === "Cancelled" ? (
                   <div className="w-full flex items-center justify-between p-3.5 bg-gray-100 rounded-xl border border-gray-300">
@@ -577,12 +592,20 @@ export default function PassportRequestsPage() {
                       </span>
                     )}
                   </div>
+                ) : selectedRequest.status === "Printed" || selectedRequest.status === "Rejected" ? (
+                  <div className="w-full flex items-center justify-between p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900">
+                    <span>
+                      {selectedRequest.status === "Printed"
+                        ? "تم اعتماد وطباعة الجواز وإصداره رسمياً."
+                        : "تم رفض هذا الطلب وتوثيق السبب."}
+                    </span>
+                  </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={openRejectModal}
-                        disabled={actionLoading || selectedRequest.status === "Rejected"}
+                        disabled={actionLoading}
                         className="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold transition-all disabled:opacity-50"
                       >
                         رفض الطلب
@@ -606,32 +629,32 @@ export default function PassportRequestsPage() {
                         <button
                           onClick={() => handleUpdateStatus("UnderReview")}
                           disabled={actionLoading}
-                          className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 transition-all shadow-sm"
+                          className="px-5 py-2.5 rounded-xl bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all shadow-sm"
                         >
-                          بدء التدقيق
+                          بدء التدقيق والفحص
                         </button>
                       )}
 
-                      {selectedRequest.status !== "Printed" && (
+                      {selectedRequest.status === "UnderReview" && (
                         <button
                           onClick={() => handleUpdateStatus("Approved")}
-                          disabled={actionLoading || selectedRequest.status === "Approved"}
-                          className="px-4 py-2.5 rounded-xl bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50"
+                          disabled={actionLoading}
+                          className="px-5 py-2.5 rounded-xl bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50"
                         >
                           اعتماد الطلب
                         </button>
                       )}
 
-                      <button
-                        onClick={() => handleUpdateStatus("Printed")}
-                        disabled={actionLoading || selectedRequest.status === "Printed"}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#052F31] hover:bg-[#0C4A4E] text-white text-xs font-bold shadow-md transition-all active:scale-98 disabled:opacity-50"
-                      >
-                        <Printer className="w-4 h-4" />
-                        <span>
-                          {selectedRequest.status === "Printed" ? "تمت طباعة الجواز" : "اعتماد وطباعة الجواز الآن"}
-                        </span>
-                      </button>
+                      {selectedRequest.status === "Approved" && (
+                        <button
+                          onClick={() => handleUpdateStatus("Printed")}
+                          disabled={actionLoading}
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#052F31] hover:bg-[#0C4A4E] text-white text-xs font-bold shadow-md transition-all active:scale-98 disabled:opacity-50"
+                        >
+                          <Printer className="w-4 h-4" />
+                          <span>اعتماد وطباعة الجواز الآن</span>
+                        </button>
+                      )}
                     </div>
                   </>
                 )}

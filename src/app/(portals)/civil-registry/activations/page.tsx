@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -8,63 +9,37 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  ShieldAlert,
   Clock,
-  MapPin,
-  Calendar,
   CreditCard,
-  Camera,
   RefreshCw,
-  X,
   Smartphone,
-  Mail,
-  ShieldCheck,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { filesService } from "@/lib/api/filesService";
 import { CitizenCivilRecord } from "@/types/civilRegistry";
 import {
   apiGetCitizenAccountStatus,
-  apiActivateCitizenAccount,
   CitizenAccountStatusDto,
 } from "@/lib/api/authService";
+import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate } from "@/lib/utils";
 
 function ActivationsContent() {
   const searchParams = useSearchParams();
   const initialNid = searchParams.get("nid") || "";
+  const { user } = useAuth();
   const { toast } = useNotification();
 
   const [nationalIdSearch, setNationalIdSearch] = useState(initialNid);
   const [searching, setSearching] = useState(false);
   const [citizen, setCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [hasIdCard, setHasIdCard] = useState<boolean>(false);
   const [accountInfo, setAccountInfo] = useState<CitizenAccountStatusDto | null>(null);
   const [notFound, setNotFound] = useState(false);
 
   // Activation state
   const [activating, setActivating] = useState(false);
-
-  // Notification / Modals
-  const [notification, setNotification] = useState<{
-    type: "success" | "error" | "info";
-    message: string;
-  } | null>(null);
-  const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [rejectError, setRejectError] = useState<string | null>(null);
-
-  const openRejectModal = () => {
-    setRejectionReason("");
-    setRejectError(null);
-    setRejectModalOpen(true);
-  };
-
-  const closeRejectModal = () => {
-    setRejectModalOpen(false);
-    setRejectionReason("");
-    setRejectError(null);
-  };
 
   const showNotification = (
     type: "success" | "error" | "info",
@@ -72,10 +47,8 @@ function ActivationsContent() {
   ) => {
     if (type === "success") {
       toast.success(message);
-      setRejectError(null);
     } else if (type === "error") {
       toast.error(message);
-      setRejectError(message);
     } else {
       toast.info(message);
     }
@@ -91,6 +64,7 @@ function ActivationsContent() {
     setSearching(true);
     setNotFound(false);
     setCitizen(null);
+    setHasIdCard(false);
     setAccountInfo(null);
 
     try {
@@ -99,21 +73,21 @@ function ActivationsContent() {
         apiGetCitizenAccountStatus(q).catch(() => null),
       ]);
 
-      if (accountRes && accountRes.isSuccess && accountRes.data) {
-        setAccountInfo(accountRes.data);
+      const acc = accountRes && accountRes.isSuccess && accountRes.data ? accountRes.data : null;
+      if (acc) {
+        setAccountInfo(acc);
       }
 
       if (found) {
-        if (accountRes && accountRes.isSuccess && accountRes.data) {
-          found.accountStatus = (accountRes.data.status as any) || "PendingActivation";
-        } else {
-          found.accountStatus = "PendingActivation";
-        }
+        setHasIdCard(true);
+        found.accountStatus = acc?.hasRegisteredAccount
+          ? ((acc.status as CitizenCivilRecord["accountStatus"]) || "PendingActivation")
+          : ("PendingActivation" as const);
         setCitizen(found);
-      } else if (accountRes && accountRes.isSuccess && accountRes.data) {
-        const acc = accountRes.data;
+      } else if (acc) {
+        setHasIdCard(false);
         const fallbackCitizen: CitizenCivilRecord = {
-          id: acc.personId || acc.userId || "temp-id",
+          id: acc.personId || acc.userId || "",
           nationalNumber: acc.nationalNumber,
           firstName: acc.personFullName?.split(" ")[0] || "",
           fatherName: acc.personFullName?.split(" ")[1] || "",
@@ -132,7 +106,9 @@ function ActivationsContent() {
           addressDetails: "",
           photoUrl: "",
           personStatus: "Active",
-          accountStatus: (acc.status as any) || "PendingActivation",
+          accountStatus: acc.hasRegisteredAccount
+            ? ((acc.status as CitizenCivilRecord["accountStatus"]) || "PendingActivation")
+            : ("PendingActivation" as const),
           phoneNumber: acc.phoneNumber || "",
           email: acc.email || "",
           biometricRegistered: true,
@@ -159,53 +135,37 @@ function ActivationsContent() {
   // Confirm Activation
   const handleActivateCitizen = async () => {
     if (!citizen) return;
+    if (!accountInfo?.hasRegisteredAccount) {
+      showNotification("error", "المواطن لم يقم بإنشاء حساب في تطبيق هويتي بعد.");
+      return;
+    }
 
     setActivating(true);
     try {
       const res = await civilRegistryService.activateAccount({
         nationalNumber: citizen.nationalNumber,
-        branchId: "22222222-bbbb-cccc-dddd-000000000001",
-        officerUserId: "usr-civil-officer-01",
+        branchId: user?.branchId || "",
+        officerUserId: user?.nationalNumber || "",
         biometricMatched: true,
       });
 
-      setCitizen(res.citizen);
-      if (accountInfo) {
-        setAccountInfo({
-          ...accountInfo,
-          status: "Active",
-          activatedAt: new Date().toISOString(),
-        });
-      }
+      setCitizen((prev) =>
+        prev ? { ...prev, ...(res.citizen?.nationalNumber ? res.citizen : {}), accountStatus: "Active" } : prev
+      );
+      setAccountInfo((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: "Active",
+              activatedAt: new Date().toISOString(),
+            }
+          : prev
+      );
       showNotification("success", res.message);
     } catch (err: any) {
       showNotification("error", err.message || "فشلت عملية التفعيل.");
     } finally {
       setActivating(false);
-    }
-  };
-
-  // Reject Activation
-  const handleRejectSubmit = async () => {
-    if (!citizen) return;
-    if (!rejectionReason.trim()) {
-      const msg = "يرجى اختيار سبب رفض التفعيل.";
-      setRejectError(msg);
-      showNotification("error", msg);
-      return;
-    }
-
-    try {
-      await civilRegistryService.rejectActivation(
-        citizen.nationalNumber,
-        rejectionReason
-      );
-      closeRejectModal();
-      showNotification("info", "تم توثيق رفض التفعيل في سجل الأمان المركزي.");
-    } catch (err: any) {
-      const errMsg = err?.message || "فشلت عملية الرفض.";
-      setRejectError(errMsg);
-      showNotification("error", errMsg);
     }
   };
 
@@ -285,7 +245,12 @@ function ActivationsContent() {
               <div className="bg-white rounded-2xl border border-[#e0e3e5] p-6 shadow-xs relative">
                 {/* Status Badge */}
                 <div className="absolute top-6 left-6">
-                  {citizen.accountStatus === "Active" ? (
+                  {!accountInfo?.hasRegisteredAccount ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                      <span>بدون حساب رقمي</span>
+                    </span>
+                  ) : accountInfo.status === "Active" ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>الحساب مفعل ونشط</span>
@@ -451,32 +416,49 @@ function ActivationsContent() {
                 )}
               </div>
 
+              {/* Missing National ID Card Shortcut (prevents duplicate identities) */}
+              {!hasIdCard && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 text-xs text-amber-900">
+                    <CreditCard className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">هذا المواطن مقيد في السجل المدني ولا يملك بطاقة شخصية سارية بعد.</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        لتجنب إنشاء رقم وطني ثانٍ، أصدر له البطاقة الشخصية على نفس رقمه الوطني ({citizen.nationalNumber}).
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/civil-registry/id-cards?nid=${encodeURIComponent(citizen.nationalNumber)}`}
+                    className="px-4 py-2.5 rounded-xl bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold shrink-0 text-center transition-colors"
+                  >
+                    إصدار بطاقة شخصية بنفس الرقم الوطني
+                  </Link>
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                {citizen.accountStatus !== "Active" ? (
-                  <>
-                    <button
-                      onClick={handleActivateCitizen}
-                      disabled={activating}
-                      className="flex-1 bg-[#005539] hover:bg-[#003c27] text-white py-4 px-6 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
-                    >
-                      {activating ? (
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                      ) : (
-                        <UserCheck className="w-5 h-5" />
-                      )}
-                      <span>تفعيل الحساب الرقمي للمواطن (موافق)</span>
-                    </button>
-
-                    <button
-                      onClick={openRejectModal}
-                      disabled={activating}
-                      className="sm:w-44 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 py-4 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      <XCircle className="w-5 h-5" />
-                      <span>رفض التفعيل</span>
-                    </button>
-                  </>
+                {!accountInfo?.hasRegisteredAccount ? (
+                  <div className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3 text-slate-700 text-xs font-bold">
+                    <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+                    <span>
+                      يجب على المواطن أولاً التسجيل برقم هويته ({citizen.nationalNumber}) عبر تطبيق هويتي، ثم تفعيله هنا.
+                    </span>
+                  </div>
+                ) : accountInfo.status !== "Active" ? (
+                  <button
+                    onClick={handleActivateCitizen}
+                    disabled={activating}
+                    className="flex-1 bg-[#005539] hover:bg-[#003c27] text-white py-4 px-6 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95 cursor-pointer"
+                  >
+                    {activating ? (
+                      <RefreshCw className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <UserCheck className="w-5 h-5" />
+                    )}
+                    <span>تفعيل الحساب الرقمي للمواطن (موافق)</span>
+                  </button>
                 ) : (
                   <div className="w-full p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3 text-emerald-800 text-xs font-bold">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -499,72 +481,6 @@ function ActivationsContent() {
             </div>
           )}
       </div>
-
-      {/* Reject Modal */}
-      {rejectModalOpen && citizen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-base font-bold text-rose-700 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
-                <span>رفض طلب التفعيل</span>
-              </h3>
-              <button
-                onClick={closeRejectModal}
-                className="p-1 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 mb-3">
-              يرجى تحديد سبب رفض التفعيل للمواطن <strong>({citizen.fullName})</strong>:
-            </p>
-
-            <select
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 mb-4 focus:outline-none focus:border-[#0C4A4E]"
-            >
-              <option value="">اختر سبب الرفض...</option>
-              <option value="عدم تطابق البيانات أو الوثائق الرسمية">
-                عدم تطابق البيانات أو الوثائق الرسمية
-              </option>
-              <option value="اشتباه في انتحال شخصية أو تزوير بيانات">
-                اشتباه في انتحال شخصية أو تزوير بيانات
-              </option>
-              <option value="البطاقة الشخصية منتهية أو تالفة تتطلب التجديد">
-                البطاقة الشخصية منتهية أو تالفة تتطلب التجديد
-              </option>
-              <option value="عدم حضور صاحب الهوية شخصياً">
-                عدم حضور صاحب الهوية شخصياً
-              </option>
-            </select>
-
-            {rejectError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 mb-3 animate-in fade-in">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span className="font-medium">{rejectError}</span>
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                onClick={closeRejectModal}
-                className="px-4 py-2 text-xs font-bold text-slate-600 rounded-lg border border-slate-300 hover:bg-slate-50"
-              >
-                إلغاء
-              </button>
-              <button
-                onClick={handleRejectSubmit}
-                className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm"
-              >
-                تأكيد الرفض
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -138,10 +138,21 @@ export interface LoginPayload {
   password: string;
   requestedRole: string;
   organizationId?: string;
-  branchId?: string;
   deviceIdentifier: string;
   deviceName?: string;
   operatingSystem?: string;
+}
+
+export interface ServiceCenterBranchDto {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  branchName: string;
+  governorate: string;
+  district: string;
+  addressDetails?: string;
+  phoneNumber?: string;
+  isActive: boolean;
 }
 
 export interface LoginResult {
@@ -323,6 +334,37 @@ export async function apiGetAllUserAccounts() {
 }
 
 /**
+ * GET /api/v1/service-centers-lookup/organizations
+ * Retrieves all active government organizations (accessible to all authenticated roles).
+ */
+export async function apiGetActiveOrganizations() {
+  return apiClient.get<{ id: string; name: string }[]>(
+    "/api/v1/service-centers-lookup/organizations"
+  );
+}
+
+/**
+ * GET /api/v1/service-centers-lookup?organizationId={id}
+ * Retrieves all active service centers/branches for a specific organization (accessible to all authenticated roles).
+ */
+export async function apiGetActiveBranchesByOrganization(organizationId: string) {
+  return apiClient.get<ServiceCenterBranchDto[]>(
+    "/api/v1/service-centers-lookup",
+    { organizationId: organizationId.trim() }
+  );
+}
+
+/**
+ * GET /api/v1/service-centers-lookup/{id}
+ * Retrieves active organization and branch details for any authenticated user (Citizen, Employee, Admin, SuperAdmin).
+ */
+export async function apiGetActiveBranchById(branchId: string) {
+  return apiClient.get<ServiceCenterBranchDto>(
+    `/api/v1/service-centers-lookup/${encodeURIComponent(branchId.trim())}`
+  );
+}
+
+/**
  * Decode the roles claim from a JWT safely without an external library.
  * Returns an empty array if the token is missing or malformed.
  */
@@ -345,9 +387,17 @@ export function decodeRolesFromToken(token: string): string[] {
 export function decodeBranchIdFromToken(token: string): string | null {
   const payload = decodeJwtPayload(token);
   if (!payload) return null;
-  const branch =
-    payload["BranchId"] ||
-    payload["branchId"] ||
-    payload["branch_id"];
-  return typeof branch === "string" && branch.length > 0 ? branch : null;
+  const val = payload["BranchId"] || payload["branchId"] || payload["branch_id"];
+  return typeof val === "string" && val.trim() ? val.trim() : null;
+}
+
+/**
+ * Decode the OrganizationId claim from a JWT safely without an external library.
+ * Returns null if the token is missing, malformed, or has no organization ID.
+ */
+export function decodeOrganizationIdFromToken(token: string): string | null {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const val = payload["OrganizationId"] || payload["organizationId"] || payload["organization_id"];
+  return typeof val === "string" && val.trim() ? val.trim() : null;
 }

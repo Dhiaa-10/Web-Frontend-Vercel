@@ -52,6 +52,7 @@ export default function IssuedPassportsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
   const [selectedPassport, setSelectedPassport] = useState<PassportRecord | null>(null);
   const [ePassportModalOpen, setEPassportModalOpen] = useState(false);
   const [qrModalPassport, setQrModalPassport] = useState<PassportRecord | null>(null);
@@ -149,7 +150,7 @@ export default function IssuedPassportsPage() {
     }
   };
 
-  const defaultBranchId = user?.branchId || "018f7d9a-2000-7000-8000-000000000005";
+  const branchId = user?.branchId || "";
 
   useEffect(() => {
     loadPassports();
@@ -170,9 +171,9 @@ export default function IssuedPassportsPage() {
     }
   };
 
-  // Filter passports by branch if user is not SUPER_ADMIN
+  // Filter passports by branch unless SUPER_ADMIN or user selected "all"
   const branchPassports = React.useMemo(() => {
-    if (!user || user.role === "SUPER_ADMIN" || !user.branchId) {
+    if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return passports;
     }
     const userBranchId = user.branchId.toLowerCase();
@@ -182,7 +183,7 @@ export default function IssuedPassportsPage() {
         (p.issuingBranchId && p.issuingBranchId.toLowerCase() === userBranchId) ||
         (userBranchName && p.issuingBranchName && p.issuingBranchName.trim().toLowerCase() === userBranchName)
     );
-  }, [passports, user]);
+  }, [passports, user, viewScope]);
 
   const handleInspect = (pass: PassportRecord) => {
     setSelectedPassport(pass);
@@ -211,6 +212,10 @@ export default function IssuedPassportsPage() {
       showAlertFeedback("error", "يرجى اختيار نوع الجواز المطلوب.");
       return;
     }
+    if (!branchId) {
+      showAlertFeedback("error", "لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -220,7 +225,7 @@ export default function IssuedPassportsPage() {
         nationalNumber: issueForm.nationalNumber.trim(),
         passportType: issueForm.passportType,
         photoUrl: issueForm.photoUrl || null,
-        issuingBranchId: defaultBranchId,
+        issuingBranchId: branchId,
       });
 
       showAlertFeedback(
@@ -244,6 +249,10 @@ export default function IssuedPassportsPage() {
       showAlertFeedback("error", "يرجى اختيار نوع الجواز المطلوب.");
       return;
     }
+    if (!branchId) {
+      showAlertFeedback("error", "لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -251,7 +260,7 @@ export default function IssuedPassportsPage() {
     try {
       const renewedPass = await passportsService.renewPassport({
         nationalNumber: renewForm.nationalNumber.trim(),
-        issuingBranchId: defaultBranchId,
+        issuingBranchId: branchId,
         passportType: renewForm.passportType,
         photoUrl: renewForm.photoUrl || null,
       });
@@ -290,7 +299,11 @@ export default function IssuedPassportsPage() {
           {user?.role !== "SUPER_ADMIN" && user?.branchName && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mt-2">
               <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>نطاق العرض محدد بجوازات فرع: {user.branchName}</span>
+              <span>
+                {viewScope === "branch"
+                  ? `نطاق العرض محدد بجوازات فرع: ${user.branchName}`
+                  : "نطاق العرض: كافة فروع مصلحة الهجرة والجوازات"}
+              </span>
             </div>
           )}
         </div>
@@ -360,7 +373,34 @@ export default function IssuedPassportsPage() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto text-xs">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto overflow-x-auto text-xs">
+          {user?.role !== "SUPER_ADMIN" && (
+            <div className="inline-flex rounded-xl bg-gray-50 border border-gray-200 p-1">
+              <button
+                type="button"
+                onClick={() => setViewScope("branch")}
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  viewScope === "branch"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                فرعنا فقط
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewScope("all")}
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  viewScope === "all"
+                    ? "bg-[#052F31] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                كافة الفروع
+              </button>
+            </div>
+          )}
+
           {[
             { label: "كافة الجوازات", value: "all" },
             { label: "سارية المفعول (Active)", value: "Active" },

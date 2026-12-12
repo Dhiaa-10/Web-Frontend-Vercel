@@ -59,7 +59,7 @@ export default function TravelRecordsAndPortsPage() {
     text: string;
   } | null>(null);
 
-  const defaultBranchId = user?.branchId || "018f7d9a-2000-7000-8000-000000000005";
+  const branchId = user?.branchId || "";
 
   useEffect(() => {
     initData();
@@ -143,6 +143,13 @@ export default function TravelRecordsAndPortsPage() {
       });
       return;
     }
+    if (!branchId) {
+      setMovementAlert({
+        type: "danger",
+        text: "لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.",
+      });
+      return;
+    }
 
     setSubmitting(true);
     setMovementAlert(null);
@@ -151,7 +158,7 @@ export default function TravelRecordsAndPortsPage() {
       const todayDate = formatDate(new Date());
       await passportsService.addTravelRecord({
         passportNumber: activePassport.passportNumber,
-        issuingBranchId: defaultBranchId,
+        issuingBranchId: branchId,
         country: country,
         entryDate: todayDate,
         exitDate: movementType === "Exit" ? todayDate : null,
@@ -553,7 +560,7 @@ export default function TravelRecordsAndPortsPage() {
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="text-[11px] text-gray-500">
-              ضابط المنفذ المعتمد: <strong>{user?.fullName || "ضابط المنفذ"}</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
+              ضابط المنفذ المعتمد: <strong>{user?.fullName || "ضابط الجوازات المناوب"}</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
             </div>
 
             <button

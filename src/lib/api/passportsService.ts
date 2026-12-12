@@ -45,7 +45,7 @@ function mapBackendToPassportRequest(dto: ServiceRequestDto): PassportRequest {
   }
 
   const sType: PassportRequest["serviceType"] =
-    dto.serviceTypeCode === "PASSPORT_RENEW"
+    dto.serviceTypeCode === "PASSPORT_RENEWAL" || dto.serviceTypeCode === "PASSPORT_RENEW"
       ? "PASSPORT_RENEW"
       : dto.serviceTypeCode === "PASSPORT_REPLACE_LOST"
       ? "PASSPORT_REPLACE_LOST"
@@ -55,11 +55,9 @@ function mapBackendToPassportRequest(dto: ServiceRequestDto): PassportRequest {
     id: dto.id,
     requestNumber: dto.requestNumber,
     personId: dto.personId,
-    nationalNumber: dto.nationalNumber || "01010000000",
+    nationalNumber: dto.nationalNumber || "",
     fullName: dto.personFullName || "مواطن يمني",
-    photoUrl:
-      filesService.getFullUrl(parsed.photoUrl) ||
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
+    photoUrl: parsed.photoUrl ? filesService.getFullUrl(parsed.photoUrl) : "",
     serviceType: sType,
     serviceName: dto.serviceTypeName || "جواز سفر إلكتروني",
     branchId: dto.branchId,
@@ -67,39 +65,36 @@ function mapBackendToPassportRequest(dto: ServiceRequestDto): PassportRequest {
     status,
     previousPassportNumber: parsed.previousPassportNumber || undefined,
     urgentPriority: parsed.urgentPriority ?? false,
-    fee: parsed.fee || 15000,
-    isPaid: true,
+    fee: parsed.fee ? Number(parsed.fee) : 0,
+    isPaid: parsed.isPaid ?? true,
     submissionDate: dto.submissionDate || dto.createdAt,
     completedDate: dto.completedDate || undefined,
     officerNotes: dto.statusHistory?.[0]?.note || undefined,
     rejectionReason: dto.rejectionReason || undefined,
-    attachments: [
-      {
-        name: "البطاقة الشخصية الذكية سارية المفعول",
-        fileUrl: "/docs/national_id.pdf",
-        type: "pdf",
-      },
-      {
-        name: "استمارة ومرفقات المعاملة الرسمية",
-        fileUrl: "/docs/passport_form.pdf",
-        type: "pdf",
-      },
-    ],
+    attachments: parsed.documentUrl
+      ? [
+          {
+            name: "مرفقات معاملة الجواز الرسمية",
+            fileUrl: filesService.getFullUrl(parsed.documentUrl),
+            type: "pdf",
+          },
+        ]
+      : [],
   };
 }
 
 function mapBackendPassportToRecord(dto: BackendPassportDto): PassportRecord {
   const pType: PassportType =
-    dto.passportType === "Diplomatic" || (dto.passportType as unknown) === 1
+    dto.passportType === "Diplomatic" || (dto.passportType as unknown) === 2
       ? "Diplomatic"
-      : dto.passportType === "Special" || (dto.passportType as unknown) === 2
+      : dto.passportType === "Special" || (dto.passportType as unknown) === 3
       ? "Special"
       : "Regular";
 
   const pStatus: PassportStatus =
-    dto.status === "Expired" || (dto.status as unknown) === 1
+    dto.status === "Expired" || (dto.status as unknown) === 2
       ? "Expired"
-      : dto.status === "Canceled" || (dto.status as unknown) === 2
+      : dto.status === "Canceled" || (dto.status as unknown) === 3
       ? "Canceled"
       : "Active";
 
@@ -154,7 +149,7 @@ function mapBackendTravelToRecord(dto: BackendTravelRecordDto): TravelRecord {
 }
 
 export interface IPassportsService {
-  getDirectorMetrics(): Promise<PassportsDirectorMetrics>;
+  getDirectorMetrics(branchId?: string): Promise<PassportsDirectorMetrics>;
   getPassports(search?: string, status?: string): Promise<PassportRecord[]>;
   getPassportById(id: string): Promise<PassportRecord | null>;
   getPassportByNumber(passportNumber: string): Promise<PassportRecord | null>;
@@ -363,9 +358,12 @@ class LivePassportsService implements IPassportsService {
     isFlagged: boolean;
     message: string;
   }> {
+    if (!dto.issuingBranchId) {
+      throw new Error("معرّف فرع الجوازات مطلوب لتسجيل حركة السفر.");
+    }
     await this.addTravelRecord({
       passportNumber: dto.passportNumber,
-      issuingBranchId: "018f7d9a-2000-7000-8000-000000000003", // Default port branch
+      issuingBranchId: dto.issuingBranchId,
       country: dto.destinationOrOriginCountry,
       entryDate: new Date().toISOString().split("T")[0],
       exitDate: dto.movementType === "Exit" ? new Date().toISOString().split("T")[0] : null,
@@ -399,30 +397,40 @@ class LivePassportsService implements IPassportsService {
   // 3. Dynamic Live Telemetry & Metrics (No Mock)
   // ==========================================
 
-  public async getDirectorMetrics(): Promise<PassportsDirectorMetrics> {
+  public async getDirectorMetrics(branchId?: string): Promise<PassportsDirectorMetrics> {
     try {
-      const [passports, travelResponse] = await Promise.all([
+      const [allPassports, travelResponse, branchRequests] = await Promise.all([
         this.getPassports(),
         this.getTravelRecords({ pageSize: 100 }),
+        serviceRequestsService.getBranchServiceRequests({ pageSize: 100 }).catch(() => ({ items: [] })),
       ]);
+
+      const normalizedBranchId = branchId?.trim().toLowerCase();
+      const passports = normalizedBranchId
+        ? allPassports.filter((p) => p.issuingBranchId?.toLowerCase() === normalizedBranchId)
+        : allPassports;
 
       const today = new Date().toISOString().split("T")[0];
       const issuedToday = passports.filter((p) => p.createdAt?.startsWith(today) || p.issueDate === today).length;
       const todayMovements = travelResponse.items.filter((t) => t.timestamp?.startsWith(today)).length;
+      const pendingReviewCount = (branchRequests.items || []).filter(
+        (r) => r.status === "Pending" || r.status === "UnderReview"
+      ).length;
 
       // Group branches
-      const branchMap = new Map<string, { count: number; name: string }>();
+      const branchMap = new Map<string, { count: number; daily: number; name: string }>();
       passports.forEach((p) => {
         const bName = p.issuingBranchName || "فرع الجوازات الرئيسي";
-        const cur = branchMap.get(bName) || { count: 0, name: bName };
+        const cur = branchMap.get(bName) || { count: 0, daily: 0, name: bName };
         cur.count++;
+        if (p.createdAt?.startsWith(today) || p.issueDate === today) cur.daily++;
         branchMap.set(bName, cur);
       });
 
       const branchPerformance = Array.from(branchMap.values()).map((b) => ({
         branchName: b.name,
-        governorate: "المركز الرئيسي",
-        dailyIssuance: Math.min(b.count, 5),
+        governorate: "—",
+        dailyIssuance: b.daily,
         monthlyIssuance: b.count,
         status: "Optimal" as const,
       }));
@@ -445,26 +453,12 @@ class LivePassportsService implements IPassportsService {
       return {
         totalIssuedPassports: passports.length,
         issuedTodayCount: issuedToday,
-        activeBorderPortsCount: Math.max(portMovementsToday.length, 1),
-        pendingReviewCount: 0,
-        todayBorderMovementsCount: todayMovements || travelResponse.items.length,
+        activeBorderPortsCount: portMovementsToday.length,
+        pendingReviewCount,
+        todayBorderMovementsCount: todayMovements,
         watchlistInterceptsCount: 0,
-        branchPerformance: branchPerformance.length > 0 ? branchPerformance : [
-          {
-            branchName: "الفرع الرئيسي - صنعاء",
-            governorate: "صنعاء",
-            dailyIssuance: passports.length,
-            monthlyIssuance: passports.length,
-            status: "Optimal",
-          }
-        ],
-        portMovementsToday: portMovementsToday.length > 0 ? portMovementsToday : [
-          {
-            portName: "مطار صنعاء الدولي",
-            entryCount: travelResponse.items.filter((t) => t.movementType === "Entry").length,
-            exitCount: travelResponse.items.filter((t) => t.movementType === "Exit").length,
-          }
-        ],
+        branchPerformance,
+        portMovementsToday,
       };
     } catch {
       return {
@@ -542,92 +536,53 @@ class LivePassportsService implements IPassportsService {
 
   public async updatePassportRequestStatus(dto: UpdatePassportRequestStatusDto): Promise<PassportRequest> {
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dto.requestId);
-
-    if (isGuid) {
-      try {
-        const backendStatus =
-          dto.status === "Printed"
-            ? "Issued"
-            : dto.status === "Approved"
-            ? "Approved"
-            : dto.status === "UnderReview"
-            ? "UnderReview"
-            : dto.status === "Rejected"
-            ? "Rejected"
-            : "Pending";
-
-        const updated = await serviceRequestsService.changeRequestStatus({
-          serviceRequestId: dto.requestId,
-          newStatus: backendStatus,
-          note: dto.officerNotes,
-          rejectionReason: dto.rejectionReason,
-        });
-
-        return mapBackendToPassportRequest(updated);
-      } catch (err) {
-        console.error("[PassportsService] changeRequestStatus error:", err);
-        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
-      }
+    if (!isGuid) {
+      throw new Error("معرّف طلب الجواز غير صالح لتحديث الحالة في الخادم.");
     }
 
-    return {
-      id: dto.requestId,
-      requestNumber: "REQ-PASS-000",
-      personId: "",
-      nationalNumber: "",
-      fullName: "",
-      photoUrl: "",
-      serviceType: "PASSPORT_NEW",
-      serviceName: "جواز سفر جديد",
-      branchId: "",
-      branchName: "",
-      status: dto.status,
-      urgentPriority: false,
-      fee: 0,
-      isPaid: true,
-      submissionDate: new Date().toISOString(),
-      attachments: [],
-      officerNotes: dto.officerNotes,
-      rejectionReason: dto.rejectionReason,
-    };
+    try {
+      const backendStatus =
+        dto.status === "Printed"
+          ? "Issued"
+          : dto.status === "Approved"
+          ? "Approved"
+          : dto.status === "UnderReview"
+          ? "UnderReview"
+          : dto.status === "Rejected"
+          ? "Rejected"
+          : "Pending";
+
+      const updated = await serviceRequestsService.changeRequestStatus({
+        serviceRequestId: dto.requestId,
+        newStatus: backendStatus,
+        note: dto.officerNotes,
+        rejectionReason: dto.rejectionReason,
+      });
+
+      return mapBackendToPassportRequest(updated);
+    } catch (err) {
+      console.error("[PassportsService] changeRequestStatus error:", err);
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async cancelPassportRequest(requestId: string, reason?: string): Promise<PassportRequest> {
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId);
-
-    if (isGuid) {
-      try {
-        const updated = await serviceRequestsService.cancelRequestOnBehalf({
-          serviceRequestId: requestId,
-          reason,
-        });
-
-        return mapBackendToPassportRequest(updated);
-      } catch (err) {
-        console.error("[PassportsService] cancelPassportRequest error:", err);
-        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
-      }
+    if (!isGuid) {
+      throw new Error("معرّف طلب الجواز غير صالح للإلغاء في الخادم.");
     }
 
-    return {
-      id: requestId,
-      requestNumber: "REQ-PASS-000",
-      personId: "",
-      nationalNumber: "",
-      fullName: "",
-      photoUrl: "",
-      serviceType: "PASSPORT_NEW",
-      serviceName: "جواز سفر جديد",
-      branchId: "",
-      branchName: "",
-      status: "Cancelled",
-      urgentPriority: false,
-      fee: 0,
-      isPaid: true,
-      submissionDate: new Date().toISOString(),
-      attachments: [],
-      rejectionReason: reason || "تم إلغاء الطلب من قبل الموظف",
-    };
+    try {
+      const updated = await serviceRequestsService.cancelRequestOnBehalf({
+        serviceRequestId: requestId,
+        reason,
+      });
+
+      return mapBackendToPassportRequest(updated);
+    } catch (err) {
+      console.error("[PassportsService] cancelPassportRequest error:", err);
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async createPassportRequest(command: CreateServiceRequestCommand): Promise<PassportRequest> {

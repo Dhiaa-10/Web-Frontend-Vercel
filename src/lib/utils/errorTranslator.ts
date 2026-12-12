@@ -77,14 +77,14 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "يرجى إدخال صيغة رقم هاتف صحيحة.",
   "Access Denied: The specified branch is inactive or does not exist.":
     "تم رفض الدخول: الفرع المحدد غير نشط أو غير موجود في المنظومة.",
-  "Access Denied: You are not assigned as an active staff member for this branch.":
-    "تم رفض الدخول: لست مسجلاً كعضو كادر نشط في هذا الفرع.",
-  "Access Denied: You are not assigned as an active staff member.":
-    "تم رفض الدخول: لست مسجلاً كموظف نشط في المنظومة.",
   "Access Denied: Your assigned branch is inactive or does not exist.":
     "تم رفض الدخول: الفرع المسند إليك غير نشط أو غير موجود في المنظومة.",
+  "Access Denied: You are not assigned as an active staff member.":
+    "تم رفض الدخول: هذا الحساب غير مسجل كموظف نشط في أي فرع.",
+  "Access Denied: You are not assigned as an active staff member for this branch.":
+    "تم رفض الدخول: لست مسجلاً كعضو كادر نشط في هذا الفرع.",
   "Access Denied: Your staff account is not affiliated with the selected organization.":
-    "تم رفض الدخول: حسابك الوظيفي غير تابع للجهة الحكومية المحددة.",
+    "تم رفض الدخول: هذا الحساب غير تابع للجهة الحكومية المختارة. يرجى اختيار الجهة الصحيحة التابعة لحسابك.",
   "Active Family record for the husband was not found.":
     "لم يتم العثور على قيد عائلي نشط للزوج في مصلحة الأحوال المدنية.",
   "Active National ID Card for this citizen was not found.":
