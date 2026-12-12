@@ -1,4 +1,5 @@
 import { ApiResponse } from "@/types/api";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import { getApiBaseUrl } from "./client";
 
 export interface DocumentVerificationResultDto {
@@ -37,19 +38,60 @@ class VerificationService {
   public async verifyDocument(payload: string): Promise<DocumentVerificationResultDto> {
     const cleanToken = this.extractPayloadToken(payload);
     if (!cleanToken) {
-      throw new Error("رمز التحقق فارغ.");
+      throw new Error(translateBackendError("Verification payload cannot be empty."));
     }
-    const cleanPayload = encodeURIComponent(cleanToken);
-    const res = await fetch(`${this.baseUrl}/api/v1/verification/${cleanPayload}`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-    });
 
-    const data: ApiResponse<DocumentVerificationResultDto> = await res.json();
-    if (!res.ok || !data.isSuccess || !data.data) {
-      throw new Error(data.message || "الرمز غير صالح أو الوثيقة غير موجودة في السجل المركزي");
+    const cleanPayload = encodeURIComponent(cleanToken);
+
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}/api/v1/verification/${cleanPayload}`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
+    }
+
+    const text = await res.text();
+    if (!text) {
+      if (res.status === 404) {
+        throw new Error(translateBackendError("Invalid or unverified document payload."));
+      }
+      throw new Error(translateBackendError(`HTTP ${res.status}`));
+    }
+
+    let data: (ApiResponse<DocumentVerificationResultDto> & { detail?: string; title?: string }) | null = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      if (res.status === 404) {
+        throw new Error(translateBackendError("Invalid or unverified document payload."));
+      }
+      throw new Error(translateBackendError(`HTTP ${res.status}`));
+    }
+
+    if (!res.ok || !data || data.isSuccess === false || !data.data) {
+      if (data?.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+        const translatedErrors = data.errors
+          .map((e) => translateBackendError(e))
+          .filter(Boolean);
+        throw new Error(translatedErrors.join(" • "));
+      }
+
+      const rawMsg = data?.message || data?.detail || data?.title;
+      if (rawMsg) {
+        throw new Error(translateBackendError(rawMsg));
+      }
+
+      if (res.status === 404) {
+        throw new Error(translateBackendError("Invalid or unverified document payload."));
+      }
+
+      throw new Error(translateBackendError(`HTTP ${res.status}`));
     }
 
     return data.data;

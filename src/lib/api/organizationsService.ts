@@ -5,8 +5,9 @@
  * All endpoints require SuperAdmin JWT (Authorization: Bearer <token>)
  */
 
-import { getToken } from "./authService";
-import { getApiBaseUrl } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
+import { apiClient, getApiBaseUrl } from "./client";
+import { getToken } from "./tokenStorage";
 
 // ─── Shared fetch helper ───────────────────────────────────────────────────────
 
@@ -14,7 +15,8 @@ async function apiFetch<T>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
-  queryParams?: Record<string, string | undefined>
+  queryParams?: Record<string, string | undefined>,
+  isRetry = false
 ): Promise<{ isSuccess: boolean; statusCode: number; message: string; data?: T; errors?: string[] }> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -33,13 +35,92 @@ async function apiFetch<T>(
     if (qs) url += `?${qs}`;
   }
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      isSuccess: false,
+      statusCode: 0,
+      message: translateBackendError(msg),
+    };
+  }
 
-  return res.json();
+  if (res.status === 401 && !isRetry) {
+    const newToken = await apiClient.refreshToken(token ?? undefined);
+    if (newToken) {
+      return apiFetch<T>(method, path, body, queryParams, true);
+    }
+    return {
+      isSuccess: false,
+      statusCode: 401,
+      message: translateBackendError("HTTP 401"),
+    };
+  }
+
+  const text = await res.text();
+  if (!text) {
+    if (res.status === 204 || res.ok) {
+      return { isSuccess: true, statusCode: res.status, message: "OK" };
+    }
+    return {
+      isSuccess: false,
+      statusCode: res.status,
+      message: translateBackendError(`HTTP ${res.status}`),
+    };
+  }
+
+  let parsed: {
+    isSuccess?: boolean;
+    statusCode?: number;
+    message?: string;
+    detail?: string;
+    title?: string;
+    data?: T;
+    errors?: string[];
+  };
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {
+      isSuccess: false,
+      statusCode: res.status,
+      message: translateBackendError(`HTTP ${res.status}`),
+    };
+  }
+
+  if (!res.ok || parsed.isSuccess === false) {
+    const translatedErrors =
+      Array.isArray(parsed.errors) && parsed.errors.length > 0
+        ? parsed.errors.map((e) => translateBackendError(e)).filter(Boolean)
+        : undefined;
+
+    const rawMsg = parsed.message || parsed.detail || parsed.title || `HTTP ${res.status}`;
+    const translatedMsg =
+      translatedErrors && translatedErrors.length > 0 && /validation failed/i.test(rawMsg)
+        ? `فشل التحقق من صحة البيانات؛ يرجى استيفاء الحقول المطلوبة: (${translatedErrors.join(" • ")})`
+        : translateBackendError(rawMsg);
+
+    return {
+      isSuccess: false,
+      statusCode: parsed.statusCode ?? res.status,
+      message: translatedMsg,
+      errors: translatedErrors,
+    };
+  }
+
+  return {
+    isSuccess: true,
+    statusCode: parsed.statusCode ?? res.status,
+    message: parsed.message ?? "OK",
+    data: parsed.data,
+    errors: parsed.errors,
+  };
 }
 
 // ─── Types (matching backend DTOs) ────────────────────────────────────────────

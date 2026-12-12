@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { adminService, CitizenLookup } from "@/lib/api/adminService";
 import { filesService } from "@/lib/api/filesService";
+import { formatDate } from "@/lib/utils";
 
 export default function CitizensRegistryPage() {
   const [citizens, setCitizens] = useState<CitizenLookup[]>([]);
@@ -393,7 +394,7 @@ export default function CitizensRegistryPage() {
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col text-[11px]">
                           <span className="font-mono text-slate-700" dir="ltr">
-                            {citizen.dateOfBirth}
+                            {formatDate(citizen.dateOfBirth)}
                           </span>
                           {age !== null && (
                             <span className="text-[10px] text-slate-400">
@@ -549,7 +550,7 @@ export default function CitizensRegistryPage() {
                       <div>
                         <span className="text-cyan-200 block text-[9px]">تاريخ الميلاد:</span>
                         <span className="font-mono text-white" dir="ltr">
-                          {selectedCitizen.dateOfBirth}
+                          {formatDate(selectedCitizen.dateOfBirth)}
                         </span>
                       </div>
                       <div>

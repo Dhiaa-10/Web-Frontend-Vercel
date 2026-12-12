@@ -84,7 +84,7 @@ export default function VehiclesPage() {
           <Search className="w-4 h-4 text-primary" />
           الاستعلام عن مركبة برقم اللوحة
         </h3>
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} autoComplete="off" className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
             value={plateNumber}

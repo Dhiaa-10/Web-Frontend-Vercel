@@ -20,6 +20,37 @@ import {
 } from "lucide-react";
 
 import { useNotification } from "@/context/NotificationContext";
+import { DateInput } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+const EMPTY_BIRTH_FORM = {
+  fatherNationalId: "",
+  motherNationalId: "",
+  childFullName: "",
+  dateOfBirth: "",
+  gender: "",
+  bloodGroup: "",
+  birthWeight: "",
+  deliveryType: "",
+  doctorName: "",
+  hospitalName: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  notes: "",
+};
+
+const EMPTY_DEATH_FORM = {
+  deceasedNationalId: "",
+  deathDate: "",
+  causeOfDeath: "",
+  department: "",
+  certifyingDoctor: "",
+  hospitalName: "",
+  governorate: "",
+  district: "",
+  notes: "",
+};
 
 export default function HospitalVitalEventsPage() {
   const { user } = useAuth();
@@ -28,41 +59,28 @@ export default function HospitalVitalEventsPage() {
   const [recentEvents, setRecentEvents] = useState<VitalEvent[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Birth Form — cleared defaults, hospital/doctor auto-filled from session
-  const [birthForm, setBirthForm] = useState({
-    fatherNationalId: "",
-    motherNationalId: "",
-    childFullName: "",
-    dateOfBirth: new Date().toISOString().slice(0, 16),
-    gender: "ذكر",
-    bloodGroup: 6,
-    birthWeight: "",
-    deliveryType: "ولادة طبيعية",
-    doctorName: user.fullName || "",
-    hospitalName: user.branchName || "",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    addressDetails: "صنعاء - الجمهورية اليمنية",
-    notes: "",
-  });
+  // Birth Form — completely empty initial state (no hardcoded autofill)
+  const [birthForm, setBirthForm] = useState({ ...EMPTY_BIRTH_FORM });
   const [fatherName, setFatherName] = useState<string>("");
   const [motherName, setMotherName] = useState<string>("");
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
 
-  // Death Form — cleared defaults, hospital/doctor auto-filled from session
-  const [deathForm, setDeathForm] = useState({
-    deceasedNationalId: "",
-    deathDateTime: new Date().toISOString().slice(0, 16),
-    causeOfDeath: "",
-    department: "",
-    certifyingDoctor: user.fullName || "",
-    hospitalName: user.branchName || "",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    notes: "",
-  });
+  // Death Form — completely empty initial state (no hardcoded autofill)
+  const [deathForm, setDeathForm] = useState({ ...EMPTY_DEATH_FORM });
   const [deceasedName, setDeceasedName] = useState<string>("");
+
+  const resetBirthForm = () => {
+    setBirthForm({ ...EMPTY_BIRTH_FORM });
+    setFatherName("");
+    setMotherName("");
+    setFatherFamily(null);
+  };
+
+  const resetDeathForm = () => {
+    setDeathForm({ ...EMPTY_DEATH_FORM });
+    setDeceasedName("");
+  };
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
     if (type === "success") {
@@ -84,20 +102,6 @@ export default function HospitalVitalEventsPage() {
   useEffect(() => {
     loadRecentEvents();
   }, []);
-
-  // Update hospital/doctor fields when user session loads
-  useEffect(() => {
-    setBirthForm((prev) => ({
-      ...prev,
-      doctorName: prev.doctorName || user.fullName || "",
-      hospitalName: prev.hospitalName || user.branchName || "",
-    }));
-    setDeathForm((prev) => ({
-      ...prev,
-      certifyingDoctor: prev.certifyingDoctor || user.fullName || "",
-      hospitalName: prev.hospitalName || user.branchName || "",
-    }));
-  }, [user.fullName, user.branchName]);
 
   // Lookup Father — NID must be 11 digits
   const handleLookupFather = async (nid: string) => {
@@ -163,8 +167,18 @@ export default function HospitalVitalEventsPage() {
 
   const handleSubmitBirth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!birthForm.fatherNationalId || !birthForm.childFullName) {
-      showToast("يرجى ملء كافة بيانات المولود والأبوين المطلوبة", "error");
+    if (
+      !birthForm.fatherNationalId ||
+      !birthForm.motherNationalId ||
+      !birthForm.childFullName ||
+      !birthForm.gender ||
+      !birthForm.dateOfBirth ||
+      birthForm.bloodGroup === "" ||
+      !birthForm.governorate.trim() ||
+      !birthForm.district.trim() ||
+      !birthForm.addressDetails.trim()
+    ) {
+      showToast("يرجى ملء كافة بيانات المولود والأبوين والعنوان المطلوبة", "error");
       return;
     }
     if (!user.branchId) {
@@ -179,15 +193,15 @@ export default function HospitalVitalEventsPage() {
 
       await civilRegistryService.registerBirth(
         {
-          childFirstName: birthForm.childFullName,
+          childFirstName: birthForm.childFullName.trim(),
           childGender: birthForm.gender === "ذكر" ? "Male" : "Female",
-          fatherNationalNumber: birthForm.fatherNationalId,
-          motherNationalNumber: birthForm.motherNationalId,
-          dateOfBirth: birthForm.dateOfBirth.split("T")[0],
-          placeOfBirth: birthForm.hospitalName || "المستشفى",
-          governorate: birthForm.governorate || "أمانة العاصمة",
-          district: birthForm.district || "السبعين",
-          addressDetails: birthForm.addressDetails || "صنعاء - الجمهورية اليمنية",
+          fatherNationalNumber: birthForm.fatherNationalId.trim(),
+          motherNationalNumber: birthForm.motherNationalId.trim(),
+          dateOfBirth: birthForm.dateOfBirth,
+          placeOfBirth: birthForm.hospitalName.trim() || user.branchName || "المستشفى",
+          governorate: birthForm.governorate.trim(),
+          district: birthForm.district.trim(),
+          addressDetails: birthForm.addressDetails.trim(),
           familyId: fatherFamily?.id,
           bloodGroup: Number(birthForm.bloodGroup),
         },
@@ -198,6 +212,7 @@ export default function HospitalVitalEventsPage() {
       showToast(
         `تم تسجيل بلاغ الميلاد بنجاح وإرسال الإخطار الرسمي إلى مصلحة الأحوال المدنية (المولود: ${birthForm.childFullName})`
       );
+      resetBirthForm();
       loadRecentEvents();
       setActiveTab("history");
     } catch (err: unknown) {
@@ -210,8 +225,14 @@ export default function HospitalVitalEventsPage() {
 
   const handleSubmitDeath = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deathForm.deceasedNationalId || !deathForm.causeOfDeath) {
-      showToast("يرجى تعبئة كافة الحقول الخاصة بواقعة الوفاة", "error");
+    if (
+      !deathForm.deceasedNationalId ||
+      !deathForm.deathDate ||
+      !deathForm.causeOfDeath.trim() ||
+      !deathForm.governorate.trim() ||
+      !deathForm.district.trim()
+    ) {
+      showToast("يرجى تعبئة كافة الحقول المطلوبة الخاصة بواقعة الوفاة", "error");
       return;
     }
     if (!user.branchId) {
@@ -224,14 +245,16 @@ export default function HospitalVitalEventsPage() {
       const hospitalBranchId = user.branchId || "018f7d9a-2000-7000-8000-000000000003";
       const civilRegistryIssuingBranchId = "018f7d9a-2000-7000-8000-000000000001"; // مصلحة الأحوال المدنية - صنعاء (المركز الرئيسي)
 
+      const placeParts = [deathForm.hospitalName.trim() || user.branchName || "", deathForm.department.trim()].filter(Boolean);
+
       await civilRegistryService.registerDeath(
         {
-          deceasedNationalNumber: deathForm.deceasedNationalId,
-          deathDate: deathForm.deathDateTime.split("T")[0],
-          causeOfDeath: deathForm.causeOfDeath,
-          placeOfDeath: `${deathForm.hospitalName} - ${deathForm.department}`,
-          governorate: deathForm.governorate,
-          district: deathForm.district,
+          deceasedNationalNumber: deathForm.deceasedNationalId.trim(),
+          deathDate: deathForm.deathDate,
+          causeOfDeath: deathForm.causeOfDeath.trim(),
+          placeOfDeath: placeParts.join(" - ") || "المستشفى",
+          governorate: deathForm.governorate.trim(),
+          district: deathForm.district.trim(),
         },
         hospitalBranchId,
         civilRegistryIssuingBranchId
@@ -240,6 +263,7 @@ export default function HospitalVitalEventsPage() {
       showToast(
         `تم قيد واقعة الوفاة وتثبيتها في السجل المدني الموحد للمتوفى ذو الرقم الوطني ${deathForm.deceasedNationalId}`
       );
+      resetDeathForm();
       loadRecentEvents();
       setActiveTab("history");
     } catch (err: unknown) {
@@ -325,7 +349,7 @@ export default function HospitalVitalEventsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmitBirth} className="space-y-5 text-xs">
+          <form onSubmit={handleSubmitBirth} autoComplete="off" className="space-y-5 text-xs">
             {/* Parents Verification Row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-xl bg-slate-50 border border-slate-200">
               <div>
@@ -415,10 +439,12 @@ export default function HospitalVitalEventsPage() {
               <div>
                 <label className="block text-slate-700 font-bold mb-1">الجنس *</label>
                 <select
+                  required
                   value={birthForm.gender}
                   onChange={(e) => setBirthForm({ ...birthForm, gender: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
                 >
+                  <option value="" disabled>اختر الجنس...</option>
                   <option value="ذكر">ذكر (Male)</option>
                   <option value="أنثى">أنثى (Female)</option>
                 </select>
@@ -428,13 +454,11 @@ export default function HospitalVitalEventsPage() {
             {/* Birth Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">تاريخ ووقت الولادة الدقيق *</label>
-                <input
-                  type="datetime-local"
+                <label className="block text-slate-700 font-bold mb-1">تاريخ الولادة *</label>
+                <DateInput
                   required
                   value={birthForm.dateOfBirth}
-                  onChange={(e) => setBirthForm({ ...birthForm, dateOfBirth: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E] font-mono"
+                  onChange={(val) => setBirthForm({ ...birthForm, dateOfBirth: val })}
                 />
               </div>
 
@@ -443,7 +467,7 @@ export default function HospitalVitalEventsPage() {
                 <input
                   type="number"
                   step="0.1"
-                  placeholder="3.2"
+                  placeholder="مثال: 3.2"
                   value={birthForm.birthWeight}
                   onChange={(e) => setBirthForm({ ...birthForm, birthWeight: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E] font-mono"
@@ -457,6 +481,7 @@ export default function HospitalVitalEventsPage() {
                   onChange={(e) => setBirthForm({ ...birthForm, deliveryType: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
                 >
+                  <option value="">اختر نوع الولادة...</option>
                   <option value="ولادة طبيعية">ولادة طبيعية</option>
                   <option value="عملية قيصرية">عملية قيصرية</option>
                   <option value="ولادة مبكرة">ولادة مبكرة (حضانة)</option>
@@ -470,6 +495,7 @@ export default function HospitalVitalEventsPage() {
                 <label className="block text-slate-700 font-bold mb-1">الطبيب المشرف / المولّد</label>
                 <input
                   type="text"
+                  placeholder={user.fullName || "اسم الطبيب المشرف"}
                   value={birthForm.doctorName}
                   onChange={(e) => setBirthForm({ ...birthForm, doctorName: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
@@ -477,9 +503,11 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">المستشفى / مركز التوليد</label>
+                <label className="block text-slate-700 font-bold mb-1">محل الميلاد (المستشفى / مركز التوليد) *</label>
                 <input
                   type="text"
+                  required
+                  placeholder={user.branchName || "اسم المستشفى أو مركز التوليد"}
                   value={birthForm.hospitalName}
                   onChange={(e) => setBirthForm({ ...birthForm, hospitalName: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
@@ -487,20 +515,22 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">فصيلة دم المولود</label>
+                <label className="block text-slate-700 font-bold mb-1">فصيلة دم المولود *</label>
                 <select
+                  required
                   value={birthForm.bloodGroup}
-                  onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: Number(e.target.value) })}
+                  onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
                 >
-                  <option value={6}>O+</option>
-                  <option value={7}>O-</option>
-                  <option value={0}>A+</option>
-                  <option value={1}>A-</option>
-                  <option value={2}>B+</option>
-                  <option value={3}>B-</option>
-                  <option value={4}>AB+</option>
-                  <option value={5}>AB-</option>
+                  <option value="" disabled>اختر فصيلة الدم...</option>
+                  <option value="6">O+</option>
+                  <option value="7">O-</option>
+                  <option value="0">A+</option>
+                  <option value="1">A-</option>
+                  <option value="2">B+</option>
+                  <option value="3">B-</option>
+                  <option value="4">AB+</option>
+                  <option value="5">AB-</option>
                 </select>
               </div>
             </div>
@@ -508,11 +538,11 @@ export default function HospitalVitalEventsPage() {
             {/* Location & Address Info */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">المحافظة *</label>
+                <label className="block text-slate-700 font-bold mb-1">محافظة السكن الحالي *</label>
                 <input
                   type="text"
                   required
-                  placeholder="مثال: أمانة العاصمة"
+                  placeholder="مثال: أمانة العاصمة، عدن، تعز..."
                   value={birthForm.governorate}
                   onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0C4A4E]"
@@ -520,7 +550,7 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">المديرية *</label>
+                <label className="block text-slate-700 font-bold mb-1">المديرية (السكن الحالي) *</label>
                 <input
                   type="text"
                   required
@@ -532,7 +562,7 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">تفاصيل السكن ومحل الإقامة *</label>
+                <label className="block text-slate-700 font-bold mb-1">تفاصيل العنوان الحالي (الحي / الشارع) *</label>
                 <input
                   type="text"
                   required
@@ -583,7 +613,7 @@ export default function HospitalVitalEventsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmitDeath} className="space-y-5 text-xs">
+          <form onSubmit={handleSubmitDeath} autoComplete="off" className="space-y-5 text-xs">
             {/* Deceased Verification */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <label className="block text-slate-700 font-bold mb-1">
@@ -612,13 +642,11 @@ export default function HospitalVitalEventsPage() {
             {/* Death Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">تاريخ ووقت الوفاة المعلن *</label>
-                <input
-                  type="datetime-local"
+                <label className="block text-slate-700 font-bold mb-1">تاريخ الوفاة المعلن *</label>
+                <DateInput
                   required
-                  value={deathForm.deathDateTime}
-                  onChange={(e) => setDeathForm({ ...deathForm, deathDateTime: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono"
+                  value={deathForm.deathDate}
+                  onChange={(val) => setDeathForm({ ...deathForm, deathDate: val })}
                 />
               </div>
 
@@ -626,6 +654,7 @@ export default function HospitalVitalEventsPage() {
                 <label className="block text-slate-700 font-bold mb-1">القسم / الجناح بالمستشفى</label>
                 <input
                   type="text"
+                  placeholder="مثال: العناية المركزة، الطوارئ..."
                   value={deathForm.department}
                   onChange={(e) => setDeathForm({ ...deathForm, department: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -645,11 +674,12 @@ export default function HospitalVitalEventsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">الطبيب المعتمد لشهادة الوفاة</label>
                 <input
                   type="text"
+                  placeholder={user.fullName || "اسم الطبيب المعتمد"}
                   value={deathForm.certifyingDoctor}
                   onChange={(e) => setDeathForm({ ...deathForm, certifyingDoctor: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -657,9 +687,10 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">المستشفى</label>
+                <label className="block text-slate-700 font-bold mb-1">المستشفى / مكان الوفاة</label>
                 <input
                   type="text"
+                  placeholder={user.branchName || "اسم المستشفى"}
                   value={deathForm.hospitalName}
                   onChange={(e) => setDeathForm({ ...deathForm, hospitalName: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -667,11 +698,25 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">المحافظة</label>
+                <label className="block text-slate-700 font-bold mb-1">محافظة السكن الحالي / موقع الوفاة *</label>
                 <input
                   type="text"
+                  required
+                  placeholder="مثال: أمانة العاصمة، عدن، تعز..."
                   value={deathForm.governorate}
                   onChange={(e) => setDeathForm({ ...deathForm, governorate: e.target.value })}
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">المديرية (السكن الحالي / موقع الوفاة) *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="مثال: السبعين"
+                  value={deathForm.district}
+                  onChange={(e) => setDeathForm({ ...deathForm, district: e.target.value })}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 />
               </div>
@@ -746,7 +791,7 @@ export default function HospitalVitalEventsPage() {
                       </span>
                     </td>
                     <td className="p-3 font-bold text-[#052F31]">{ev.subjectName}</td>
-                    <td className="p-3 font-mono text-slate-500">{ev.eventDate}</td>
+                    <td className="p-3 font-mono text-slate-500" dir="ltr">{formatDate(ev.eventDate)}</td>
                     <td className="p-3 text-slate-600">{ev.placeOfEvent}</td>
                     <td className="p-3">
                       <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-[11px]">

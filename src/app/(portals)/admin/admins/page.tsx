@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
+  ShieldAlert,
   Search,
   Plus,
-  Filter,
   CheckCircle2,
   XCircle,
   Edit3,
@@ -15,16 +16,17 @@ import {
   X,
   Loader2,
   AlertCircle,
+  AlertTriangle,
   Building2,
   Phone,
   Mail,
   CreditCard,
   Building,
-  User,
-  ExternalLink,
-  ChevronRight,
   Shield,
-  Layers
+  KeyRound,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { adminService, CitizenLookup } from "@/lib/api/adminService";
 import {
@@ -32,12 +34,20 @@ import {
   OrganizationBranch,
   OrganizationAdmin,
   AssignAdminDto,
-  UpdateAdminDto,
 } from "@/types/admin";
 import { useNotification } from "@/context/NotificationContext";
+import { useAuth } from "@/context/AuthContext";
+import { formatDate } from "@/lib/utils";
+
+const EMPTY_ASSIGN_FORM: AssignAdminDto = {
+  nationalNumber: "",
+  branchId: "",
+};
 
 export default function OrganizationAdminsPage() {
-  const { toast, confirm } = useNotification();
+  const router = useRouter();
+  const { logout } = useAuth();
+  const { toast } = useNotification();
   const [admins, setAdmins] = useState<OrganizationAdmin[]>([]);
   const [branches, setBranches] = useState<OrganizationBranch[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -67,14 +77,78 @@ export default function OrganizationAdminsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Assign Form
-  const [selectedOrgForAssign, setSelectedOrgForAssign] = useState<string>("all");
-  const [assignForm, setAssignForm] = useState<AssignAdminDto>({
-    nationalNumber: "",
-    branchId: "",
-  });
+  const [selectedOrgForAssign, setSelectedOrgForAssign] = useState<string>("");
+  const [assignForm, setAssignForm] = useState<AssignAdminDto>({ ...EMPTY_ASSIGN_FORM });
 
-  // Transfer Form
+  // Transfer Branch Form
   const [transferBranchId, setTransferBranchId] = useState<string>("");
+
+  // SuperAdmin Transfer 2-Step Modal State
+  const [isSuperAdminTransferOpen, setIsSuperAdminTransferOpen] = useState(false);
+  const [saTransferStep, setSaTransferStep] = useState<1 | 2>(1);
+  const [saCurrentNationalNumber, setSaCurrentNationalNumber] = useState("");
+  const [saCurrentPassword, setSaCurrentPassword] = useState("");
+  const [saShowPassword, setSaShowPassword] = useState(false);
+  const [saTargetNationalNumber, setSaTargetNationalNumber] = useState("");
+  const [saOtpCode, setSaOtpCode] = useState("");
+  const [saTransferSubmitting, setSaTransferSubmitting] = useState(false);
+  const [saTransferError, setSaTransferError] = useState<string | null>(null);
+  const [saOtpSentNotice, setSaOtpSentNotice] = useState<string | null>(null);
+
+  const resetSuperAdminTransferState = () => {
+    setSaTransferStep(1);
+    setSaCurrentNationalNumber("");
+    setSaCurrentPassword("");
+    setSaShowPassword(false);
+    setSaTargetNationalNumber("");
+    setSaOtpCode("");
+    setSaTransferSubmitting(false);
+    setSaTransferError(null);
+    setSaOtpSentNotice(null);
+  };
+
+  const openSuperAdminTransferModal = () => {
+    resetSuperAdminTransferState();
+    setIsSuperAdminTransferOpen(true);
+  };
+
+  const closeSuperAdminTransferModal = () => {
+    setIsSuperAdminTransferOpen(false);
+    resetSuperAdminTransferState();
+  };
+
+  const openAssignModal = () => {
+    setSelectedOrgForAssign("");
+    setAssignForm({ ...EMPTY_ASSIGN_FORM });
+    setAssignError(null);
+    setIsAssignModalOpen(true);
+  };
+
+  const closeAssignModal = () => {
+    setIsAssignModalOpen(false);
+    setSelectedOrgForAssign("");
+    setAssignForm({ ...EMPTY_ASSIGN_FORM });
+    setAssignError(null);
+  };
+
+  const openTransferModal = (admin: OrganizationAdmin) => {
+    setSelectedAdmin(admin);
+    setTransferBranchId(admin.branchId);
+    setTransferError(null);
+    setIsTransferModalOpen(true);
+  };
+
+  const closeTransferModal = () => {
+    setIsTransferModalOpen(false);
+    setSelectedAdmin(null);
+    setTransferBranchId("");
+    setTransferError(null);
+  };
+
+  const closeRelieveConfirmModal = () => {
+    setIsRelieveConfirmOpen(false);
+    setSelectedAdmin(null);
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -90,10 +164,6 @@ export default function OrganizationAdminsPage() {
       setBranches(branchesRes);
       setOrganizations(orgsRes.items);
       setCitizens(citizensRes);
-
-      if (orgsRes.items.length > 0 && selectedOrgForAssign === "all") {
-        setSelectedOrgForAssign(orgsRes.items[0].id);
-      }
     } catch (err: any) {
       console.error("Error loading admins data:", err);
       setNotification({
@@ -111,23 +181,98 @@ export default function OrganizationAdminsPage() {
 
   // Update branch options when org changes in assign modal
   const assignableBranches = useMemo(() => {
-    if (!selectedOrgForAssign || selectedOrgForAssign === "all") return branches.filter((b) => b.isActive);
+    if (!selectedOrgForAssign) return [];
     return branches.filter(
       (b) => b.organizationId === selectedOrgForAssign && b.isActive
     );
   }, [branches, selectedOrgForAssign]);
 
-  // If org changes, reset branchId if not in the new org
+  // Reset branchId whenever selected organization changes
   useEffect(() => {
-    if (assignableBranches.length > 0) {
-      setAssignForm((prev) => ({
-        ...prev,
-        branchId: assignableBranches[0].id,
-      }));
-    } else {
-      setAssignForm((prev) => ({ ...prev, branchId: "" }));
+    setAssignForm((prev) => ({ ...prev, branchId: "" }));
+  }, [selectedOrgForAssign]);
+
+  // Citizen lookup preview for SuperAdmin Transfer Step 2
+  const matchedTransferTarget = useMemo(() => {
+    const trimmed = saTargetNationalNumber.trim();
+    if (trimmed.length < 5) return null;
+    return citizens.find((c) => c.nationalNumber === trimmed) || null;
+  }, [saTargetNationalNumber, citizens]);
+
+  // Step 1: Request SuperAdmin Transfer OTP
+  const handleRequestSuperAdminTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const natNum = saCurrentNationalNumber.trim();
+    if (natNum.length !== 11) {
+      setSaTransferError("يجب إدخال الرقم الوطني للسوبر أدمن الحالي المكون من 11 رقماً.");
+      return;
     }
-  }, [assignableBranches]);
+    if (!saCurrentPassword) {
+      setSaTransferError("يرجى إدخال كلمة المرور الحالية للمتابعة.");
+      return;
+    }
+
+    setSaTransferSubmitting(true);
+    setSaTransferError(null);
+    try {
+      await adminService.requestTransferSuperAdmin({
+        superAdminNationalNumber: natNum,
+        currentPassword: saCurrentPassword,
+      });
+
+      const notice =
+        "تم إرسال رمز التحقق الأمني المكون من 6 أرقام إلى بريدك الإلكتروني المسجل (صالح لمدة 10 دقائق).";
+      setSaCurrentPassword("");
+      setSaShowPassword(false);
+      setSaOtpSentNotice(notice);
+      toast.success(notice);
+      setSaTransferStep(2);
+    } catch (err: any) {
+      const msg = err?.message || "فشل التحقق من البيانات أو إرسال رمز التحقق الأمني.";
+      setSaTransferError(msg);
+      toast.error(msg);
+    } finally {
+      setSaTransferSubmitting(false);
+    }
+  };
+
+  // Step 2: Confirm SuperAdmin Transfer & Immediately Logout
+  const handleConfirmSuperAdminTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetNat = saTargetNationalNumber.trim();
+    const otp = saOtpCode.trim();
+
+    if (targetNat.length !== 11) {
+      setSaTransferError("يجب إدخال الرقم الوطني للسوبر أدمن الجديد المكون من 11 رقماً.");
+      return;
+    }
+    if (!/^\d{6}$/.test(otp)) {
+      setSaTransferError("يجب إدخال رمز التحقق (OTP) المكون من 6 أرقام بالضبط.");
+      return;
+    }
+
+    setSaTransferSubmitting(true);
+    setSaTransferError(null);
+    try {
+      await adminService.confirmTransferSuperAdmin({
+        targetNationalNumber: targetNat,
+        otpCode: otp,
+      });
+
+      closeSuperAdminTransferModal();
+      toast.success(
+        "تم نقل صلاحية السوبر أدمن بنجاح. تم إنهاء صلاحياتك السيادية وسيتم تسجيل خروجك الآن."
+      );
+      logout();
+      router.replace("/login");
+    } catch (err: any) {
+      const msg = err?.message || "فشلت عملية تأكيد نقل صلاحية السوبر أدمن.";
+      setSaTransferError(msg);
+      toast.error(msg);
+    } finally {
+      setSaTransferSubmitting(false);
+    }
+  };
 
   // Citizen hint for assign form
   const matchedCitizen = useMemo(() => {
@@ -165,11 +310,7 @@ export default function OrganizationAdminsPage() {
         type: "success",
         message: successMsg,
       });
-      setIsAssignModalOpen(false);
-      setAssignForm({
-        nationalNumber: "",
-        branchId: assignableBranches[0]?.id || "",
-      });
+      closeAssignModal();
       await loadData();
     } catch (err: any) {
       const msg = err?.message || "فشلت عملية تكليف المدير في الخادم.";
@@ -210,8 +351,7 @@ export default function OrganizationAdminsPage() {
         type: "success",
         message: successMsg,
       });
-      setIsTransferModalOpen(false);
-      setSelectedAdmin(null);
+      closeTransferModal();
       await loadData();
     } catch (err: any) {
       const msg = err?.message || "فشلت عملية نقل المدير.";
@@ -313,7 +453,7 @@ export default function OrganizationAdminsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={loadData}
             disabled={loading}
@@ -323,7 +463,14 @@ export default function OrganizationAdminsPage() {
             <RefreshCw className={`w-4 h-4 text-[#0C4A4E] ${loading ? "animate-spin" : ""}`} />
           </button>
           <button
-            onClick={() => setIsAssignModalOpen(true)}
+            onClick={openSuperAdminTransferModal}
+            className="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+          >
+            <ShieldAlert className="w-4 h-4 text-amber-700" />
+            <span>نقل صلاحية السوبر أدمن</span>
+          </button>
+          <button
+            onClick={openAssignModal}
             className="px-4 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -499,8 +646,8 @@ export default function OrganizationAdminsPage() {
                           <div className="font-bold text-[#052F31] whitespace-nowrap">{admin.fullName || "مدير فرع"}</div>
                           <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5 whitespace-nowrap">
                             <span>تاريخ التعيين:</span>
-                            <span dir="ltr">
-                              {new Date(admin.createdAt).toLocaleDateString("ar-YE")}
+                            <span dir="ltr" className="font-mono">
+                              {formatDate(admin.createdAt)}
                             </span>
                           </div>
                         </div>
@@ -564,11 +711,7 @@ export default function OrganizationAdminsPage() {
                         {admin.isActive ? (
                           <>
                             <button
-                              onClick={() => {
-                                setSelectedAdmin(admin);
-                                setTransferBranchId(admin.branchId);
-                                setIsTransferModalOpen(true);
-                              }}
+                              onClick={() => openTransferModal(admin)}
                               className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                               title="نقل المدير لفرع آخر"
                             >
@@ -599,11 +742,7 @@ export default function OrganizationAdminsPage() {
                               <span>إعادة تكليف</span>
                             </button>
                             <button
-                              onClick={() => {
-                                setSelectedAdmin(admin);
-                                setTransferBranchId(admin.branchId);
-                                setIsTransferModalOpen(true);
-                              }}
+                              onClick={() => openTransferModal(admin)}
                               className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                               title="إعادة تعيين ونقل لفرع آخر"
                             >
@@ -637,24 +776,26 @@ export default function OrganizationAdminsPage() {
                 </div>
               </div>
               <button
-                onClick={() => setIsAssignModalOpen(false)}
+                onClick={closeAssignModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleAssignAdmin} className="p-5 space-y-4">
+            <form onSubmit={handleAssignAdmin} autoComplete="off" className="p-5 space-y-4">
               {/* Select Organization */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   1. الهيئة الحكومية التابع لها الفرع
                 </label>
                 <select
+                  required
                   value={selectedOrgForAssign}
                   onChange={(e) => setSelectedOrgForAssign(e.target.value)}
                   className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden"
                 >
+                  <option value="">اختر الهيئة الحكومية...</option>
                   {organizations.map((org) => (
                     <option key={org.id} value={org.id}>
                       {org.name}
@@ -668,18 +809,24 @@ export default function OrganizationAdminsPage() {
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   2. الفرع المطلوب إسناد إدارته
                 </label>
-                {assignableBranches.length === 0 ? (
+                {!selectedOrgForAssign ? (
+                  <div className="p-3 bg-slate-50 text-slate-500 text-xs rounded-xl border border-slate-200">
+                    اختر الهيئة الحكومية أولاً لعرض الفروع النشطة المتاحة.
+                  </div>
+                ) : assignableBranches.length === 0 ? (
                   <div className="p-3 bg-amber-50 text-amber-800 text-xs rounded-xl border border-amber-200">
                     لا توجد فروع نشطة متاحة لهذه الهيئة. يرجى إنشاء فرع أولاً من صفحة الهيئات.
                   </div>
                 ) : (
                   <select
+                    required
                     value={assignForm.branchId}
                     onChange={(e) =>
                       setAssignForm((prev) => ({ ...prev, branchId: e.target.value }))
                     }
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden"
                   >
+                    <option value="">اختر الفرع...</option>
                     {assignableBranches.map((branch) => (
                       <option key={branch.id} value={branch.id}>
                         {branch.branchName} — {branch.governorate} ({branch.district})
@@ -790,7 +937,7 @@ export default function OrganizationAdminsPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsAssignModalOpen(false)}
+                  onClick={closeAssignModal}
                   className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
                 >
                   إلغاء
@@ -830,14 +977,14 @@ export default function OrganizationAdminsPage() {
                 </div>
               </div>
               <button
-                onClick={() => setIsTransferModalOpen(false)}
+                onClick={closeTransferModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleTransferAdmin} className="p-5 space-y-4">
+            <form onSubmit={handleTransferAdmin} autoComplete="off" className="p-5 space-y-4">
               <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
                 <div className="text-slate-500">الفرع الحالي:</div>
                 <div className="font-bold text-[#052F31]">{selectedAdmin.branchName} ({selectedAdmin.organizationName})</div>
@@ -880,7 +1027,7 @@ export default function OrganizationAdminsPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsTransferModalOpen(false)}
+                  onClick={closeTransferModal}
                   className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
                 >
                   إلغاء
@@ -931,7 +1078,7 @@ export default function OrganizationAdminsPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setIsRelieveConfirmOpen(false)}
+                onClick={closeRelieveConfirmModal}
                 className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-200 rounded-xl transition-all cursor-pointer"
               >
                 تراجع
@@ -952,6 +1099,353 @@ export default function OrganizationAdminsPage() {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* High-Security 2-Step Modal: Transfer SuperAdmin Privileges */}
+      {isSuperAdminTransferOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in duration-150">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-rose-100 bg-gradient-to-l from-amber-50/70 via-white to-rose-50/60 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-rose-100 text-rose-700 rounded-xl border border-rose-200">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#052F31]">
+                    نقل صلاحية السوبر أدمن
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    إجراء أمني سيادي عالي الحساسية — خطوتان للتحقق
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeSuperAdminTransferModal}
+                disabled={saTransferSubmitting}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Step Indicator */}
+            <div className="px-5 pt-4 pb-2 flex items-center gap-3 text-xs">
+              <div
+                className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
+                  saTransferStep === 1
+                    ? "bg-[#052F31]/5 border-[#0C4A4E]/40 text-[#052F31] font-bold"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-700 font-semibold"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono ${
+                    saTransferStep === 1
+                      ? "bg-[#0C4A4E] text-white"
+                      : "bg-emerald-600 text-white"
+                  }`}
+                >
+                  {saTransferStep === 1 ? "1" : "✓"}
+                </span>
+                <span>1. التحقق من الهوية</span>
+              </div>
+              <div
+                className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
+                  saTransferStep === 2
+                    ? "bg-[#052F31]/5 border-[#0C4A4E]/40 text-[#052F31] font-bold"
+                    : "bg-slate-50 border-slate-200 text-slate-400"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono ${
+                    saTransferStep === 2
+                      ? "bg-[#0C4A4E] text-white"
+                      : "bg-slate-200 text-slate-500"
+                  }`}
+                >
+                  2
+                </span>
+                <span>2. تأكيد النقل برمز OTP</span>
+              </div>
+            </div>
+
+            {saTransferStep === 1 ? (
+              <form
+                onSubmit={handleRequestSuperAdminTransfer}
+                autoComplete="off"
+                className="p-5 space-y-4"
+              >
+                {/* Permanent Revocation Warning */}
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-900">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 leading-relaxed">
+                    <p className="font-bold">تحذير أمني دائم وغير قابل للتراجع:</p>
+                    <p className="text-[11px] text-rose-800">
+                      نقل صلاحية المشرف العام (SuperAdmin) سيؤدي إلى سحب صلاحيات السوبر أدمن من
+                      حسابك بشكل دائم ونهائي فور التأكيد، وسيتم تسجيل خروجك مباشرة من النظام.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Current SuperAdmin National Number */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    الرقم الوطني للسوبر أدمن الحالي *
+                  </label>
+                  <div className="relative">
+                    <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={11}
+                      required
+                      dir="ltr"
+                      autoComplete="off"
+                      placeholder="أدخل الرقم الوطني الحالي (11 رقماً)"
+                      value={saCurrentNationalNumber}
+                      onChange={(e) =>
+                        setSaCurrentNationalNumber(e.target.value.replace(/\D/g, "").slice(0, 11))
+                      }
+                      className="w-full text-xs py-2.5 pr-9 pl-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden font-mono text-right"
+                    />
+                  </div>
+                </div>
+
+                {/* Current Password with Show/Hide Toggle */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    كلمة المرور الحالية *
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type={saShowPassword ? "text" : "password"}
+                      required
+                      autoComplete="off"
+                      placeholder="أدخل كلمة المرور الحالية لتأكيد هويتك"
+                      value={saCurrentPassword}
+                      onChange={(e) => setSaCurrentPassword(e.target.value)}
+                      className="w-full text-xs py-2.5 pr-9 pl-10 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSaShowPassword((prev) => !prev)}
+                      aria-label={saShowPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                    >
+                      {saShowPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    سيتم إرسال رمز تحقق أمني (OTP) مكون من 6 أرقام إلى بريدك الإلكتروني المسجل.
+                  </p>
+                </div>
+
+                {/* Error Alert */}
+                {saTransferError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-800">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span className="flex-1 font-semibold leading-relaxed">{saTransferError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSaTransferError(null)}
+                      className="text-rose-400 hover:text-rose-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={closeSuperAdminTransferModal}
+                    disabled={saTransferSubmitting}
+                    className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      saTransferSubmitting ||
+                      saCurrentNationalNumber.trim().length !== 11 ||
+                      !saCurrentPassword
+                    }
+                    className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {saTransferSubmitting ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>جاري إرسال رمز التحقق...</span>
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>إرسال رمز التحقق (OTP)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form
+                onSubmit={handleConfirmSuperAdminTransfer}
+                autoComplete="off"
+                className="p-5 space-y-4"
+              >
+                {/* OTP Dispatched Notice */}
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 text-xs text-emerald-900">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 leading-relaxed">
+                    <p className="font-bold">
+                      {saOtpSentNotice ||
+                        "تم إرسال رمز التحقق الأمني إلى بريدك الإلكتروني المسجل."}
+                    </p>
+                    <p className="text-[11px] text-emerald-800">
+                      يشترط أن يكون المواطن المستهدف مسجلاً في السجل المدني، يمتلك حساب مستخدم
+                      نشطاً، وغير مكلّف حالياً كموظف أو مدير في أي فرع.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Target New SuperAdmin National Number */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    الرقم الوطني للسوبر أدمن الجديد *
+                  </label>
+                  <div className="relative">
+                    <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={11}
+                      required
+                      dir="ltr"
+                      autoComplete="off"
+                      placeholder="أدخل الرقم الوطني للمشرف العام الجديد (11 رقماً)"
+                      value={saTargetNationalNumber}
+                      onChange={(e) =>
+                        setSaTargetNationalNumber(e.target.value.replace(/\D/g, "").slice(0, 11))
+                      }
+                      className="w-full text-xs py-2.5 pr-9 pl-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden font-mono text-right"
+                    />
+                  </div>
+                  {matchedTransferTarget && (
+                    <div className="mt-2 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <div>
+                          <div className="font-bold text-emerald-900">
+                            {matchedTransferTarget.fullName}
+                          </div>
+                          <div className="text-[10px] text-emerald-700">
+                            {matchedTransferTarget.governorate} • الحالة:{" "}
+                            {matchedTransferTarget.personStatus}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">
+                        مسجل
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* 6-digit OTP Code */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    رمز التحقق الأمني (OTP — 6 أرقام) *
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      dir="ltr"
+                      autoComplete="one-time-code"
+                      placeholder="000000"
+                      value={saOtpCode}
+                      onChange={(e) =>
+                        setSaOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      className="w-full text-sm py-2.5 px-9 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0C4A4E] focus:outline-hidden font-mono tracking-[0.35em] text-center font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* Error Alert */}
+                {saTransferError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-800">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span className="flex-1 font-semibold leading-relaxed">{saTransferError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSaTransferError(null)}
+                      className="text-rose-400 hover:text-rose-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSaTransferStep(1);
+                      setSaTransferError(null);
+                      setSaCurrentPassword("");
+                      setSaShowPassword(false);
+                    }}
+                    disabled={saTransferSubmitting}
+                    className="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    العودة للخطوة السابقة
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={closeSuperAdminTransferModal}
+                      disabled={saTransferSubmitting}
+                      className="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      إلغاء
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={
+                        saTransferSubmitting ||
+                        saTargetNationalNumber.trim().length !== 11 ||
+                        saOtpCode.trim().length !== 6
+                      }
+                      className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {saTransferSubmitting ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>جاري نقل الصلاحية...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldAlert className="w-3.5 h-3.5" />
+                          <span>تأكيد النقل وتسجيل الخروج</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

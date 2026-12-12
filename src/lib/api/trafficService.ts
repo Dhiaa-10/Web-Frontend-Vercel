@@ -7,6 +7,7 @@
  */
 
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import {
   Vehicle,
   DrivingLicense,
@@ -78,8 +79,13 @@ class HttpTrafficService implements ITrafficService {
   }
 
   async registerVehicle(dto: RegisterVehicleDto): Promise<Vehicle> {
-    const res = await apiClient.post<Vehicle>("/api/v1/traffic/vehicles", dto);
-    return res.data;
+    try {
+      const res = await apiClient.post<Vehicle>("/api/v1/traffic/vehicles", dto);
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
+    }
   }
 
   async getDrivingLicenses(search?: string): Promise<DrivingLicense[]> {
@@ -101,8 +107,13 @@ class HttpTrafficService implements ITrafficService {
   }
 
   async issueDrivingLicense(dto: IssueDrivingLicenseDto): Promise<DrivingLicense> {
-    const res = await apiClient.post<DrivingLicense>("/api/v1/traffic/licenses", dto);
-    return res.data;
+    try {
+      const res = await apiClient.post<DrivingLicense>("/api/v1/traffic/licenses", dto);
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
+    }
   }
 
   async getTrafficViolations(filters?: { plateNumber?: string; paymentStatus?: string }): Promise<TrafficViolation[]> {
@@ -115,13 +126,23 @@ class HttpTrafficService implements ITrafficService {
   }
 
   async recordTrafficViolation(dto: RecordViolationDto): Promise<TrafficViolation> {
-    const res = await apiClient.post<TrafficViolation>("/api/v1/traffic/violations", dto);
-    return res.data;
+    try {
+      const res = await apiClient.post<TrafficViolation>("/api/v1/traffic/violations", dto);
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
+    }
   }
 
   async payTrafficViolation(dto: PayViolationDto): Promise<TrafficViolation> {
-    const res = await apiClient.post<TrafficViolation>(`/api/v1/traffic/violations/${dto.violationId}/pay`, dto);
-    return res.data;
+    try {
+      const res = await apiClient.post<TrafficViolation>(`/api/v1/traffic/violations/${dto.violationId}/pay`, dto);
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
+    }
   }
 }
 

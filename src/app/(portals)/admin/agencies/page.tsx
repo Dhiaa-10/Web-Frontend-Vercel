@@ -34,6 +34,25 @@ import {
 } from "@/types/admin";
 import { useNotification } from "@/context/NotificationContext";
 
+const EMPTY_BRANCH_FORM: CreateBranchDto = {
+  organizationId: "",
+  branchName: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  phoneNumber: "",
+  isActive: true,
+};
+
+const EMPTY_EDIT_FORM: UpdateBranchDto = {
+  organizationId: "",
+  branchName: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  phoneNumber: "",
+};
+
 function AgenciesAndBranchesContent() {
   const searchParams = useSearchParams();
   const initialOrgId = searchParams.get("orgId") || "all";
@@ -65,22 +84,31 @@ function AgenciesAndBranchesContent() {
 
   // Form State for Add
   const [directorNationalNumber, setDirectorNationalNumber] = useState("");
-  const [branchForm, setBranchForm] = useState<CreateBranchDto>({
-    organizationId: "",
-    branchName: "",
-    governorate: "أمانة العاصمة",
-    district: "",
-    addressDetails: "",
-    phoneNumber: "",
-    isActive: true,
-  });
+  const [branchForm, setBranchForm] = useState<CreateBranchDto>({ ...EMPTY_BRANCH_FORM });
 
   // Form State for Edit
-  const [editForm, setEditForm] = useState<UpdateBranchDto>({
-    branchName: "",
-    governorate: "",
-    phoneNumber: "",
-  });
+  const [editForm, setEditForm] = useState<UpdateBranchDto>({ ...EMPTY_EDIT_FORM });
+
+  const openAddModal = () => {
+    setBranchForm({ ...EMPTY_BRANCH_FORM });
+    setDirectorNationalNumber("");
+    setAddError(null);
+    setIsAddModalOpen(true);
+  };
+
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    setBranchForm({ ...EMPTY_BRANCH_FORM });
+    setDirectorNationalNumber("");
+    setAddError(null);
+  };
+
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setSelectedBranch(null);
+    setEditForm({ ...EMPTY_EDIT_FORM });
+    setEditError(null);
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -101,10 +129,6 @@ function AgenciesAndBranchesContent() {
       setBranches(branchesRes);
       setAdmins(adminsRes);
       setCitizens(citizensRes);
-
-      if (orgsRes.items.length > 0 && !branchForm.organizationId) {
-        setBranchForm((prev) => ({ ...prev, organizationId: orgsRes.items[0].id }));
-      }
     } catch (err: any) {
       console.error("Error loading branches data:", err);
       setNotification({
@@ -174,18 +198,7 @@ function AgenciesAndBranchesContent() {
         type: "success",
         message: successMsg,
       });
-      setIsAddModalOpen(false);
-      setDirectorNationalNumber("");
-      setAddError(null);
-      setBranchForm({
-        organizationId: organizations[0]?.id || "",
-        branchName: "",
-        governorate: "أمانة العاصمة",
-        district: "",
-        addressDetails: "",
-        phoneNumber: "",
-        isActive: true,
-      });
+      closeAddModal();
       await loadData();
     } catch (err: any) {
       const errMsg = err?.message || "فشلت عملية إنشاء الفرع في الخادم.";
@@ -228,8 +241,7 @@ function AgenciesAndBranchesContent() {
         type: "success",
         message: successMsg,
       });
-      setIsEditModalOpen(false);
-      setEditError(null);
+      closeEditModal();
       await loadData();
     } catch (err: any) {
       const errMsg = err?.message || "فشلت عملية تحديث بيانات الفرع.";
@@ -356,7 +368,7 @@ function AgenciesAndBranchesContent() {
             <RefreshCw className={`w-4 h-4 text-[#0C4A4E] ${loading ? "animate-spin" : ""}`} />
           </button>
           <button
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={openAddModal}
             className="px-4 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -615,14 +627,14 @@ function AgenciesAndBranchesContent() {
                 </div>
               </div>
               <button
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={closeAddModal}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateBranch} className="p-6 space-y-4 text-right text-xs">
+            <form onSubmit={handleCreateBranch} autoComplete="off" className="p-6 space-y-4 text-right text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1.5">القطاع الحكومي التابع له *</label>
                 <select
@@ -631,6 +643,7 @@ function AgenciesAndBranchesContent() {
                   onChange={(e) => setBranchForm({ ...branchForm, organizationId: e.target.value })}
                   className="w-full bg-[#f2f4f6] border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:border-[#0C4A4E] focus:outline-hidden"
                 >
+                  <option value="">اختر القطاع الحكومي...</option>
                   {organizations.map((org) => (
                     <option key={org.id} value={org.id}>
                       {org.name}
@@ -657,7 +670,7 @@ function AgenciesAndBranchesContent() {
                   <input
                     type="text"
                     required
-                    placeholder="أمانة العاصمة"
+                    placeholder="مثال: أمانة العاصمة، عدن، تعز"
                     value={branchForm.governorate}
                     onChange={(e) => setBranchForm({ ...branchForm, governorate: e.target.value })}
                     className="w-full bg-[#f2f4f6] border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:border-[#0C4A4E] focus:outline-hidden"
@@ -762,7 +775,7 @@ function AgenciesAndBranchesContent() {
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={closeAddModal}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
                 >
                   إلغاء
@@ -796,14 +809,14 @@ function AgenciesAndBranchesContent() {
                 </div>
               </div>
               <button
-                onClick={() => setIsEditModalOpen(false)}
+                onClick={closeEditModal}
                 className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateBranch} className="p-6 space-y-4 text-right text-xs">
+            <form onSubmit={handleUpdateBranch} autoComplete="off" className="p-6 space-y-4 text-right text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1.5">اسم الفرع *</label>
                 <input
@@ -845,7 +858,7 @@ function AgenciesAndBranchesContent() {
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsEditModalOpen(false)}
+                  onClick={closeEditModal}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
                 >
                   إلغاء

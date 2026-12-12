@@ -44,6 +44,28 @@ import {
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { DateInput } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+const createEmptyCreateFamilyForm = () => ({
+  husbandNationalNumber: "",
+  wifeNationalNumber: "",
+  marriageContractNumber: "",
+  marriageDate: "",
+  contractPhotoUrl: "",
+});
+
+const createEmptyAddWifeForm = () => ({
+  husbandNationalNumber: "",
+  wifeNationalNumber: "",
+  marriageContractNumber: "",
+  marriageDate: "",
+  contractPhotoUrl: "",
+});
+
+const createEmptyRenewFamilyForm = () => ({
+  familyNumber: "",
+});
 
 function FamiliesContent() {
   const { user } = useAuth();
@@ -97,30 +119,69 @@ function FamiliesContent() {
 
 
   // Form: Create Family Card
-  const [createForm, setCreateForm] = useState({
-    husbandNationalNumber: "",
-    wifeNationalNumber: "",
-    marriageContractNumber: "MAR-2026-001",
-    marriageDate: new Date().toISOString().split("T")[0],
-    contractPhotoUrl: "",
-  });
+  const [createForm, setCreateForm] = useState(createEmptyCreateFamilyForm);
 
   // Form: Add Wife
-  const [addWifeForm, setAddWifeForm] = useState({
-    husbandNationalNumber: "",
-    wifeNationalNumber: "",
-    marriageContractNumber: "MAR-2026-002",
-    marriageDate: new Date().toISOString().split("T")[0],
-    contractPhotoUrl: "",
-  });
+  const [addWifeForm, setAddWifeForm] = useState(createEmptyAddWifeForm);
 
   const [uploadingCreateDoc, setUploadingCreateDoc] = useState(false);
   const [createDocFileName, setCreateDocFileName] = useState("");
   const [uploadingAddWifeDoc, setUploadingAddWifeDoc] = useState(false);
   const [addWifeDocFileName, setAddWifeDocFileName] = useState("");
 
+  const openCreateModal = () => {
+    setCreateForm(createEmptyCreateFamilyForm());
+    setCreateDocFileName("");
+    setUploadingCreateDoc(false);
+    setModalError(null);
+    setCreateModalOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setCreateModalOpen(false);
+    setCreateForm(createEmptyCreateFamilyForm());
+    setCreateDocFileName("");
+    setUploadingCreateDoc(false);
+    setModalError(null);
+  };
+
+  const openAddWifeModal = () => {
+    setAddWifeForm(createEmptyAddWifeForm());
+    setAddWifeDocFileName("");
+    setUploadingAddWifeDoc(false);
+    setModalError(null);
+    setAddWifeModalOpen(true);
+  };
+
+  const closeAddWifeModal = () => {
+    setAddWifeModalOpen(false);
+    setAddWifeForm(createEmptyAddWifeForm());
+    setAddWifeDocFileName("");
+    setUploadingAddWifeDoc(false);
+    setModalError(null);
+  };
+
+  const openRenewModal = () => {
+    setRenewForm(createEmptyRenewFamilyForm());
+    setModalError(null);
+    setRenewModalOpen(true);
+  };
+
+  const closeRenewModal = () => {
+    setRenewModalOpen(false);
+    setRenewForm(createEmptyRenewFamilyForm());
+    setModalError(null);
+  };
+
+  const closeStatusUpdateModal = () => {
+    setStatusUpdateModal(null);
+    setLeftAtDate("");
+    setModalError(null);
+  };
+
   const handleCreateDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingCreateDoc(true);
     try {
@@ -138,6 +199,7 @@ function FamiliesContent() {
 
   const handleAddWifeDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingAddWifeDoc(true);
     try {
@@ -154,9 +216,7 @@ function FamiliesContent() {
   };
 
   // Form: Renew Family Card
-  const [renewForm, setRenewForm] = useState({
-    familyNumber: "",
-  });
+  const [renewForm, setRenewForm] = useState(createEmptyRenewFamilyForm);
 
   const fetchFamilies = async () => {
     setLoading(true);
@@ -293,8 +353,12 @@ function FamiliesContent() {
   // Submit Create Family
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createForm.husbandNationalNumber || !createForm.wifeNationalNumber) {
+    if (!createForm.husbandNationalNumber.trim() || !createForm.wifeNationalNumber.trim()) {
       showNotification("error", "يرجى ملء الرقم الوطني للزوج والزوجة.");
+      return;
+    }
+    if (!createForm.marriageDate) {
+      showNotification("error", "يرجى تحديد تاريخ الزواج بصيغة YYYY-MM-DD.");
       return;
     }
 
@@ -310,15 +374,7 @@ function FamiliesContent() {
       };
 
       const newFamily = await civilRegistryService.createFamilyCard(cmd);
-      setCreateModalOpen(false);
-      setCreateForm({
-        husbandNationalNumber: "",
-        wifeNationalNumber: "",
-        marriageContractNumber: "MAR-2026-001",
-        marriageDate: new Date().toISOString().split("T")[0],
-        contractPhotoUrl: "",
-      });
-      setCreateDocFileName("");
+      closeCreateModal();
       showNotification("success", `تم إنشاء القيد العائلي وإصدار البطاقة برقم [${newFamily.familyNumber}] بنجاح.`);
       fetchFamilies();
       setSelectedFamilyDetails(newFamily);
@@ -333,8 +389,12 @@ function FamiliesContent() {
   // Submit Add Wife
   const handleAddWifeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addWifeForm.husbandNationalNumber || !addWifeForm.wifeNationalNumber) {
+    if (!addWifeForm.husbandNationalNumber.trim() || !addWifeForm.wifeNationalNumber.trim()) {
       showNotification("error", "يرجى ملء الرقم الوطني للزوج والزوجة.");
+      return;
+    }
+    if (!addWifeForm.marriageDate) {
+      showNotification("error", "يرجى تحديد تاريخ الزواج بصيغة YYYY-MM-DD.");
       return;
     }
 
@@ -350,15 +410,7 @@ function FamiliesContent() {
       };
 
       const updated = await civilRegistryService.addWife(cmd);
-      setAddWifeModalOpen(false);
-      setAddWifeForm({
-        husbandNationalNumber: "",
-        wifeNationalNumber: "",
-        marriageContractNumber: "MAR-2026-002",
-        marriageDate: new Date().toISOString().split("T")[0],
-        contractPhotoUrl: "",
-      });
-      setAddWifeDocFileName("");
+      closeAddWifeModal();
       showNotification("success", "تم توثيق عقد الزواج وإضافة الزوجة للسجل العائلي بنجاح.");
       fetchFamilies();
       setSelectedFamilyDetails(updated);
@@ -373,7 +425,7 @@ function FamiliesContent() {
   // Submit Renew Family Card
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!renewForm.familyNumber) {
+    if (!renewForm.familyNumber.trim()) {
       showNotification("error", "يرجى إدخال رقم القيد العائلي.");
       return;
     }
@@ -386,7 +438,7 @@ function FamiliesContent() {
       };
 
       const renewed = await civilRegistryService.renewFamilyCard(cmd);
-      setRenewModalOpen(false);
+      closeRenewModal();
       showNotification("success", `تم تجديد البطاقة العائلية رقم [${renewed.familyNumber}] بنجاح.`);
       fetchFamilies();
       setSelectedFamilyDetails(renewed);
@@ -412,7 +464,7 @@ function FamiliesContent() {
       };
 
       await civilRegistryService.updateFamilyMemberStatus(cmd);
-      setStatusUpdateModal(null);
+      closeStatusUpdateModal();
       showNotification("success", "تم تحديث حالة فرد الأسرة وقيده في السجل المدني بنجاح.");
       if (selectedFamilyDetails) {
         handleViewFamily(selectedFamilyDetails.id);
@@ -495,7 +547,7 @@ function FamiliesContent() {
           </button>
 
           <button
-            onClick={() => setAddWifeModalOpen(true)}
+            onClick={openAddWifeModal}
             className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-all border border-[#e0e3e5] flex items-center gap-2 cursor-pointer"
           >
             <HeartHandshake className="w-4 h-4 text-[#0C4A4E]" />
@@ -503,7 +555,7 @@ function FamiliesContent() {
           </button>
 
           <button
-            onClick={() => setRenewModalOpen(true)}
+            onClick={openRenewModal}
             className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-all border border-[#e0e3e5] flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4 text-slate-600" />
@@ -511,7 +563,7 @@ function FamiliesContent() {
           </button>
 
           <button
-            onClick={() => setCreateModalOpen(true)}
+            onClick={openCreateModal}
             className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -673,7 +725,7 @@ function FamiliesContent() {
                         {fam.branchName || "مصلحة الأحوال المدنية"}
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-600">
-                        {fam.issueDate} إلى {fam.expiryDate}
+                        <span dir="ltr" className="inline-block">{formatDate(fam.issueDate)}</span> إلى <span dir="ltr" className="inline-block">{formatDate(fam.expiryDate)}</span>
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -734,14 +786,14 @@ function FamiliesContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setCreateModalOpen(false)}
+                onClick={closeCreateModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleCreateSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
                 يتم ربط الزوجين وتوثيق عقد الزواج وتوليد رقم قيد عائلي رسمي وإصدار البطاقة العائلية للزوج (رب الأسرة) تلقائياً.
               </div>
@@ -776,7 +828,7 @@ function FamiliesContent() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     رقم عقد الزواج *
@@ -786,6 +838,7 @@ function FamiliesContent() {
                     required
                     value={createForm.marriageContractNumber}
                     onChange={(e) => setCreateForm({ ...createForm, marriageContractNumber: e.target.value })}
+                    placeholder="مثلاً: MAR-2026-001"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
@@ -793,12 +846,10 @@ function FamiliesContent() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الزواج *
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={createForm.marriageDate}
-                    onChange={(e) => setCreateForm({ ...createForm, marriageDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                    onChange={(val) => setCreateForm({ ...createForm, marriageDate: val })}
                   />
                 </div>
               </div>
@@ -924,7 +975,7 @@ function FamiliesContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setCreateModalOpen(false)}
+                  onClick={closeCreateModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -955,14 +1006,14 @@ function FamiliesContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setAddWifeModalOpen(false)}
+                onClick={closeAddWifeModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleAddWifeSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleAddWifeSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   الرقم الوطني للزوج (11 خانة) *
@@ -993,7 +1044,7 @@ function FamiliesContent() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     رقم عقد الزواج *
@@ -1003,6 +1054,7 @@ function FamiliesContent() {
                     required
                     value={addWifeForm.marriageContractNumber}
                     onChange={(e) => setAddWifeForm({ ...addWifeForm, marriageContractNumber: e.target.value })}
+                    placeholder="مثلاً: MAR-2026-002"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
@@ -1010,12 +1062,10 @@ function FamiliesContent() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الزواج *
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={addWifeForm.marriageDate}
-                    onChange={(e) => setAddWifeForm({ ...addWifeForm, marriageDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                    onChange={(val) => setAddWifeForm({ ...addWifeForm, marriageDate: val })}
                   />
                 </div>
               </div>
@@ -1086,7 +1136,7 @@ function FamiliesContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setAddWifeModalOpen(false)}
+                  onClick={closeAddWifeModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -1117,14 +1167,14 @@ function FamiliesContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setRenewModalOpen(false)}
+                onClick={closeRenewModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleRenewSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleRenewSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   رقم القيد / البطاقة العائلية (11 خانة) *
@@ -1150,7 +1200,7 @@ function FamiliesContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setRenewModalOpen(false)}
+                  onClick={closeRenewModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -1315,7 +1365,7 @@ function FamiliesContent() {
                               {child.relationshipType === "Son" ? "ابن" : "ابنة"} • {child.nationalNumber}
                             </span>
                           </div>
-                          <span className="text-[10px] font-mono text-white/60">{child.dateOfBirth}</span>
+                          <span dir="ltr" className="text-[10px] font-mono text-white/60 inline-block">{formatDate(child.dateOfBirth)}</span>
                         </div>
                       ))}
                   </div>
@@ -1332,7 +1382,7 @@ function FamiliesContent() {
                   <div>
                     <span className="text-white/60">تاريخ الإصدار والانتهاء: </span>
                     <span className="font-mono text-emerald-200">
-                      {viewCardFamily.issueDate} - {viewCardFamily.expiryDate}
+                      <span dir="ltr" className="inline-block">{formatDate(viewCardFamily.issueDate)}</span> - <span dir="ltr" className="inline-block">{formatDate(viewCardFamily.expiryDate)}</span>
                     </span>
                   </div>
                 </div>
@@ -1435,7 +1485,9 @@ function FamiliesContent() {
                 </div>
                 <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
                   <span className="text-white/70 block text-[10px]">الصلاحية:</span>
-                  <span className="font-mono">{selectedFamilyDetails.issueDate} - {selectedFamilyDetails.expiryDate}</span>
+                  <span className="font-mono">
+                    <span dir="ltr" className="inline-block">{formatDate(selectedFamilyDetails.issueDate)}</span> - <span dir="ltr" className="inline-block">{formatDate(selectedFamilyDetails.expiryDate)}</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -1487,7 +1539,7 @@ function FamiliesContent() {
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                              الرقم الوطني: {m.nationalNumber} • الميلاد: {m.dateOfBirth}
+                              الرقم الوطني: {m.nationalNumber} • الميلاد: <span dir="ltr" className="inline-block">{formatDate(m.dateOfBirth)}</span>
                             </div>
                           </div>
                         </div>
@@ -1563,14 +1615,14 @@ function FamiliesContent() {
                 تحديث حالة الفرد ({statusUpdateModal.personName})
               </h3>
               <button
-                onClick={() => setStatusUpdateModal(null)}
+                onClick={closeStatusUpdateModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateStatusSubmit} className="space-y-4">
+            <form onSubmit={handleUpdateStatusSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   الحالة الجديدة *
@@ -1591,11 +1643,9 @@ function FamiliesContent() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   تاريخ الانفصال / الوفاة / المغادرة (اختياري)
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   value={leftAtDate}
-                  onChange={(e) => setLeftAtDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                  onChange={(val) => setLeftAtDate(val)}
                 />
               </div>
 
@@ -1609,7 +1659,7 @@ function FamiliesContent() {
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setStatusUpdateModal(null)}
+                  onClick={closeStatusUpdateModal}
                   className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   إلغاء

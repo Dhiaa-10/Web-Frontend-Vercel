@@ -30,6 +30,28 @@ import {
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { DateInput } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+const createEmptyBirthForm = () => ({
+  firstName: "",
+  gender: "",
+  bloodGroup: "",
+  dateOfBirth: "",
+  placeOfBirth: "",
+  fatherNationalNumber: "",
+  motherNationalNumber: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+});
+
+const createEmptyDeathForm = () => ({
+  nationalNumber: "",
+  deathDate: "",
+  placeOfDeath: "",
+  causeOfDeath: "",
+});
 
 function VitalEventsContent() {
   const { user } = useAuth();
@@ -71,20 +93,35 @@ function VitalEventsContent() {
   const branchHospitalDefault = "018f7d9a-2000-7000-8000-000000000003"; // مستشفى الثورة العام النموذجي
 
   // New Birth Form
-  const [birthForm, setBirthForm] = useState({
-    firstName: "",
-    gender: 0, // 0 = Male, 1 = Female
-    bloodGroup: 6, // 6 = OPos
-    dateOfBirth: new Date().toISOString().split("T")[0],
-    placeOfBirth: "صنعاء",
-    fatherNationalNumber: "",
-    motherNationalNumber: "",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    addressDetails: "شارع حدة",
-  });
+  const [birthForm, setBirthForm] = useState(createEmptyBirthForm);
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
+
+  const openBirthModal = () => {
+    setBirthForm(createEmptyBirthForm());
+    setFatherFamily(null);
+    setModalError(null);
+    setBirthModalOpen(true);
+  };
+
+  const closeBirthModal = () => {
+    setBirthModalOpen(false);
+    setBirthForm(createEmptyBirthForm());
+    setFatherFamily(null);
+    setModalError(null);
+  };
+
+  const openDeathModal = () => {
+    setDeathForm(createEmptyDeathForm());
+    setModalError(null);
+    setDeathModalOpen(true);
+  };
+
+  const closeDeathModal = () => {
+    setDeathModalOpen(false);
+    setDeathForm(createEmptyDeathForm());
+    setModalError(null);
+  };
 
   const handleLookupFatherCivil = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, fatherNationalNumber: nid }));
@@ -109,12 +146,7 @@ function VitalEventsContent() {
   };
 
   // New Death Form
-  const [deathForm, setDeathForm] = useState({
-    nationalNumber: "",
-    deathDate: new Date().toISOString().split("T")[0],
-    placeOfDeath: "مستشفى الثورة العام",
-    causeOfDeath: "توقف القلب والتنفس",
-  });
+  const [deathForm, setDeathForm] = useState(createEmptyDeathForm);
 
   const fetchData = async () => {
     setLoading(true);
@@ -194,8 +226,20 @@ function VitalEventsContent() {
   // Submit Birth
   const handleBirthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!birthForm.firstName || !birthForm.fatherNationalNumber || !birthForm.motherNationalNumber) {
+    if (!birthForm.firstName.trim() || !birthForm.fatherNationalNumber.trim() || !birthForm.motherNationalNumber.trim()) {
       showNotification("error", "يرجى ملء اسم المولود والرقم الوطني للأب والرقم الوطني للأم.");
+      return;
+    }
+    if (!birthForm.dateOfBirth) {
+      showNotification("error", "يرجى تحديد تاريخ الميلاد بصيغة YYYY-MM-DD.");
+      return;
+    }
+    if (birthForm.gender === "") {
+      showNotification("error", "يرجى اختيار جنس المولود.");
+      return;
+    }
+    if (birthForm.bloodGroup === "") {
+      showNotification("error", "يرجى اختيار فصيلة الدم.");
       return;
     }
 
@@ -226,12 +270,12 @@ function VitalEventsContent() {
         motherNationalNumber: birthForm.motherNationalNumber.trim(),
         firstName: birthForm.firstName.trim(),
         dateOfBirth: birthForm.dateOfBirth,
-        placeOfBirth: birthForm.placeOfBirth || "صنعاء",
+        placeOfBirth: birthForm.placeOfBirth.trim(),
         gender: Number(birthForm.gender),
         bloodGroup: Number(birthForm.bloodGroup),
-        governorate: birthForm.governorate || "أمانة العاصمة",
-        district: birthForm.district || "السبعين",
-        addressDetails: birthForm.addressDetails || "شارع حدة",
+        governorate: birthForm.governorate.trim(),
+        district: birthForm.district.trim(),
+        addressDetails: birthForm.addressDetails.trim(),
         hospitalBranchId: branchHospitalDefault,
         familyId: targetFamilyId,
         issuingBranchId: branchCivilRegistryDefault,
@@ -239,20 +283,7 @@ function VitalEventsContent() {
 
       const created = await civilRegistryService.issueBirthCertificate(cmd);
       setBirthCertificates((prev) => [created, ...prev]);
-      setBirthModalOpen(false);
-      setBirthForm({
-        firstName: "",
-        gender: 0,
-        bloodGroup: 6,
-        dateOfBirth: new Date().toISOString().split("T")[0],
-        placeOfBirth: "صنعاء",
-        fatherNationalNumber: "",
-        motherNationalNumber: "",
-        governorate: "أمانة العاصمة",
-        district: "السبعين",
-        addressDetails: "شارع حدة",
-      });
-      setFatherFamily(null);
+      closeBirthModal();
       showNotification("success", `تم إصدار شهادة الميلاد وتوليد الرقم الوطني [${created.childNationalNumber}] بنجاح.`);
       setSelectedBirth(created);
     } catch (err: unknown) {
@@ -266,8 +297,12 @@ function VitalEventsContent() {
   // Submit Death
   const handleDeathSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deathForm.nationalNumber) {
+    if (!deathForm.nationalNumber.trim()) {
       showNotification("error", "يرجى إدخال الرقم الوطني للمتوفى.");
+      return;
+    }
+    if (!deathForm.deathDate) {
+      showNotification("error", "يرجى تحديد تاريخ الوفاة بصيغة YYYY-MM-DD.");
       return;
     }
 
@@ -278,19 +313,13 @@ function VitalEventsContent() {
         hospitalBranchId: branchHospitalDefault,
         issuingBranchId: branchCivilRegistryDefault,
         deathDate: deathForm.deathDate,
-        placeOfDeath: deathForm.placeOfDeath,
-        causeOfDeath: deathForm.causeOfDeath,
+        placeOfDeath: deathForm.placeOfDeath.trim(),
+        causeOfDeath: deathForm.causeOfDeath.trim(),
       };
 
       const created = await civilRegistryService.issueDeathCertificate(cmd);
       setDeathCertificates((prev) => [created, ...prev]);
-      setDeathModalOpen(false);
-      setDeathForm({
-        nationalNumber: "",
-        deathDate: new Date().toISOString().split("T")[0],
-        placeOfDeath: "مستشفى الثورة العام",
-        causeOfDeath: "توقف القلب والتنفس",
-      });
+      closeDeathModal();
       showNotification("success", `تم قيد واقعة الوفاة وإصدار الشهادة رقم [${created.certificateNumber}] بنجاح.`);
       setSelectedDeath(created);
     } catch (err: unknown) {
@@ -345,7 +374,7 @@ function VitalEventsContent() {
 
           {activeTab === "birth" ? (
             <button
-              onClick={() => setBirthModalOpen(true)}
+              onClick={openBirthModal}
               className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -353,7 +382,7 @@ function VitalEventsContent() {
             </button>
           ) : (
             <button
-              onClick={() => setDeathModalOpen(true)}
+              onClick={openDeathModal}
               className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -457,7 +486,7 @@ function VitalEventsContent() {
                         <div className="font-mono text-[10px] text-slate-500">{b.fatherNationalNumber}</div>
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-600">
-                        {b.dateOfBirth}
+                        <span dir="ltr" className="inline-block">{formatDate(b.dateOfBirth)}</span>
                       </td>
                       <td className="py-3 px-4 text-slate-600">
                         {b.hospitalName || "مستشفى الثورة العام"}
@@ -524,7 +553,7 @@ function VitalEventsContent() {
                         {d.nationalNumber}
                       </td>
                       <td className="py-3 px-4 font-mono text-rose-800 font-semibold">
-                        {d.deathDate}
+                        <span dir="ltr" className="inline-block">{formatDate(d.deathDate)}</span>
                       </td>
                       <td className="py-3 px-4 text-slate-600">
                         <div>{d.placeOfDeath || "المستشفى"}</div>
@@ -563,14 +592,14 @@ function VitalEventsContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setBirthModalOpen(false)}
+                onClick={closeBirthModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleBirthSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
                 يتم قيد المولود في قاعدة البيانات المركزية وتوليد رقم وطني فريد له مكون من 11 خانة وربطه بسجل والديه والفرع الحالي تلقائياً.
               </div>
@@ -595,12 +624,14 @@ function VitalEventsContent() {
                     الجنس *
                   </label>
                   <select
+                    required
                     value={birthForm.gender}
-                    onChange={(e) => setBirthForm({ ...birthForm, gender: Number(e.target.value) })}
+                    onChange={(e) => setBirthForm({ ...birthForm, gender: e.target.value })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
-                    <option value={0}>ذكر (Male)</option>
-                    <option value={1}>أنثى (Female)</option>
+                    <option value="">اختر الجنس...</option>
+                    <option value="0">ذكر (Male)</option>
+                    <option value="1">أنثى (Female)</option>
                   </select>
                 </div>
 
@@ -656,69 +687,84 @@ function VitalEventsContent() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الميلاد *
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={birthForm.dateOfBirth}
-                    onChange={(e) => setBirthForm({ ...birthForm, dateOfBirth: e.target.value })}
+                    onChange={(val) => setBirthForm({ ...birthForm, dateOfBirth: val })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    محل الميلاد (المدينة / المحافظة التي وُلد فيها)
+                  </label>
+                  <input
+                    type="text"
+                    value={birthForm.placeOfBirth}
+                    onChange={(e) => setBirthForm({ ...birthForm, placeOfBirth: e.target.value })}
+                    placeholder="مثلاً: صنعاء، عدن، تعز..."
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    فصيلة الدم
+                    فصيلة الدم *
                   </label>
                   <select
+                    required
                     value={birthForm.bloodGroup}
-                    onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: Number(e.target.value) })}
+                    onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: e.target.value })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
-                    <option value={0}>A+</option>
-                    <option value={1}>A-</option>
-                    <option value={2}>B+</option>
-                    <option value={3}>B-</option>
-                    <option value={4}>AB+</option>
-                    <option value={5}>AB-</option>
-                    <option value={6}>O+</option>
-                    <option value={7}>O-</option>
+                    <option value="">اختر فصيلة الدم...</option>
+                    <option value="0">A+</option>
+                    <option value="1">A-</option>
+                    <option value="2">B+</option>
+                    <option value="3">B-</option>
+                    <option value="4">AB+</option>
+                    <option value="5">AB-</option>
+                    <option value="6">O+</option>
+                    <option value="7">O-</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المحافظة
+                    محافظة السكن الحالي
                   </label>
                   <input
                     type="text"
                     value={birthForm.governorate}
                     onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
+                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المديرية
+                    المديرية (السكن الحالي)
                   </label>
                   <input
                     type="text"
                     value={birthForm.district}
                     onChange={(e) => setBirthForm({ ...birthForm, district: e.target.value })}
+                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
-                <div className="md:col-span-2">
+                <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    تفاصيل السكن ومحل الإقامة *
+                    تفاصيل العنوان الحالي (الحي / الشارع) *
                   </label>
                   <input
                     type="text"
                     required
                     value={birthForm.addressDetails}
                     onChange={(e) => setBirthForm({ ...birthForm, addressDetails: e.target.value })}
-                    placeholder="مثال: حي حدة - شارع بيروت"
+                    placeholder="الحي، الشارع، رقم المنزل"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
@@ -734,7 +780,7 @@ function VitalEventsContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setBirthModalOpen(false)}
+                  onClick={closeBirthModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -765,14 +811,14 @@ function VitalEventsContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setDeathModalOpen(false)}
+                onClick={closeDeathModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleDeathSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 leading-relaxed">
                 سيتم تحديث سجل المواطن في قاعدة البيانات إلى (متوفى Deceased) وإيقاف سريان بطاقته الشخصية وجواز سفره تلقائياً.
               </div>
@@ -796,12 +842,10 @@ function VitalEventsContent() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   تاريخ الوفاة *
                 </label>
-                <input
-                  type="date"
+                <DateInput
                   required
                   value={deathForm.deathDate}
-                  onChange={(e) => setDeathForm({ ...deathForm, deathDate: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-rose-600"
+                  onChange={(val) => setDeathForm({ ...deathForm, deathDate: val })}
                 />
               </div>
 
@@ -813,6 +857,7 @@ function VitalEventsContent() {
                   type="text"
                   value={deathForm.placeOfDeath}
                   onChange={(e) => setDeathForm({ ...deathForm, placeOfDeath: e.target.value })}
+                  placeholder="مثلاً: المستشفى أو المدينة"
                   className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-rose-600"
                 />
               </div>
@@ -825,6 +870,7 @@ function VitalEventsContent() {
                   type="text"
                   value={deathForm.causeOfDeath}
                   onChange={(e) => setDeathForm({ ...deathForm, causeOfDeath: e.target.value })}
+                  placeholder="مثلاً: طبيعية / توقف القلب..."
                   className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-rose-600"
                 />
               </div>
@@ -839,7 +885,7 @@ function VitalEventsContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setDeathModalOpen(false)}
+                  onClick={closeDeathModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -903,7 +949,9 @@ function VitalEventsContent() {
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px]">تاريخ ومكان الميلاد:</span>
-                  <span className="font-semibold">{selectedBirth.dateOfBirth} - {selectedBirth.placeOfBirth}</span>
+                  <span className="font-semibold">
+                    <span dir="ltr" className="font-mono inline-block">{formatDate(selectedBirth.dateOfBirth)}</span> - {selectedBirth.placeOfBirth}
+                  </span>
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px]">المستشفى المُبلغ:</span>
@@ -912,7 +960,7 @@ function VitalEventsContent() {
               </div>
 
               <div className="flex justify-between items-center text-[10px] text-slate-500 pt-2 border-t border-slate-200">
-                <span>تاريخ التحرير: {selectedBirth.issueDate}</span>
+                <span>تاريخ التحرير: <span dir="ltr" className="font-mono inline-block">{formatDate(selectedBirth.issueDate)}</span></span>
                 <span className="font-mono">HASH: {selectedBirth.id.substring(0, 12)}... (VERIFIED)</span>
               </div>
             </div>
@@ -973,7 +1021,7 @@ function VitalEventsContent() {
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px]">تاريخ الوفاة:</span>
-                  <span className="font-semibold text-rose-800">{selectedDeath.deathDate}</span>
+                  <span dir="ltr" className="font-semibold font-mono text-rose-800 inline-block">{formatDate(selectedDeath.deathDate)}</span>
                 </div>
                 <div className="bg-white p-3 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block text-[10px]">مكان الوفاة:</span>
@@ -986,7 +1034,7 @@ function VitalEventsContent() {
               </div>
 
               <div className="flex justify-between items-center text-[10px] text-slate-500 pt-2 border-t border-slate-200">
-                <span>تاريخ التحرير: {selectedDeath.issueDate}</span>
+                <span>تاريخ التحرير: <span dir="ltr" className="font-mono inline-block">{formatDate(selectedDeath.issueDate)}</span></span>
                 <span className="font-mono">HASH: {selectedDeath.id.substring(0, 12)}... (OFFICIAL RECORD)</span>
               </div>
             </div>

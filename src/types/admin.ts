@@ -84,24 +84,6 @@ export interface ServiceType {
 }
 
 /**
- * Represents Audit Trail / Request Status History
- */
-export interface AuditLog {
-  id: string; // Guid
-  action: string;
-  actionType: "create" | "update" | "delete" | "auth" | "security" | "export";
-  entityName: string;
-  entityId?: string;
-  userFullName: string;
-  userNationalNumber: string;
-  userRole: string;
-  ipAddress: string;
-  status: "Success" | "Warning" | "Failed";
-  details?: string;
-  timestamp: string;
-}
-
-/**
  * Super Admin Overview Dashboard KPIs
  */
 export interface AdminDashboardMetrics {
@@ -221,6 +203,16 @@ export interface UpdateAdminDto {
   branchId: string;
 }
 
+export interface RequestTransferSuperAdminDto {
+  superAdminNationalNumber: string;
+  currentPassword: string;
+}
+
+export interface ConfirmTransferSuperAdminDto {
+  targetNationalNumber: string;
+  otpCode: string;
+}
+
 export interface UpdateEmployeeDto {
   branchId?: string;
   fullName?: string;
@@ -237,13 +229,6 @@ export interface UpdateEmployeeDto {
 export interface OrganizationFilterParams extends PaginationParams {
   type?: AgencyType | "all";
   status?: AgencyStatus | "all";
-}
-
-export interface AuditLogFilterParams extends PaginationParams {
-  actionType?: string;
-  status?: string;
-  dateFrom?: string;
-  dateTo?: string;
 }
 
 export interface EmployeeFilterParams extends PaginationParams {

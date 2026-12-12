@@ -21,6 +21,7 @@ import { employeesService } from "@/lib/api/employeesService";
 import { Employee } from "@/types/admin";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 export default function TrafficEmployeesPage() {
   const { user } = useAuth();
@@ -71,6 +72,18 @@ export default function TrafficEmployeesPage() {
     }
   };
 
+  const openAddModal = () => {
+    setNationalNumber("");
+    setModalError(null);
+    setAddModalOpen(true);
+  };
+
+  const closeAddModal = () => {
+    setAddModalOpen(false);
+    setNationalNumber("");
+    setModalError(null);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setModalError(null);
@@ -85,9 +98,7 @@ export default function TrafficEmployeesPage() {
       const res = await employeesService.assignEmployee(nationalNumber.trim());
       if (res.isSuccess && res.employee) {
         setEmployees((prev) => [res.employee!, ...prev]);
-        setAddModalOpen(false);
-        setNationalNumber("");
-        setModalError(null);
+        closeAddModal();
         const successMsg = `تم تعيين الضابط (${res.employee.fullName}) برقم وظيفي: ${res.employee.employeeNumber} بنجاح.`;
         toast.success(successMsg);
         setFeedback({
@@ -217,7 +228,7 @@ export default function TrafficEmployeesPage() {
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-primary" : ""}`} />
           </button>
           <button
-            onClick={() => { setNationalNumber(""); setModalError(null); setAddModalOpen(true); }}
+            onClick={openAddModal}
             className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-lg text-sm font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95"
           >
             <UserPlus className="w-4 h-4" />
@@ -338,7 +349,7 @@ export default function TrafficEmployeesPage() {
                         <div>
                           <div className="font-bold text-primary">{emp.fullName}</div>
                           <div className="text-[11px] text-secondary">
-                            تاريخ التعيين: {emp.createdAt ? emp.createdAt.split("T")[0] : "—"}
+                            تاريخ التعيين: <span dir="ltr" className="font-mono">{formatDate(emp.createdAt)}</span>
                           </div>
                         </div>
                       </div>
@@ -413,14 +424,14 @@ export default function TrafficEmployeesPage() {
                 <h3 className="font-bold text-lg">تعيين ضابط / فاحص مرور جديد</h3>
               </div>
               <button
-                onClick={() => setAddModalOpen(false)}
+                onClick={closeAddModal}
                 className="p-1 hover:bg-white/20 rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="p-6 space-y-4 text-sm max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleCreate} autoComplete="off" className="p-6 space-y-4 text-sm max-h-[80vh] overflow-y-auto">
               <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl text-primary space-y-1">
                 <p className="font-bold flex items-center gap-1.5 text-xs">
                   <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -458,7 +469,7 @@ export default function TrafficEmployeesPage() {
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={() => setAddModalOpen(false)}
+                  onClick={closeAddModal}
                   className="px-4 py-2 border border-outline-variant rounded-lg text-xs font-semibold text-secondary hover:bg-surface-container"
                 >
                   إلغاء
@@ -560,10 +571,8 @@ export default function TrafficEmployeesPage() {
                   <span className="text-[10px] text-secondary font-semibold block">تاريخ الالتحاق والتكليف</span>
                   <div className="flex items-center gap-1.5 text-xs text-on-surface">
                     <Calendar className="w-3 h-3 text-secondary" />
-                    <span>
-                      {selectedEmployee.createdAt
-                        ? new Date(selectedEmployee.createdAt).toLocaleDateString("ar-YE")
-                        : "—"}
+                    <span dir="ltr" className="font-mono">
+                      {formatDate(selectedEmployee.createdAt)}
                     </span>
                   </div>
                 </div>

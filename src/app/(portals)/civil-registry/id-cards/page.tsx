@@ -40,6 +40,98 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
+import { DateInput } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+interface IssueFormState {
+  firstName: string;
+  fatherName: string;
+  grandfatherName: string;
+  familyName: string;
+  dateOfBirth: string;
+  placeOfBirth: string;
+  gender: GenderType | "";
+  bloodGroup: string;
+  maritalStatus: MaritalStatusType | "";
+  nationality: string;
+  governorate: string;
+  district: string;
+  addressDetails: string;
+  photoUrl: string;
+}
+
+interface RenewFormState {
+  nationalNumber: string;
+  maritalStatus: MaritalStatusType | "";
+  governorate: string;
+  district: string;
+  addressDetails: string;
+  photoUrl: string;
+}
+
+interface EditFormState {
+  nationalNumber: string;
+  firstName: string;
+  fatherName: string;
+  grandfatherName: string;
+  familyName: string;
+  dateOfBirth: string;
+  placeOfBirth: string;
+  maritalStatus: MaritalStatusType | "";
+  bloodGroup: string;
+  governorate: string;
+  district: string;
+  addressDetails: string;
+  photoUrl: string;
+}
+
+const createEmptyIssueForm = (): IssueFormState => ({
+  firstName: "",
+  fatherName: "",
+  grandfatherName: "",
+  familyName: "",
+  dateOfBirth: "",
+  placeOfBirth: "",
+  gender: "",
+  bloodGroup: "",
+  maritalStatus: "",
+  nationality: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  photoUrl: "",
+});
+
+const createEmptyRenewForm = (): RenewFormState => ({
+  nationalNumber: "",
+  maritalStatus: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  photoUrl: "",
+});
+
+const createEmptyEditForm = (): EditFormState => ({
+  nationalNumber: "",
+  firstName: "",
+  fatherName: "",
+  grandfatherName: "",
+  familyName: "",
+  dateOfBirth: "",
+  placeOfBirth: "",
+  maritalStatus: "",
+  bloodGroup: "",
+  governorate: "",
+  district: "",
+  addressDetails: "",
+  photoUrl: "",
+});
+
+function normalizeDateForInput(val?: string | null): string {
+  if (!val || val === "—") return "";
+  const formatted = formatDate(val);
+  return formatted === "—" ? "" : formatted;
+}
 
 function IdCardsContent() {
   const { user } = useAuth();
@@ -82,54 +174,38 @@ function IdCardsContent() {
   const branchCivilRegistryDefault = user?.branchId || "018f7d9a-2000-7000-8000-000000000002";
 
   // Form: Issue Card
-  const [issueForm, setIssueForm] = useState<{
-    firstName: string;
-    fatherName: string;
-    grandfatherName: string;
-    familyName: string;
-    dateOfBirth: string;
-    placeOfBirth: string;
-    gender: GenderType;
-    bloodGroup: string;
-    maritalStatus: MaritalStatusType;
-    nationality: string;
-    governorate: string;
-    district: string;
-    addressDetails: string;
-    photoUrl: string;
-  }>({
-    firstName: "",
-    fatherName: "",
-    grandfatherName: "",
-    familyName: "",
-    dateOfBirth: "1995-05-15",
-    placeOfBirth: "صنعاء",
-    gender: "Male",
-    bloodGroup: "OPositive",
-    maritalStatus: "Single",
-    nationality: "يمني",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    addressDetails: "شارع حدة",
-    photoUrl: "",
-  });
+  const [issueForm, setIssueForm] = useState<IssueFormState>(createEmptyIssueForm);
 
   // Form: Renew Card
-  const [renewForm, setRenewForm] = useState<{
-    nationalNumber: string;
-    maritalStatus: MaritalStatusType;
-    governorate: string;
-    district: string;
-    addressDetails: string;
-    photoUrl: string;
-  }>({
-    nationalNumber: "",
-    maritalStatus: "Married",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    addressDetails: "شارع حدة",
-    photoUrl: "",
-  });
+  const [renewForm, setRenewForm] = useState<RenewFormState>(createEmptyRenewForm);
+
+  const openIssueModal = () => {
+    setIssueForm(createEmptyIssueForm());
+    setModalError(null);
+    setUploadingIssuePhoto(false);
+    setIssueModalOpen(true);
+  };
+
+  const closeIssueModal = () => {
+    setIssueModalOpen(false);
+    setIssueForm(createEmptyIssueForm());
+    setModalError(null);
+    setUploadingIssuePhoto(false);
+  };
+
+  const closeRenewModal = () => {
+    setRenewModalOpen(false);
+    setRenewForm(createEmptyRenewForm());
+    setModalError(null);
+    setUploadingRenewPhoto(false);
+  };
+
+  const closeEditModal = () => {
+    setEditModalOpen(false);
+    setEditForm(createEmptyEditForm());
+    setModalError(null);
+    setUploadingEditPhoto(false);
+  };
 
   // Helper: Calculate Days Remaining until card expiry
   const getDaysRemaining = (expiryDateStr?: string): number => {
@@ -146,38 +222,11 @@ function IdCardsContent() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [uploadingEditPhoto, setUploadingEditPhoto] = useState(false);
   const [searchingCitizenForEdit, setSearchingCitizenForEdit] = useState(false);
-  const [editForm, setEditForm] = useState<{
-    nationalNumber: string;
-    firstName: string;
-    fatherName: string;
-    grandfatherName: string;
-    familyName: string;
-    dateOfBirth: string;
-    placeOfBirth: string;
-    maritalStatus: MaritalStatusType;
-    bloodGroup: string;
-    governorate: string;
-    district: string;
-    addressDetails: string;
-    photoUrl: string;
-  }>({
-    nationalNumber: "",
-    firstName: "",
-    fatherName: "",
-    grandfatherName: "",
-    familyName: "",
-    dateOfBirth: "1995-05-15",
-    placeOfBirth: "صنعاء",
-    maritalStatus: "Single",
-    bloodGroup: "OPositive",
-    governorate: "أمانة العاصمة",
-    district: "السبعين",
-    addressDetails: "شارع حدة",
-    photoUrl: "",
-  });
+  const [editForm, setEditForm] = useState<EditFormState>(createEmptyEditForm);
 
   const handleEditPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingEditPhoto(true);
     try {
@@ -194,6 +243,7 @@ function IdCardsContent() {
 
   const handleOpenEditPerson = (card?: NationalIdCardDto) => {
     setModalError(null);
+    setUploadingEditPhoto(false);
     if (card) {
       const parts = card.fullName ? card.fullName.trim().split(/\s+/) : [];
       setEditForm({
@@ -202,13 +252,13 @@ function IdCardsContent() {
         fatherName: (card as any).fatherName || parts[1] || "",
         grandfatherName: (card as any).grandfatherName || parts[2] || (parts[1] || ""),
         familyName: (card as any).familyName || (parts.length > 3 ? parts.slice(3).join(" ") : parts[parts.length - 1] || ""),
-        dateOfBirth: card.dateOfBirth || "1995-05-15",
-        placeOfBirth: card.placeOfBirth || "صنعاء",
-        maritalStatus: (card.maritalStatus as MaritalStatusType) || "Single",
-        bloodGroup: card.bloodGroup || "OPositive",
-        governorate: card.governorate || "أمانة العاصمة",
-        district: card.district || "السبعين",
-        addressDetails: card.addressDetails || "شارع حدة",
+        dateOfBirth: normalizeDateForInput(card.dateOfBirth),
+        placeOfBirth: card.placeOfBirth && card.placeOfBirth !== "—" ? card.placeOfBirth : "",
+        maritalStatus: (card.maritalStatus as MaritalStatusType) || "",
+        bloodGroup: card.bloodGroup || "",
+        governorate: card.governorate && card.governorate !== "—" ? card.governorate : "",
+        district: card.district && card.district !== "—" ? card.district : "",
+        addressDetails: card.addressDetails || "",
         photoUrl: card.photoUrl || "",
       });
 
@@ -220,7 +270,7 @@ function IdCardsContent() {
             fatherName: prev.fatherName || c.fatherName,
             grandfatherName: prev.grandfatherName || c.grandfatherName,
             familyName: prev.familyName || c.familyName,
-            dateOfBirth: c.dateOfBirth && c.dateOfBirth !== "—" ? c.dateOfBirth : prev.dateOfBirth,
+            dateOfBirth: normalizeDateForInput(c.dateOfBirth) || prev.dateOfBirth,
             placeOfBirth: c.placeOfBirth && c.placeOfBirth !== "—" ? c.placeOfBirth : prev.placeOfBirth,
             maritalStatus: (c.maritalStatus as MaritalStatusType) || prev.maritalStatus,
             governorate: c.governorate && c.governorate !== "—" ? c.governorate : prev.governorate,
@@ -231,21 +281,7 @@ function IdCardsContent() {
         }
       }).catch(() => {});
     } else {
-      setEditForm({
-        nationalNumber: "",
-        firstName: "",
-        fatherName: "",
-        grandfatherName: "",
-        familyName: "",
-        dateOfBirth: "1995-05-15",
-        placeOfBirth: "صنعاء",
-        maritalStatus: "Single",
-        bloodGroup: "OPositive",
-        governorate: "أمانة العاصمة",
-        district: "السبعين",
-        addressDetails: "شارع حدة",
-        photoUrl: "",
-      });
+      setEditForm(createEmptyEditForm());
     }
     setEditModalOpen(true);
   };
@@ -267,7 +303,7 @@ function IdCardsContent() {
           fatherName: citizen.fatherName || (matched ? matched.fullName.split(" ")[1] : prev.fatherName),
           grandfatherName: citizen.grandfatherName || (matched ? matched.fullName.split(" ")[2] : prev.grandfatherName),
           familyName: citizen.familyName || (matched ? matched.fullName.split(" ")[3] : prev.familyName),
-          dateOfBirth: citizen.dateOfBirth && citizen.dateOfBirth !== "—" ? citizen.dateOfBirth : prev.dateOfBirth,
+          dateOfBirth: normalizeDateForInput(citizen.dateOfBirth) || prev.dateOfBirth,
           placeOfBirth: citizen.placeOfBirth && citizen.placeOfBirth !== "—" ? citizen.placeOfBirth : prev.placeOfBirth,
           maritalStatus: (citizen.maritalStatus as MaritalStatusType) || prev.maritalStatus,
           governorate: citizen.governorate && citizen.governorate !== "—" ? citizen.governorate : prev.governorate,
@@ -307,6 +343,18 @@ function IdCardsContent() {
       showNotification("error", "يرجى ملء الاسم الرباعي كاملاً للمواطن.");
       return;
     }
+    if (!editForm.dateOfBirth) {
+      showNotification("error", "يرجى تحديد تاريخ الميلاد بصيغة YYYY-MM-DD.");
+      return;
+    }
+    if (!editForm.maritalStatus) {
+      showNotification("error", "يرجى اختيار الحالة الاجتماعية.");
+      return;
+    }
+    if (!editForm.bloodGroup) {
+      showNotification("error", "يرجى اختيار فصيلة الدم.");
+      return;
+    }
 
     setSubmitting(true);
     setModalError(null);
@@ -318,12 +366,12 @@ function IdCardsContent() {
         grandfatherName: editForm.grandfatherName.trim() || editForm.fatherName.trim(),
         familyName: editForm.familyName.trim(),
         dateOfBirth: editForm.dateOfBirth,
-        placeOfBirth: editForm.placeOfBirth.trim() || "صنعاء",
+        placeOfBirth: editForm.placeOfBirth.trim(),
         maritalStatus: editForm.maritalStatus,
         bloodGroup: editForm.bloodGroup,
-        governorate: editForm.governorate.trim() || "أمانة العاصمة",
-        district: editForm.district.trim() || "السبعين",
-        addressDetails: editForm.addressDetails.trim() || "شارع حدة",
+        governorate: editForm.governorate.trim(),
+        district: editForm.district.trim(),
+        addressDetails: editForm.addressDetails.trim(),
         photoUrl: editForm.photoUrl || undefined,
       };
 
@@ -340,7 +388,7 @@ function IdCardsContent() {
             : c
         )
       );
-      setEditModalOpen(false);
+      closeEditModal();
       showNotification(
         "success",
         `تم تحديث وتعديل بيانات المواطن والبطاقة الشخصية للرقم الوطني [${cmd.nationalNumber}] بنجاح، وتبقى صلاحية البطاقة كما هي دون تغيير.`
@@ -358,30 +406,25 @@ function IdCardsContent() {
 
   const handleOpenRenew = (card?: NationalIdCardDto) => {
     setModalError(null);
+    setUploadingRenewPhoto(false);
     if (card) {
       setRenewForm({
         nationalNumber: card.nationalNumber,
-        maritalStatus: (card.maritalStatus as MaritalStatusType) || "Married",
-        governorate: card.governorate || "أمانة العاصمة",
-        district: card.district || "السبعين",
-        addressDetails: card.addressDetails || "شارع حدة",
+        maritalStatus: (card.maritalStatus as MaritalStatusType) || "",
+        governorate: card.governorate && card.governorate !== "—" ? card.governorate : "",
+        district: card.district && card.district !== "—" ? card.district : "",
+        addressDetails: card.addressDetails || "",
         photoUrl: card.photoUrl || "",
       });
     } else {
-      setRenewForm({
-        nationalNumber: "",
-        maritalStatus: "Married",
-        governorate: "أمانة العاصمة",
-        district: "السبعين",
-        addressDetails: "شارع حدة",
-        photoUrl: "",
-      });
+      setRenewForm(createEmptyRenewForm());
     }
     setRenewModalOpen(true);
   };
 
   const handleIssuePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingIssuePhoto(true);
     try {
@@ -398,6 +441,7 @@ function IdCardsContent() {
 
   const handleRenewPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingRenewPhoto(true);
     try {
@@ -463,8 +507,24 @@ function IdCardsContent() {
   // Submit Issue
   const handleIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!issueForm.firstName || !issueForm.fatherName || !issueForm.familyName) {
+    if (!issueForm.firstName.trim() || !issueForm.fatherName.trim() || !issueForm.familyName.trim()) {
       showNotification("error", "يرجى ملء الاسم الرباعي كاملاً.");
+      return;
+    }
+    if (!issueForm.dateOfBirth) {
+      showNotification("error", "يرجى تحديد تاريخ الميلاد بصيغة YYYY-MM-DD.");
+      return;
+    }
+    if (!issueForm.gender) {
+      showNotification("error", "يرجى اختيار الجنس.");
+      return;
+    }
+    if (!issueForm.maritalStatus) {
+      showNotification("error", "يرجى اختيار الحالة الاجتماعية.");
+      return;
+    }
+    if (!issueForm.bloodGroup) {
+      showNotification("error", "يرجى اختيار فصيلة الدم.");
       return;
     }
 
@@ -476,21 +536,21 @@ function IdCardsContent() {
         grandfatherName: issueForm.grandfatherName.trim() || issueForm.fatherName.trim(),
         familyName: issueForm.familyName.trim(),
         dateOfBirth: issueForm.dateOfBirth,
-        placeOfBirth: issueForm.placeOfBirth,
+        placeOfBirth: issueForm.placeOfBirth.trim(),
         gender: issueForm.gender,
         bloodGroup: issueForm.bloodGroup,
         maritalStatus: issueForm.maritalStatus,
-        nationality: issueForm.nationality,
-        governorate: issueForm.governorate,
-        district: issueForm.district,
-        addressDetails: issueForm.addressDetails,
+        nationality: issueForm.nationality.trim() || "يمني",
+        governorate: issueForm.governorate.trim(),
+        district: issueForm.district.trim(),
+        addressDetails: issueForm.addressDetails.trim(),
         photoUrl: issueForm.photoUrl || undefined,
         issuingBranchId: branchCivilRegistryDefault,
       };
 
       const newCard = await civilRegistryService.issueNationalIdCard(cmd);
       setCards((prev) => [newCard, ...prev]);
-      setIssueModalOpen(false);
+      closeIssueModal();
       showNotification("success", `تم إصدار البطاقة الشخصية الذكية برقم وطني [${newCard.nationalNumber}] بنجاح.`);
       setViewCardModal(newCard);
     } catch (err: unknown) {
@@ -504,8 +564,12 @@ function IdCardsContent() {
   // Submit Renew
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!renewForm.nationalNumber) {
+    if (!renewForm.nationalNumber.trim()) {
       showNotification("error", "يرجى إدخال الرقم الوطني للمواطن.");
+      return;
+    }
+    if (!renewForm.maritalStatus) {
+      showNotification("error", "يرجى اختيار الحالة الاجتماعية.");
       return;
     }
 
@@ -514,16 +578,16 @@ function IdCardsContent() {
       const cmd: RenewNationalIdCardCommand = {
         nationalNumber: renewForm.nationalNumber.trim(),
         maritalStatus: renewForm.maritalStatus,
-        governorate: renewForm.governorate,
-        district: renewForm.district,
-        addressDetails: renewForm.addressDetails,
+        governorate: renewForm.governorate.trim(),
+        district: renewForm.district.trim(),
+        addressDetails: renewForm.addressDetails.trim(),
         photoUrl: renewForm.photoUrl || undefined,
         issuingBranchId: branchCivilRegistryDefault,
       };
 
       const renewed = await civilRegistryService.renewNationalIdCard(cmd);
       setCards((prev) => [renewed, ...prev.filter((c) => c.nationalNumber !== renewed.nationalNumber)]);
-      setRenewModalOpen(false);
+      closeRenewModal();
       showNotification("success", `تم تجديد البطاقة الشخصية للرقم الوطني [${renewed.nationalNumber}] لمدة 10 سنوات بنجاح.`);
       setViewCardModal(renewed);
     } catch (err: unknown) {
@@ -606,7 +670,7 @@ function IdCardsContent() {
           </button>
 
           <button
-            onClick={() => setIssueModalOpen(true)}
+            onClick={openIssueModal}
             className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -758,10 +822,10 @@ function IdCardsContent() {
                         {card.branchName || "مصلحة الأحوال المدنية"}
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-600">
-                        {card.issueDate}
+                        <span dir="ltr" className="inline-block">{formatDate(card.issueDate)}</span>
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-600">
-                        <div>{card.expiryDate}</div>
+                        <div dir="ltr" className="inline-block">{formatDate(card.expiryDate)}</div>
                         <div className="text-[10px] text-slate-400">
                           {daysRemaining > 0 ? `متبقي ${daysRemaining} يوماً` : "منتهية الصلاحية"}
                         </div>
@@ -805,7 +869,7 @@ function IdCardsContent() {
                               onClick={() => {
                                 showNotification(
                                   "info",
-                                  `البطاقة سارية حتى ${card.expiryDate} (متبقي ${daysRemaining} يوماً). التجديد متاح فقط خلال 90 يوماً قبل الانتهاء. لتحديث الحالة أو العنوان استخدم زر (تعديل البيانات).`
+                                  `البطاقة سارية حتى ${formatDate(card.expiryDate)} (متبقي ${daysRemaining} يوماً). التجديد متاح فقط خلال 90 يوماً قبل الانتهاء. لتحديث الحالة أو العنوان استخدم زر (تعديل البيانات).`
                                 );
                               }}
                               className="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-500 border border-slate-200 rounded-lg text-[11px] flex items-center gap-1 transition-all cursor-pointer"
@@ -863,14 +927,14 @@ function IdCardsContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setIssueModalOpen(false)}
+                onClick={closeIssueModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleIssueSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleIssueSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
                 تقوم هذه العملية بإنشاء قيد مواطن جديد أو إصدار الهوية الوطنية وإصدار بطاقة ذكية صالحة لمدة 10 سنوات وتوليد رمز QR مشفر تلقائياً.
               </div>
@@ -992,36 +1056,37 @@ function IdCardsContent() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الميلاد *
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={issueForm.dateOfBirth}
-                    onChange={(e) => setIssueForm({ ...issueForm, dateOfBirth: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                    onChange={(val) => setIssueForm({ ...issueForm, dateOfBirth: val })}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    مكان الميلاد
+                    محل الميلاد (المدينة / المحافظة التي وُلد فيها)
                   </label>
                   <input
                     type="text"
                     value={issueForm.placeOfBirth}
                     onChange={(e) => setIssueForm({ ...issueForm, placeOfBirth: e.target.value })}
+                    placeholder="مثلاً: صنعاء، عدن، تعز..."
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    الجنس
+                    الجنس *
                   </label>
                   <select
+                    required
                     value={issueForm.gender}
-                    onChange={(e) => setIssueForm({ ...issueForm, gender: e.target.value as GenderType })}
+                    onChange={(e) => setIssueForm({ ...issueForm, gender: e.target.value as GenderType | "" })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
+                    <option value="">اختر الجنس...</option>
                     <option value="Male">ذكر (Male)</option>
                     <option value="Female">أنثى (Female)</option>
                   </select>
@@ -1029,13 +1094,15 @@ function IdCardsContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    الحالة الاجتماعية
+                    الحالة الاجتماعية *
                   </label>
                   <select
+                    required
                     value={issueForm.maritalStatus}
-                    onChange={(e) => setIssueForm({ ...issueForm, maritalStatus: e.target.value as MaritalStatusType })}
+                    onChange={(e) => setIssueForm({ ...issueForm, maritalStatus: e.target.value as MaritalStatusType | "" })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
+                    <option value="">اختر الحالة الاجتماعية...</option>
                     <option value="Single">أعزب (Single)</option>
                     <option value="Married">متزوج (Married)</option>
                     <option value="Divorced">مطلق (Divorced)</option>
@@ -1045,13 +1112,15 @@ function IdCardsContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    فصيلة الدم
+                    فصيلة الدم *
                   </label>
                   <select
+                    required
                     value={issueForm.bloodGroup}
                     onChange={(e) => setIssueForm({ ...issueForm, bloodGroup: e.target.value })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
+                    <option value="">اختر فصيلة الدم...</option>
                     <option value="APositive">A+</option>
                     <option value="ANegative">A-</option>
                     <option value="BPositive">B+</option>
@@ -1065,19 +1134,33 @@ function IdCardsContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المحافظة
+                    محافظة السكن الحالي
                   </label>
                   <input
                     type="text"
                     value={issueForm.governorate}
                     onChange={(e) => setIssueForm({ ...issueForm, governorate: e.target.value })}
+                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    العنوان التفصيلي
+                    المديرية (السكن الحالي)
+                  </label>
+                  <input
+                    type="text"
+                    value={issueForm.district}
+                    onChange={(e) => setIssueForm({ ...issueForm, district: e.target.value })}
+                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
+                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    تفاصيل العنوان الحالي (الحي / الشارع)
                   </label>
                   <input
                     type="text"
@@ -1099,7 +1182,7 @@ function IdCardsContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setIssueModalOpen(false)}
+                  onClick={closeIssueModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -1130,14 +1213,14 @@ function IdCardsContent() {
                 </h3>
               </div>
               <button
-                onClick={() => setRenewModalOpen(false)}
+                onClick={closeRenewModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleRenewSubmit} className="space-y-4 pt-4">
+            <form onSubmit={handleRenewSubmit} autoComplete="off" className="space-y-4 pt-4">
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
                 يسمح بالتجديد إذا كانت البطاقة منتهية أو يتبقى على انتهائها 90 يوماً أو أقل. سيتم إلغاء سريان البطاقة القديمة تلقائياً وإصدار بطاقة سارية لعشر سنوات قادمة.
               </div>
@@ -1160,7 +1243,7 @@ function IdCardsContent() {
                             لا يمكن تجديد البطاقة الشخصية حالياً؛ التجديد متاح فقط خلال 3 أشهر (90 يوماً) قبل الانتهاء.
                           </p>
                           <p className="mt-1 font-mono text-rose-800">
-                            الأيام المتبقية لسريان البطاقة: <strong>{days} يوماً</strong> (تاريخ الانتهاء: {matched.expiryDate}).
+                            الأيام المتبقية لسريان البطاقة: <strong>{days} يوماً</strong> (تاريخ الانتهاء: <span dir="ltr" className="inline-block">{formatDate(matched.expiryDate)}</span>).
                           </p>
                           <p className="mt-1 text-slate-700">
                             إذا كنت ترغب بتحديث الحالة الاجتماعية، العنوان أو الصورة الشخصية، يرجى استخدام خدمة <strong>تعديل بيانات المواطن</strong>.
@@ -1170,7 +1253,7 @@ function IdCardsContent() {
                       <button
                         type="button"
                         onClick={() => {
-                          setRenewModalOpen(false);
+                          closeRenewModal();
                           handleOpenEditPerson(matched);
                         }}
                         className="w-full py-2 px-3 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
@@ -1209,13 +1292,15 @@ function IdCardsContent() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  تحديث الحالة الاجتماعية
+                  تحديث الحالة الاجتماعية *
                 </label>
                 <select
+                  required
                   value={renewForm.maritalStatus}
-                  onChange={(e) => setRenewForm({ ...renewForm, maritalStatus: e.target.value as MaritalStatusType })}
+                  onChange={(e) => setRenewForm({ ...renewForm, maritalStatus: e.target.value as MaritalStatusType | "" })}
                   className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                 >
+                  <option value="">اختر الحالة الاجتماعية...</option>
                   <option value="Single">أعزب (Single)</option>
                   <option value="Married">متزوج (Married)</option>
                   <option value="Divorced">مطلق (Divorced)</option>
@@ -1225,24 +1310,39 @@ function IdCardsContent() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  المحافظة الحالية
+                  محافظة السكن الحالي
                 </label>
                 <input
                   type="text"
                   value={renewForm.governorate}
                   onChange={(e) => setRenewForm({ ...renewForm, governorate: e.target.value })}
+                  placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
                   className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  العنوان التفصيلي الحالي
+                  المديرية (السكن الحالي)
+                </label>
+                <input
+                  type="text"
+                  value={renewForm.district}
+                  onChange={(e) => setRenewForm({ ...renewForm, district: e.target.value })}
+                  placeholder="مثلاً: السبعين، كريتر، القاهرة..."
+                  className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  تفاصيل العنوان الحالي (الحي / الشارع)
                 </label>
                 <input
                   type="text"
                   value={renewForm.addressDetails}
                   onChange={(e) => setRenewForm({ ...renewForm, addressDetails: e.target.value })}
+                  placeholder="الحي، الشارع، رقم المنزل"
                   className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                 />
               </div>
@@ -1314,7 +1414,7 @@ function IdCardsContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setRenewModalOpen(false)}
+                  onClick={closeRenewModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء
@@ -1411,11 +1511,11 @@ function IdCardsContent() {
                   <div className="flex gap-4 text-[9px] text-white/80 pt-1">
                     <div>
                       <span className="text-white/50 block">الإصدار:</span>
-                      <span className="font-mono">{viewCardModal.issueDate}</span>
+                      <span dir="ltr" className="font-mono inline-block">{formatDate(viewCardModal.issueDate)}</span>
                     </div>
                     <div>
                       <span className="text-white/50 block">الانتهاء:</span>
-                      <span className="font-mono">{viewCardModal.expiryDate}</span>
+                      <span dir="ltr" className="font-mono inline-block">{formatDate(viewCardModal.expiryDate)}</span>
                     </div>
                   </div>
                 </div>
@@ -1516,7 +1616,7 @@ function IdCardsContent() {
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-500 mt-1 font-mono">
-                          الإصدار: {hc.issueDate} • الانتهاء: {hc.expiryDate}
+                          الإصدار: <span dir="ltr" className="inline-block">{formatDate(hc.issueDate)}</span> • الانتهاء: <span dir="ltr" className="inline-block">{formatDate(hc.expiryDate)}</span>
                         </div>
                       </div>
                       <div className="font-mono text-xs text-slate-600">
@@ -1573,14 +1673,14 @@ function IdCardsContent() {
                 </div>
               </div>
               <button
-                onClick={() => setEditModalOpen(false)}
+                onClick={closeEditModal}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleEditPersonSubmit} className="space-y-4 pt-1">
+            <form onSubmit={handleEditPersonSubmit} autoComplete="off" className="space-y-4 pt-1">
               {/* Info Banner */}
               <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-900 leading-relaxed flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -1730,29 +1830,28 @@ function IdCardsContent() {
               </div>
 
               {/* Demographic Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     تاريخ الميلاد *
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={editForm.dateOfBirth}
-                    onChange={(e) => setEditForm({ ...editForm, dateOfBirth: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
+                    onChange={(val) => setEditForm({ ...editForm, dateOfBirth: val })}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    محل الميلاد *
+                    محل الميلاد (المدينة / المحافظة التي وُلد فيها) *
                   </label>
                   <input
                     type="text"
                     required
                     value={editForm.placeOfBirth}
                     onChange={(e) => setEditForm({ ...editForm, placeOfBirth: e.target.value })}
+                    placeholder="مثلاً: صنعاء، عدن، تعز..."
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
@@ -1762,10 +1861,12 @@ function IdCardsContent() {
                     الحالة الاجتماعية *
                   </label>
                   <select
+                    required
                     value={editForm.maritalStatus}
-                    onChange={(e) => setEditForm({ ...editForm, maritalStatus: e.target.value as MaritalStatusType })}
+                    onChange={(e) => setEditForm({ ...editForm, maritalStatus: e.target.value as MaritalStatusType | "" })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
+                    <option value="">اختر الحالة الاجتماعية...</option>
                     <option value="Single">أعزب (Single)</option>
                     <option value="Married">متزوج (Married)</option>
                     <option value="Divorced">مطلق (Divorced)</option>
@@ -1778,10 +1879,12 @@ function IdCardsContent() {
                     فصيلة الدم *
                   </label>
                   <select
+                    required
                     value={editForm.bloodGroup}
                     onChange={(e) => setEditForm({ ...editForm, bloodGroup: e.target.value })}
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   >
+                    <option value="">اختر فصيلة الدم...</option>
                     <option value="OPositive">O+</option>
                     <option value="ONegative">O-</option>
                     <option value="APositive">A+</option>
@@ -1798,39 +1901,42 @@ function IdCardsContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المحافظة الحالية *
+                    محافظة السكن الحالي *
                   </label>
                   <input
                     type="text"
                     required
                     value={editForm.governorate}
                     onChange={(e) => setEditForm({ ...editForm, governorate: e.target.value })}
+                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المديرية *
+                    المديرية (السكن الحالي) *
                   </label>
                   <input
                     type="text"
                     required
                     value={editForm.district}
                     onChange={(e) => setEditForm({ ...editForm, district: e.target.value })}
+                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    العنوان التفصيلي *
+                    تفاصيل العنوان الحالي (الحي / الشارع) *
                   </label>
                   <input
                     type="text"
                     required
                     value={editForm.addressDetails}
                     onChange={(e) => setEditForm({ ...editForm, addressDetails: e.target.value })}
+                    placeholder="الحي، الشارع، رقم المنزل"
                     className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
                   />
                 </div>
@@ -1846,7 +1952,7 @@ function IdCardsContent() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
-                  onClick={() => setEditModalOpen(false)}
+                  onClick={closeEditModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
                 >
                   إلغاء

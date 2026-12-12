@@ -31,6 +31,19 @@ import { HwyatiLogo } from "@/components/ui/hwyati-logo";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
+import { formatDate } from "@/lib/utils";
+
+interface PassportActionFormState {
+  nationalNumber: string;
+  passportType: PassportType | "";
+  photoUrl: string;
+}
+
+const EMPTY_PASSPORT_FORM: PassportActionFormState = {
+  nationalNumber: "",
+  passportType: "",
+  photoUrl: "",
+};
 
 export default function IssuedPassportsPage() {
   const { user } = useAuth();
@@ -50,26 +63,36 @@ export default function IssuedPassportsPage() {
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   // Issue Passport Form
-  const [issueForm, setIssueForm] = useState<{
-    nationalNumber: string;
-    passportType: PassportType;
-    photoUrl: string;
-  }>({
-    nationalNumber: "",
-    passportType: "Regular",
-    photoUrl: "",
-  });
+  const [issueForm, setIssueForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
 
   // Renew Passport Form
-  const [renewForm, setRenewForm] = useState<{
-    nationalNumber: string;
-    passportType: PassportType;
-    photoUrl: string;
-  }>({
-    nationalNumber: "",
-    passportType: "Regular",
-    photoUrl: "",
-  });
+  const [renewForm, setRenewForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
+
+  const openIssueModal = () => {
+    setIssueForm({ ...EMPTY_PASSPORT_FORM });
+    setModalError(null);
+    setAlertFeedback(null);
+    setIssueModalOpen(true);
+  };
+
+  const closeIssueModal = () => {
+    setIssueModalOpen(false);
+    setIssueForm({ ...EMPTY_PASSPORT_FORM });
+    setModalError(null);
+  };
+
+  const openRenewModal = () => {
+    setRenewForm({ ...EMPTY_PASSPORT_FORM });
+    setModalError(null);
+    setAlertFeedback(null);
+    setRenewModalOpen(true);
+  };
+
+  const closeRenewModal = () => {
+    setRenewModalOpen(false);
+    setRenewForm({ ...EMPTY_PASSPORT_FORM });
+    setModalError(null);
+  };
 
   const [uploadingIssuePhoto, setUploadingIssuePhoto] = useState(false);
   const [uploadingRenewPhoto, setUploadingRenewPhoto] = useState(false);
@@ -184,6 +207,10 @@ export default function IssuedPassportsPage() {
   const handleIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!issueForm.nationalNumber.trim()) return;
+    if (!issueForm.passportType) {
+      showAlertFeedback("error", "يرجى اختيار نوع الجواز المطلوب.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -200,9 +227,7 @@ export default function IssuedPassportsPage() {
         "success",
         `تم إصدار جواز السفر الإلكتروني بنجاح برقم: (${newPass?.passportNumber || "جديد"}) للمواطن: ${newPass?.personFullName || ""}`
       );
-      setIssueModalOpen(false);
-      setModalError(null);
-      setIssueForm({ nationalNumber: "", passportType: "Regular", photoUrl: "" });
+      closeIssueModal();
       await loadPassports();
     } catch (err: any) {
       const msg = typeof err?.message === "string" ? err.message : "فشل إصدار جواز السفر. تأكد من صحة الرقم الوطني وعدم وجود جواز سارٍ";
@@ -215,6 +240,10 @@ export default function IssuedPassportsPage() {
   const handleRenewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renewForm.nationalNumber.trim()) return;
+    if (!renewForm.passportType) {
+      showAlertFeedback("error", "يرجى اختيار نوع الجواز المطلوب.");
+      return;
+    }
 
     setActionLoading(true);
     setModalError(null);
@@ -231,9 +260,7 @@ export default function IssuedPassportsPage() {
         "success",
         `تم تجديد جواز السفر بنجاح برقم جديد: (${renewedPass?.passportNumber || ""}) للمواطن: ${renewedPass?.personFullName || ""}`
       );
-      setRenewModalOpen(false);
-      setModalError(null);
-      setRenewForm({ nationalNumber: "", passportType: "Regular", photoUrl: "" });
+      closeRenewModal();
       await loadPassports();
     } catch (err: any) {
       const msg = typeof err?.message === "string" ? err.message : "فشل تجديد جواز السفر. تأكد من وجود سجل للجواز سابقاً";
@@ -270,10 +297,7 @@ export default function IssuedPassportsPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
-            onClick={() => {
-              setIssueForm({ nationalNumber: "", passportType: "Regular", photoUrl: "" });
-              setIssueModalOpen(true);
-            }}
+            onClick={openIssueModal}
             className="px-4 py-2 rounded-xl bg-[#052F31] hover:bg-[#0C4A4E] text-white text-xs font-bold transition-all flex items-center gap-2 shadow-sm"
           >
             <PlusCircle className="w-4 h-4 text-emerald-400" />
@@ -281,10 +305,7 @@ export default function IssuedPassportsPage() {
           </button>
 
           <button
-            onClick={() => {
-              setRenewForm({ nationalNumber: "", passportType: "Regular", photoUrl: "" });
-              setRenewModalOpen(true);
-            }}
+            onClick={openRenewModal}
             className="px-4 py-2 rounded-xl bg-white hover:bg-gray-50 text-[#052F31] border border-gray-200 text-xs font-bold transition-all flex items-center gap-2 shadow-sm"
           >
             <RotateCcw className="w-4 h-4 text-[#0C4A4E]" />
@@ -447,7 +468,7 @@ export default function IssuedPassportsPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400 text-[11px]">تاريخ الانتهاء:</span>
-                    <span className="font-mono text-gray-800">{pass.expiryDate}</span>
+                    <span className="font-mono text-gray-800" dir="ltr">{formatDate(pass.expiryDate)}</span>
                   </div>
 
                   {pass.isWatchlistBanned && (
@@ -506,12 +527,12 @@ export default function IssuedPassportsPage() {
                   <p className="text-xs text-gray-500">إصدار جواز سفر معتمد لمواطن مقيد في الأحوال المدنية</p>
                 </div>
               </div>
-              <button onClick={() => setIssueModalOpen(false)} className="p-1 hover:bg-gray-100 rounded-lg">
+              <button onClick={closeIssueModal} className="p-1 hover:bg-gray-100 rounded-lg">
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
 
-            <form onSubmit={handleIssueSubmit} className="space-y-4">
+            <form onSubmit={handleIssueSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   الرقم الوطني للمواطن (11 خانة) *
@@ -531,10 +552,12 @@ export default function IssuedPassportsPage() {
                   نوع الجواز المطلوب *
                 </label>
                 <select
+                  required
                   value={issueForm.passportType}
-                  onChange={(e) => setIssueForm({ ...issueForm, passportType: e.target.value as PassportType })}
+                  onChange={(e) => setIssueForm({ ...issueForm, passportType: e.target.value as PassportType | "" })}
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-[#052F31]"
                 >
+                  <option value="" disabled>اختر نوع الجواز...</option>
                   <option value="Regular">جواز سفر عادي (Regular)</option>
                   <option value="Diplomatic">جواز سفر دبلوماسي (Diplomatic)</option>
                   <option value="Special">جواز سفر خاص / مهمة (Special)</option>
@@ -615,7 +638,7 @@ export default function IssuedPassportsPage() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <button
                   type="button"
-                  onClick={() => setIssueModalOpen(false)}
+                  onClick={closeIssueModal}
                   className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
                 >
                   إلغاء
@@ -648,12 +671,12 @@ export default function IssuedPassportsPage() {
                   <p className="text-xs text-gray-500">إلغاء الجواز القديم وإصدار جواز سفر إلكتروني محدث لـ 6 سنوات</p>
                 </div>
               </div>
-              <button onClick={() => setRenewModalOpen(false)} className="p-1 hover:bg-gray-100 rounded-lg">
+              <button onClick={closeRenewModal} className="p-1 hover:bg-gray-100 rounded-lg">
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
 
-            <form onSubmit={handleRenewSubmit} className="space-y-4">
+            <form onSubmit={handleRenewSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   الرقم الوطني للمواطن *
@@ -670,13 +693,15 @@ export default function IssuedPassportsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  نوع الجواز
+                  نوع الجواز *
                 </label>
                 <select
+                  required
                   value={renewForm.passportType}
-                  onChange={(e) => setRenewForm({ ...renewForm, passportType: e.target.value as PassportType })}
+                  onChange={(e) => setRenewForm({ ...renewForm, passportType: e.target.value as PassportType | "" })}
                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:border-[#052F31]"
                 >
+                  <option value="" disabled>اختر نوع الجواز...</option>
                   <option value="Regular">جواز سفر عادي (Regular)</option>
                   <option value="Diplomatic">جواز سفر دبلوماسي (Diplomatic)</option>
                   <option value="Special">جواز سفر خاص / مهمة (Special)</option>
@@ -757,7 +782,7 @@ export default function IssuedPassportsPage() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t">
                 <button
                   type="button"
-                  onClick={() => setRenewModalOpen(false)}
+                  onClick={closeRenewModal}
                   className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
                 >
                   إلغاء
@@ -835,8 +860,8 @@ export default function IssuedPassportsPage() {
                     </div>
 
                     <div className="text-left text-xs font-mono text-gray-500">
-                      <div>إصدار: {rec.issueDate}</div>
-                      <div>انتهاء: {rec.expiryDate}</div>
+                      <div>إصدار: <span dir="ltr">{formatDate(rec.issueDate)}</span></div>
+                      <div>انتهاء: <span dir="ltr">{formatDate(rec.expiryDate)}</span></div>
                     </div>
                   </div>
                 ))}
@@ -965,15 +990,15 @@ export default function IssuedPassportsPage() {
 
                   <div>
                     <span className="text-[10px] text-gray-500 block">تاريخ الإصدار / Date of Issue</span>
-                    <span className="font-mono font-semibold text-gray-800">
-                      {selectedPassport.issueDate}
+                    <span className="font-mono font-semibold text-gray-800" dir="ltr">
+                      {formatDate(selectedPassport.issueDate)}
                     </span>
                   </div>
 
                   <div>
                     <span className="text-[10px] text-gray-500 block">تاريخ الانتهاء / Date of Expiry</span>
-                    <span className="font-mono font-bold text-emerald-800">
-                      {selectedPassport.expiryDate}
+                    <span className="font-mono font-bold text-emerald-800" dir="ltr">
+                      {formatDate(selectedPassport.expiryDate)}
                     </span>
                   </div>
 

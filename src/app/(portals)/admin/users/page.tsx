@@ -26,6 +26,7 @@ import {
 } from "@/lib/api/authService";
 
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 export default function AdminUsersManagementPage() {
   const { toast } = useNotification();
@@ -312,7 +313,7 @@ export default function AdminUsersManagementPage() {
 
                       {/* Created At */}
                       <td className="p-4 text-slate-600 font-mono text-[11px]">
-                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString("ar-YE") : "—"}
+                        <span dir="ltr">{formatDate(u.createdAt)}</span>
                       </td>
 
                       {/* Status */}
@@ -337,7 +338,7 @@ export default function AdminUsersManagementPage() {
 
                       {/* Activated At */}
                       <td className="p-4 text-slate-600 font-mono text-[11px]">
-                        {u.activatedAt ? new Date(u.activatedAt).toLocaleDateString("ar-YE") : "—"}
+                        <span dir="ltr">{formatDate(u.activatedAt)}</span>
                       </td>
 
                       {/* Actions */}

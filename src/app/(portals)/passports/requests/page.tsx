@@ -27,6 +27,7 @@ import { passportsService } from "@/lib/api/passportsService";
 import { PassportRequest } from "@/types/passports";
 import { CreateRequestModal } from "@/components/shared/CreateRequestModal";
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 export default function PassportRequestsPage() {
   const { toast } = useNotification();
@@ -58,6 +59,30 @@ export default function PassportRequestsPage() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancellationReason, setCancellationReason] = useState("");
   const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const openRejectModal = () => {
+    setRejectionReason("");
+    setRejectError(null);
+    setRejectModalOpen(true);
+  };
+
+  const closeRejectModal = () => {
+    setRejectModalOpen(false);
+    setRejectionReason("");
+    setRejectError(null);
+  };
+
+  const openCancelModal = () => {
+    setCancellationReason("");
+    setCancelError(null);
+    setCancelModalOpen(true);
+  };
+
+  const closeCancelModal = () => {
+    setCancelModalOpen(false);
+    setCancellationReason("");
+    setCancelError(null);
+  };
 
   // Create modal state
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -125,9 +150,7 @@ export default function PassportRequestsPage() {
       }
 
       showFeedback(newStatus === "Rejected" ? "error" : "success", msg);
-      setRejectModalOpen(false);
-      setRejectError(null);
-      setRejectionReason("");
+      closeRejectModal();
     } catch (err: any) {
       console.error(err);
       const errMsg = err?.message || "حدث خطأ أثناء تحديث حالة الطلب.";
@@ -151,9 +174,7 @@ export default function PassportRequestsPage() {
       setSelectedRequest(updated);
       setRequests((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       showFeedback("success", `تم إلغاء طلب الجواز رقم (${updated.requestNumber}) بنجاح.`);
-      setCancelModalOpen(false);
-      setCancelError(null);
-      setCancellationReason("");
+      closeCancelModal();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "حدث خطأ أثناء إلغاء الطلب.";
       setCancelError(msg);
@@ -421,7 +442,7 @@ export default function PassportRequestsPage() {
                     الحالة: {selectedRequest.status === "Cancelled" ? "ملغي" : selectedRequest.status === "Printed" ? "تمت الطباعة" : selectedRequest.status === "Approved" ? "تم الاعتماد" : selectedRequest.status === "UnderReview" ? "قيد التدقيق" : selectedRequest.status === "Rejected" ? "مرفوض" : "جديد"}
                   </span>
                   <div className="text-[10px] text-gray-400 mt-1">
-                    تاريخ التقديم: {selectedRequest.submissionDate}
+                    تاريخ التقديم: <span dir="ltr" className="font-mono">{formatDate(selectedRequest.submissionDate)}</span>
                   </div>
                 </div>
               </div>
@@ -531,7 +552,7 @@ export default function PassportRequestsPage() {
               {/* Officer Notes Input */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700">
-                  ملاحظات ضابط الفحص والاعتماد (الرائد خالد يحيى العريقي):
+                  ملاحظات ضابط الفحص والاعتماد:
                 </label>
                 <textarea
                   rows={2}
@@ -560,7 +581,7 @@ export default function PassportRequestsPage() {
                   <>
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => setRejectModalOpen(true)}
+                        onClick={openRejectModal}
                         disabled={actionLoading || selectedRequest.status === "Rejected"}
                         className="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold transition-all disabled:opacity-50"
                       >
@@ -570,7 +591,7 @@ export default function PassportRequestsPage() {
                       {(selectedRequest.status === "Pending" ||
                         selectedRequest.status === "UnderReview") && (
                         <button
-                          onClick={() => setCancelModalOpen(true)}
+                          onClick={openCancelModal}
                           disabled={actionLoading}
                           className="px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-1.5"
                         >
@@ -634,7 +655,7 @@ export default function PassportRequestsPage() {
                 رفض طلب إصدار الجواز
               </h3>
               <button
-                onClick={() => setRejectModalOpen(false)}
+                onClick={closeRejectModal}
                 className="p-1 hover:bg-gray-100 rounded-lg text-gray-400"
               >
                 <X className="w-4 h-4" />
@@ -669,7 +690,7 @@ export default function PassportRequestsPage() {
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
-                onClick={() => setRejectModalOpen(false)}
+                onClick={closeRejectModal}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
               >
                 إلغاء
@@ -701,7 +722,7 @@ export default function PassportRequestsPage() {
                 إلغاء طلب إصدار الجواز
               </h3>
               <button
-                onClick={() => setCancelModalOpen(false)}
+                onClick={closeCancelModal}
                 className="p-1 hover:bg-gray-100 rounded-lg text-gray-400"
               >
                 <X className="w-4 h-4" />
@@ -736,7 +757,7 @@ export default function PassportRequestsPage() {
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
-                onClick={() => setCancelModalOpen(false)}
+                onClick={closeCancelModal}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
               >
                 تراجع

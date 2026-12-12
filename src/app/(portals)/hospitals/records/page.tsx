@@ -35,6 +35,64 @@ import {
   Loader2,
 } from "lucide-react";
 import { useNotification } from "@/context/NotificationContext";
+import { DateInput } from "@/components/ui";
+import { formatDate } from "@/lib/utils";
+
+interface DiagnosisFormState {
+  diagnosisName: string;
+  doctorName: string;
+  hospitalName: string;
+  icdCode: string;
+  description: string;
+  treatmentPlan: string;
+  status: "Active" | "Resolved" | "UnderObservation" | "";
+}
+
+const EMPTY_DIAGNOSIS_FORM: DiagnosisFormState = {
+  diagnosisName: "",
+  doctorName: "",
+  hospitalName: "",
+  icdCode: "",
+  description: "",
+  treatmentPlan: "",
+  status: "",
+};
+
+interface OperationFormState {
+  operationName: string;
+  surgeonName: string;
+  hospitalName: string;
+  operationDate: string;
+  anesthesiaType: string;
+  complications: string;
+  notes: string;
+}
+
+const EMPTY_OPERATION_FORM: OperationFormState = {
+  operationName: "",
+  surgeonName: "",
+  hospitalName: "",
+  operationDate: "",
+  anesthesiaType: "",
+  complications: "",
+  notes: "",
+};
+
+interface ChronicFormState {
+  diseaseName: string;
+  diagnosedDate: string;
+  treatingDoctor: string;
+  severity: "Mild" | "Moderate" | "Severe" | "";
+  status: "Active" | "Managed" | "Controlled" | "";
+}
+
+const EMPTY_CHRONIC_FORM: ChronicFormState = {
+  diseaseName: "",
+  diagnosedDate: "",
+  treatingDoctor: "",
+  severity: "",
+  status: "",
+};
 
 export default function MedicalRecordsPage() {
   const { user } = useAuth();
@@ -54,36 +112,49 @@ export default function MedicalRecordsPage() {
   const [showAddChronicModal, setShowAddChronicModal] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
 
-  // Form states — dynamically filled from user session
-  const [diagnosisForm, setDiagnosisForm] = useState<AddDiagnosisDto>({
-    diagnosisName: "",
-    doctorName: user.fullName || "",
-    hospitalName: user.branchName || "",
-    icdCode: "",
-    description: "",
-    treatmentPlan: "",
-    status: "Active",
-  });
-
-  const [operationForm, setOperationForm] = useState<AddOperationDto>({
-    operationName: "",
-    surgeonName: user.fullName || "",
-    hospitalName: user.branchName || "",
-    operationDate: new Date().toISOString().split("T")[0],
-    anesthesiaType: "تخدير كلي",
-    complications: "لا توجد مضاعفات بحمد الله",
-    notes: "تمت العملية بنجاح والمريض في قسم الرقابة السريرية",
-  });
-
-  const [chronicForm, setChronicForm] = useState<AddChronicDiseaseDto>({
-    diseaseName: "",
-    diagnosedDate: new Date().toISOString().split("T")[0],
-    treatingDoctor: user.fullName || "",
-    medications: [],
-    severity: "Moderate",
-    status: "Active",
-  });
+  // Form states — start empty with clean reset helpers
+  const [diagnosisForm, setDiagnosisForm] = useState<DiagnosisFormState>({ ...EMPTY_DIAGNOSIS_FORM });
+  const [operationForm, setOperationForm] = useState<OperationFormState>({ ...EMPTY_OPERATION_FORM });
+  const [chronicForm, setChronicForm] = useState<ChronicFormState>({ ...EMPTY_CHRONIC_FORM });
   const [medicationsInput, setMedicationsInput] = useState("");
+
+  const openAddDiagnosisModal = () => {
+    setDiagnosisForm({ ...EMPTY_DIAGNOSIS_FORM });
+    setModalError(null);
+    setShowAddDiagnosisModal(true);
+  };
+
+  const closeAddDiagnosisModal = () => {
+    setShowAddDiagnosisModal(false);
+    setDiagnosisForm({ ...EMPTY_DIAGNOSIS_FORM });
+    setModalError(null);
+  };
+
+  const openAddOperationModal = () => {
+    setOperationForm({ ...EMPTY_OPERATION_FORM });
+    setModalError(null);
+    setShowAddOperationModal(true);
+  };
+
+  const closeAddOperationModal = () => {
+    setShowAddOperationModal(false);
+    setOperationForm({ ...EMPTY_OPERATION_FORM });
+    setModalError(null);
+  };
+
+  const openAddChronicModal = () => {
+    setChronicForm({ ...EMPTY_CHRONIC_FORM });
+    setMedicationsInput("");
+    setModalError(null);
+    setShowAddChronicModal(true);
+  };
+
+  const closeAddChronicModal = () => {
+    setShowAddChronicModal(false);
+    setChronicForm({ ...EMPTY_CHRONIC_FORM });
+    setMedicationsInput("");
+    setModalError(null);
+  };
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
     if (type === "success") {
@@ -165,23 +236,25 @@ export default function MedicalRecordsPage() {
   const handleAddDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRecord || !diagnosisForm.diagnosisName.trim()) return;
+    if (!diagnosisForm.status) {
+      showToast("يرجى اختيار الحالة السريرية للتشخيص", "error");
+      return;
+    }
     try {
-      const updated = await hospitalService.addDiagnosis({
-        ...diagnosisForm,
+      const payload: AddDiagnosisDto = {
         patientNationalNumber: selectedRecord.patientNationalNumber,
-      });
+        diagnosisName: diagnosisForm.diagnosisName.trim(),
+        doctorName: diagnosisForm.doctorName.trim() || user.fullName || "",
+        hospitalName: diagnosisForm.hospitalName.trim() || user.branchName || "",
+        icdCode: diagnosisForm.icdCode.trim() || undefined,
+        description: diagnosisForm.description.trim() || undefined,
+        treatmentPlan: diagnosisForm.treatmentPlan.trim() || undefined,
+        status: diagnosisForm.status,
+      };
+      const updated = await hospitalService.addDiagnosis(payload);
       setSelectedRecord(updated);
       setAllRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      setShowAddDiagnosisModal(false);
-      setDiagnosisForm({
-        diagnosisName: "",
-        doctorName: "د. عبدالحكيم السقاف",
-        hospitalName: "مستشفى الثورة العام - صنعاء",
-        icdCode: "",
-        description: "",
-        treatmentPlan: "",
-        status: "Active",
-      });
+      closeAddDiagnosisModal();
       showToast("تم توثيق التشخيص السريري وإضافته للسجل الطبي الموحد بنجاح");
     } catch {
       showToast("فشل إضافة التشخيص الطبي", "error");
@@ -191,23 +264,25 @@ export default function MedicalRecordsPage() {
   const handleAddOperation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRecord || !operationForm.operationName.trim()) return;
+    if (!operationForm.operationDate) {
+      showToast("يرجى تحديد تاريخ إجراء العملية", "error");
+      return;
+    }
     try {
-      const updated = await hospitalService.addOperation({
-        ...operationForm,
+      const payload: AddOperationDto = {
         patientNationalNumber: selectedRecord.patientNationalNumber,
-      });
+        operationName: operationForm.operationName.trim(),
+        surgeonName: operationForm.surgeonName.trim(),
+        hospitalName: operationForm.hospitalName.trim() || user.branchName || "",
+        operationDate: operationForm.operationDate,
+        anesthesiaType: operationForm.anesthesiaType || undefined,
+        complications: operationForm.complications.trim() || undefined,
+        notes: operationForm.notes.trim() || undefined,
+      };
+      const updated = await hospitalService.addOperation(payload);
       setSelectedRecord(updated);
       setAllRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      setShowAddOperationModal(false);
-      setOperationForm({
-        operationName: "",
-        surgeonName: "د. هاني الأصبحي",
-        hospitalName: "مستشفى الثورة العام - صنعاء",
-        operationDate: new Date().toISOString().split("T")[0],
-        anesthesiaType: "تخدير كلي",
-        complications: "لا توجد مضاعفات بحمد الله",
-        notes: "تمت العملية بنجاح والمريض في قسم الرقابة السريرية",
-      });
+      closeAddOperationModal();
       showToast("تم توثيق العملية الجراحية وإرفاقها بملف المريض بنجاح");
     } catch {
       showToast("فشل إضافة العملية الجراحية", "error");
@@ -217,29 +292,28 @@ export default function MedicalRecordsPage() {
   const handleAddChronic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRecord || !chronicForm.diseaseName.trim()) return;
+    if (!chronicForm.diagnosedDate || !chronicForm.status || !chronicForm.severity) {
+      showToast("يرجى استكمال تاريخ التشخيص وشدة وحالة المرض المزمن", "error");
+      return;
+    }
     try {
       const meds = medicationsInput
         .split(",")
         .map((m) => m.trim())
         .filter((m) => m.length > 0);
       const payload: AddChronicDiseaseDto = {
-        ...chronicForm,
         patientNationalNumber: selectedRecord.patientNationalNumber,
-        medications: meds.length > 0 ? meds : ["حسب الوصفة المعتمدة"],
+        diseaseName: chronicForm.diseaseName.trim(),
+        diagnosedDate: chronicForm.diagnosedDate,
+        treatingDoctor: chronicForm.treatingDoctor.trim() || undefined,
+        severity: chronicForm.severity,
+        status: chronicForm.status,
+        medications: meds,
       };
       const updated = await hospitalService.addChronicDisease(payload);
       setSelectedRecord(updated);
       setAllRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      setShowAddChronicModal(false);
-      setChronicForm({
-        diseaseName: "",
-        diagnosedDate: new Date().toISOString().split("T")[0],
-        treatingDoctor: "د. عفاف حميد",
-        medications: [],
-        severity: "Moderate",
-        status: "Active",
-      });
-      setMedicationsInput("");
+      closeAddChronicModal();
       showToast("تم قيد المرض المزمن والبروتوكول العلاجي بنجاح");
     } catch {
       showToast("فشل قيد المرض المزمن", "error");
@@ -269,7 +343,7 @@ export default function MedicalRecordsPage() {
           </div>
 
           {/* Quick Search Form */}
-          <form onSubmit={handleSearch} className="flex items-center gap-2 max-w-md w-full">
+          <form onSubmit={handleSearch} autoComplete="off" className="flex items-center gap-2 max-w-md w-full">
             <div className="relative flex-1">
               <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 w-4 h-4" />
               <input
@@ -500,7 +574,7 @@ export default function MedicalRecordsPage() {
               <div className="flex items-center gap-2">
                 {activeTab === "diagnoses" && (
                   <button
-                    onClick={() => setShowAddDiagnosisModal(true)}
+                    onClick={openAddDiagnosisModal}
                     className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
@@ -509,7 +583,7 @@ export default function MedicalRecordsPage() {
                 )}
                 {activeTab === "operations" && (
                   <button
-                    onClick={() => setShowAddOperationModal(true)}
+                    onClick={openAddOperationModal}
                     className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
@@ -518,7 +592,7 @@ export default function MedicalRecordsPage() {
                 )}
                 {activeTab === "chronic" && (
                   <button
-                    onClick={() => setShowAddChronicModal(true)}
+                    onClick={openAddChronicModal}
                     className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
@@ -577,7 +651,7 @@ export default function MedicalRecordsPage() {
                           </span>
                           <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
                             <Calendar className="w-3 h-3 text-slate-400" />
-                            {diag.diagnosedAt || (diag as any).diagnosisDate}
+                            <span dir="ltr">{formatDate(diag.diagnosedAt || (diag as any).diagnosisDate)}</span>
                           </span>
                         </div>
                       </div>
@@ -635,7 +709,7 @@ export default function MedicalRecordsPage() {
                           </span>
                           <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
                             <Calendar className="w-3 h-3 text-slate-400" />
-                            {op.operationDate}
+                            <span dir="ltr">{formatDate(op.operationDate)}</span>
                           </span>
                         </div>
                       </div>
@@ -682,7 +756,7 @@ export default function MedicalRecordsPage() {
                           <div>
                             <h4 className="text-[#052F31] font-bold text-sm">{cd.diseaseName}</h4>
                             <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                              <span>تاريخ التشخيص: {cd.diagnosedDate}</span>
+                              <span>تاريخ التشخيص: <span dir="ltr" className="font-mono">{formatDate(cd.diagnosedDate)}</span></span>
                               {cd.treatingDoctor && (
                                 <>
                                   <span>•</span>
@@ -781,14 +855,14 @@ export default function MedicalRecordsPage() {
                 <span>إضافة تشخيص سريري جديد</span>
               </h3>
               <button
-                onClick={() => setShowAddDiagnosisModal(false)}
+                onClick={closeAddDiagnosisModal}
                 className="text-white/70 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddDiagnosis} className="p-6 space-y-4">
+            <form onSubmit={handleAddDiagnosis} autoComplete="off" className="p-6 space-y-4">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">اسم الحالة المرضية / التشخيص *</label>
                 <input
@@ -813,17 +887,19 @@ export default function MedicalRecordsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">الحالة السريرية</label>
+                  <label className="block text-slate-700 font-bold mb-1">الحالة السريرية *</label>
                   <select
+                    required
                     value={diagnosisForm.status}
                     onChange={(e) =>
                       setDiagnosisForm({
                         ...diagnosisForm,
-                        status: e.target.value as "Active" | "Resolved" | "UnderObservation",
+                        status: e.target.value as "Active" | "Resolved" | "UnderObservation" | "",
                       })
                     }
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
                   >
+                    <option value="" disabled>اختر الحالة السريرية...</option>
                     <option value="Active">نشط / قيد العلاج</option>
                     <option value="UnderObservation">تحت الملاحظة</option>
                     <option value="Resolved">تم الشفاء</option>
@@ -833,18 +909,22 @@ export default function MedicalRecordsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">الطبيب المشرف</label>
+                  <label className="block text-slate-700 font-bold mb-1">الطبيب المشرف *</label>
                   <input
                     type="text"
+                    required
+                    placeholder={user.fullName || "اسم الطبيب المشرف"}
                     value={diagnosisForm.doctorName}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, doctorName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">المستشفى / المنشأة</label>
+                  <label className="block text-slate-700 font-bold mb-1">المستشفى / المنشأة *</label>
                   <input
                     type="text"
+                    required
+                    placeholder={user.branchName || "اسم المستشفى أو المركز الصحي"}
                     value={diagnosisForm.hospitalName}
                     onChange={(e) => setDiagnosisForm({ ...diagnosisForm, hospitalName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
@@ -885,7 +965,7 @@ export default function MedicalRecordsPage() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setShowAddDiagnosisModal(false)}
+                  onClick={closeAddDiagnosisModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
                 >
                   إلغاء
@@ -913,14 +993,14 @@ export default function MedicalRecordsPage() {
                 <span>تسجيل عملية جراحية أو تداخل طبي</span>
               </h3>
               <button
-                onClick={() => setShowAddOperationModal(false)}
+                onClick={closeAddOperationModal}
                 className="text-white/70 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddOperation} className="p-6 space-y-4">
+            <form onSubmit={handleAddOperation} autoComplete="off" className="p-6 space-y-4">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">اسم العملية الجراحية *</label>
                 <input
@@ -939,6 +1019,7 @@ export default function MedicalRecordsPage() {
                   <input
                     type="text"
                     required
+                    placeholder={user.fullName || "اسم الجراح المشرف"}
                     value={operationForm.surgeonName}
                     onChange={(e) => setOperationForm({ ...operationForm, surgeonName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-rose-500 focus:outline-none"
@@ -951,6 +1032,7 @@ export default function MedicalRecordsPage() {
                     onChange={(e) => setOperationForm({ ...operationForm, anesthesiaType: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-rose-500 focus:outline-none"
                   >
+                    <option value="" disabled>اختر نوع التخدير...</option>
                     <option value="تخدير كلي">تخدير كلي (General)</option>
                     <option value="تخدير نصفي (Spinal)">تخدير نصفي (Spinal)</option>
                     <option value="تخدير موضعي (Local)">تخدير موضعي (Local)</option>
@@ -960,18 +1042,19 @@ export default function MedicalRecordsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">تاريخ إجراء العملية</label>
-                  <input
-                    type="date"
+                  <label className="block text-slate-700 font-bold mb-1">تاريخ إجراء العملية *</label>
+                  <DateInput
+                    required
                     value={operationForm.operationDate}
-                    onChange={(e) => setOperationForm({ ...operationForm, operationDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-rose-500 focus:outline-none font-mono"
+                    onChange={(val) => setOperationForm({ ...operationForm, operationDate: val })}
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">المستشفى</label>
+                  <label className="block text-slate-700 font-bold mb-1">المستشفى *</label>
                   <input
                     type="text"
+                    required
+                    placeholder={user.branchName || "اسم المستشفى"}
                     value={operationForm.hospitalName}
                     onChange={(e) => setOperationForm({ ...operationForm, hospitalName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-rose-500 focus:outline-none"
@@ -1011,7 +1094,7 @@ export default function MedicalRecordsPage() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setShowAddOperationModal(false)}
+                  onClick={closeAddOperationModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
                 >
                   إلغاء
@@ -1039,14 +1122,14 @@ export default function MedicalRecordsPage() {
                 <span>قيد مرض مزمن ومتابعة علاجية</span>
               </h3>
               <button
-                onClick={() => setShowAddChronicModal(false)}
+                onClick={closeAddChronicModal}
                 className="text-white/70 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddChronic} className="p-6 space-y-4">
+            <form onSubmit={handleAddChronic} autoComplete="off" className="p-6 space-y-4">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">اسم المرض المزمن *</label>
                 <input
@@ -1061,34 +1144,38 @@ export default function MedicalRecordsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">شدة المرض</label>
+                  <label className="block text-slate-700 font-bold mb-1">شدة المرض *</label>
                   <select
+                    required
                     value={chronicForm.severity}
                     onChange={(e) =>
                       setChronicForm({
                         ...chronicForm,
-                        severity: e.target.value as "Mild" | "Moderate" | "Severe",
+                        severity: e.target.value as "Mild" | "Moderate" | "Severe" | "",
                       })
                     }
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
                   >
+                    <option value="" disabled>اختر شدة المرض...</option>
                     <option value="Mild">خفيف (Mild)</option>
                     <option value="Moderate">متوسط (Moderate)</option>
                     <option value="Severe">شديد (Severe)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">حالة المرض الحالية</label>
+                  <label className="block text-slate-700 font-bold mb-1">حالة المرض الحالية *</label>
                   <select
+                    required
                     value={chronicForm.status}
                     onChange={(e) =>
                       setChronicForm({
                         ...chronicForm,
-                        status: e.target.value as "Active" | "Managed" | "Controlled",
+                        status: e.target.value as "Active" | "Managed" | "Controlled" | "",
                       })
                     }
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
                   >
+                    <option value="" disabled>اختر حالة المرض...</option>
                     <option value="Active">نشط</option>
                     <option value="Controlled">مستقر / تحت السيطرة</option>
                     <option value="Managed">قيد الإدارة السريرية</option>
@@ -1096,14 +1183,25 @@ export default function MedicalRecordsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">الطبيب المتابع</label>
-                <input
-                  type="text"
-                  value={chronicForm.treatingDoctor || ""}
-                  onChange={(e) => setChronicForm({ ...chronicForm, treatingDoctor: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">تاريخ التشخيص *</label>
+                  <DateInput
+                    required
+                    value={chronicForm.diagnosedDate}
+                    onChange={(val) => setChronicForm({ ...chronicForm, diagnosedDate: val })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">الطبيب المتابع</label>
+                  <input
+                    type="text"
+                    placeholder={user.fullName || "اسم الطبيب المتابع"}
+                    value={chronicForm.treatingDoctor}
+                    onChange={(e) => setChronicForm({ ...chronicForm, treatingDoctor: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1127,7 +1225,7 @@ export default function MedicalRecordsPage() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setShowAddChronicModal(false)}
+                  onClick={closeAddChronicModal}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
                 >
                   إلغاء
@@ -1174,7 +1272,7 @@ export default function MedicalRecordsPage() {
                   تقرير الحالة والسجل الطبي الإلكتروني الموحد
                 </div>
                 <div className="text-left text-[11px] text-slate-500 font-mono">
-                  <div>تاريخ الإصدار: {new Date().toLocaleDateString("ar-YE")}</div>
+                  <div>تاريخ الإصدار: <span dir="ltr">{formatDate(new Date())}</span></div>
                   <div>رقم الوثيقة: MED-{patientNid.slice(-6)}</div>
                 </div>
               </div>
@@ -1211,7 +1309,7 @@ export default function MedicalRecordsPage() {
                 <ul className="list-disc list-inside space-y-1 text-slate-700">
                   {selectedRecord.diagnoses.map((d, i) => (
                     <li key={i}>
-                      <span className="font-semibold text-slate-900">{d.diagnosisName || (d as any).conditionName}</span> ({d.diagnosedAt || (d as any).diagnosisDate}) - المشرف: {d.doctorName}
+                      <span className="font-semibold text-slate-900">{d.diagnosisName || (d as any).conditionName}</span> (<span dir="ltr" className="font-mono">{formatDate(d.diagnosedAt || (d as any).diagnosisDate)}</span>) - المشرف: {d.doctorName}
                     </li>
                   ))}
                 </ul>
@@ -1238,7 +1336,7 @@ export default function MedicalRecordsPage() {
                   <ul className="list-disc list-inside space-y-1 text-slate-700">
                     {selectedRecord.operations.map((o, i) => (
                       <li key={i}>
-                        <span className="font-semibold text-slate-900">{o.operationName}</span> ({o.operationDate}) - الجراح: {o.surgeonName}
+                        <span className="font-semibold text-slate-900">{o.operationName}</span> (<span dir="ltr" className="font-mono">{formatDate(o.operationDate)}</span>) - الجراح: {o.surgeonName}
                       </li>
                     ))}
                   </ul>

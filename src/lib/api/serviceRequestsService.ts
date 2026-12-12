@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import {
   ServiceRequestDto,
   ServiceTypeDto,
@@ -90,16 +91,23 @@ class ServiceRequestsService {
   public async changeRequestStatus(
     command: ChangeServiceRequestStatusCommand
   ): Promise<ServiceRequestDto> {
-    const res = await apiClient.post<ServiceRequestDto>(
-      "/api/v1/employee/service-requests/change-status",
-      command
-    );
+    try {
+      const res = await apiClient.post<ServiceRequestDto>(
+        "/api/v1/employee/service-requests/change-status",
+        command
+      );
 
-    if (!res.isSuccess || !res.data) {
-      throw new Error(res.message || "فشل تحديث حالة الطلب");
+      if (!res.isSuccess || !res.data) {
+        throw new Error(
+          res.message ? translateBackendError(res.message) : "فشل تحديث حالة الطلب."
+        );
+      }
+
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
     }
-
-    return res.data;
   }
 
   /**
@@ -109,16 +117,23 @@ class ServiceRequestsService {
   public async createRequestOnBehalf(
     command: CreateServiceRequestCommand
   ): Promise<ServiceRequestDto> {
-    const res = await apiClient.post<ServiceRequestDto>(
-      "/api/v1/employee/service-requests",
-      command
-    );
+    try {
+      const res = await apiClient.post<ServiceRequestDto>(
+        "/api/v1/employee/service-requests",
+        command
+      );
 
-    if (!res.isSuccess || !res.data) {
-      throw new Error(res.message || "فشل إنشاء طلب الخدمة");
+      if (!res.isSuccess || !res.data) {
+        throw new Error(
+          res.message ? translateBackendError(res.message) : "فشل إنشاء طلب الخدمة."
+        );
+      }
+
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
     }
-
-    return res.data;
   }
 
   /**
@@ -128,20 +143,27 @@ class ServiceRequestsService {
   public async cancelRequestOnBehalf(
     command: CancelServiceRequestCommand
   ): Promise<ServiceRequestDto> {
-    const payload = {
-      serviceRequestId: command.serviceRequestId,
-      reason: command.reason,
-    };
-    const res = await apiClient.post<ServiceRequestDto>(
-      "/api/v1/employee/service-requests/cancel",
-      payload
-    );
+    try {
+      const payload = {
+        serviceRequestId: command.serviceRequestId,
+        reason: command.reason,
+      };
+      const res = await apiClient.post<ServiceRequestDto>(
+        "/api/v1/employee/service-requests/cancel",
+        payload
+      );
 
-    if (!res.isSuccess || !res.data) {
-      throw new Error(res.message || "فشل إلغاء الطلب");
+      if (!res.isSuccess || !res.data) {
+        throw new Error(
+          res.message ? translateBackendError(res.message) : "فشل إلغاء الطلب."
+        );
+      }
+
+      return res.data;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(translateBackendError(msg));
     }
-
-    return res.data;
   }
 
   /**

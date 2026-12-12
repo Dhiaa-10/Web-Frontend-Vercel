@@ -6,6 +6,7 @@
 
 import { apiClient } from "./client";
 import { Employee } from "@/types/admin";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 
 export interface BackendEmployeeDto {
   employeeId: string;
@@ -87,7 +88,7 @@ class EmployeesService {
       return {
         isSuccess: false,
         employees: [],
-        message: errMsg || "فشل جلب موظفي الفرع من الخادم.",
+        message: errMsg ? translateBackendError(errMsg) : "فشل جلب موظفي الفرع من الخادم.",
       };
     }
   }
@@ -107,14 +108,16 @@ class EmployeesService {
       }
       return {
         isSuccess: false,
-        message: res.message || "لم يتم العثور على بيانات الموظف في هذا الفرع.",
+        message: res.message
+          ? translateBackendError(res.message)
+          : "لم يتم العثور على بيانات الموظف في هذا الفرع.",
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.error("[EmployeesService] getEmployeeById failed:", err);
       return {
         isSuccess: false,
-        message: errMsg || "فشل جلب تفاصيل الموظف من الخادم.",
+        message: errMsg ? translateBackendError(errMsg) : "فشل جلب تفاصيل الموظف من الخادم.",
       };
     }
   }
@@ -139,22 +142,14 @@ class EmployeesService {
 
       return {
         isSuccess: false,
-        message: res.message || "فشل تعيين الموظف.",
+        message: res.message ? translateBackendError(res.message) : "فشل تعيين الموظف.",
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.error("[EmployeesService] assignEmployee failed:", err);
-      let msg = errMsg || "حدث خطأ أثناء تعيين الموظف.";
-      if (msg.includes("not found")) {
-        msg = "المواطن غير مسجل في السجل المدني.";
-      } else if (msg.includes("active user account")) {
-        msg = "المواطن ليس لديه حساب مستخدم نشط في النظام.";
-      } else if (msg.includes("already assigned")) {
-        msg = "هذا المواطن معين مسبقاً كموظف أو مدير في أحد الفروع.";
-      }
       return {
         isSuccess: false,
-        message: msg,
+        message: errMsg ? translateBackendError(errMsg) : "حدث خطأ أثناء تعيين الموظف.",
       };
     }
   }
@@ -167,14 +162,18 @@ class EmployeesService {
       const res = await apiClient.delete<void>(`/api/v1/Employees/${employeeId}`);
       return {
         isSuccess: res.isSuccess,
-        message: res.message || "تم تعطيل حساب الموظف بنجاح.",
+        message: res.isSuccess
+          ? res.message || "تم تعطيل حساب الموظف بنجاح."
+          : res.message
+          ? translateBackendError(res.message)
+          : "فشل تعطيل حساب الموظف.",
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.error("[EmployeesService] deactivateEmployee failed:", err);
       return {
         isSuccess: false,
-        message: errMsg || "فشل تعطيل حساب الموظف.",
+        message: errMsg ? translateBackendError(errMsg) : "فشل تعطيل حساب الموظف.",
       };
     }
   }
@@ -187,14 +186,18 @@ class EmployeesService {
       const res = await apiClient.post<void>(`/api/v1/Employees/${employeeId}/activate`, {});
       return {
         isSuccess: res.isSuccess,
-        message: res.message || "تم تنشيط حساب الموظف بنجاح.",
+        message: res.isSuccess
+          ? res.message || "تم تنشيط حساب الموظف بنجاح."
+          : res.message
+          ? translateBackendError(res.message)
+          : "فشل تنشيط حساب الموظف.",
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.error("[EmployeesService] activateEmployee failed:", err);
       return {
         isSuccess: false,
-        message: errMsg || "فشل تنشيط حساب الموظف.",
+        message: errMsg ? translateBackendError(errMsg) : "فشل تنشيط حساب الموظف.",
       };
     }
   }
@@ -209,14 +212,18 @@ class EmployeesService {
       });
       return {
         isSuccess: res.isSuccess,
-        message: res.message || "تم نقل الموظف للفرع الجديد بنجاح.",
+        message: res.isSuccess
+          ? res.message || "تم نقل الموظف للفرع الجديد بنجاح."
+          : res.message
+          ? translateBackendError(res.message)
+          : "فشل نقل الموظف.",
       };
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.error("[EmployeesService] transferEmployee failed:", err);
       return {
         isSuccess: false,
-        message: errMsg || "فشل نقل الموظف.",
+        message: errMsg ? translateBackendError(errMsg) : "فشل نقل الموظف.",
       };
     }
   }

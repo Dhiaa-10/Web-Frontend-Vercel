@@ -84,7 +84,7 @@ export default function TrafficViolationsPage() {
           <Search className="w-4 h-4 text-primary" />
           الاستعلام عن مخالفة برقم الإشعار أو اللوحة
         </h3>
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} autoComplete="off" className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
             value={violationNumber}

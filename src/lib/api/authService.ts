@@ -3,6 +3,9 @@
  * Wraps /api/v1/Auth, /api/v1/Password, /api/v1/Profile, and /api/v1/users-management
  * endpoints from the ASP.NET Core backend.
  *
+ * Note: Backend AuthController exposes register, verify-otp, login, verify-device,
+ * and refresh-token (no server-side logout/revoke endpoint exists; logout is client-side).
+ *
  * Response shape from backend:
  *   { isSuccess, statusCode, message, data, errors }
  */
@@ -14,21 +17,31 @@ export {
   REFRESH_TOKEN_KEY,
   AUTH_SESSION_KEY,
   DEVICE_ID_KEY,
+  LAST_ACTIVITY_KEY,
+  AUTH_EXPIRED_EVENT,
   getToken,
   saveToken,
   getRefreshToken,
   saveRefreshToken,
+  removeRefreshToken,
   saveAuthTokens,
+  getLastActivity,
+  updateLastActivity,
+  clearLastActivity,
   clearAuthStorage,
+  decodeJwtPayload,
+  getTokenExpiryMs,
+  isTokenExpired,
+  dispatchAuthExpired,
   getDeviceIdentifier,
   getBrowserDeviceInfo,
 } from "./tokenStorage";
 
-import { getToken, getRefreshToken, saveAuthTokens, clearAuthStorage } from "./tokenStorage";
+import { getToken, decodeJwtPayload } from "./tokenStorage";
 import { apiClient, getApiBaseUrl } from "./client";
 import { translateBackendError } from "@/lib/utils/errorTranslator";
 
-/** Low-level fetch helper. Returns the raw backend ApiResponse<T>. */
+/** Low-level fetch helper. Returns the backend ApiResponse<T> with translated Arabic errors. */
 async function apiFetch<T>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
@@ -42,22 +55,65 @@ async function apiFetch<T>(
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${getApiBaseUrl()}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (err) {
+    return {
+      isSuccess: false,
+      statusCode: 0,
+      message: translateBackendError(err instanceof Error ? err.message : "Failed to fetch"),
+    };
+  }
 
-  // The backend always returns JSON with { isSuccess, statusCode, message, data?, errors? }
-  const json = await res.json();
+  const text = await res.text();
+  if (!text) {
+    if (res.ok) {
+      return { isSuccess: true, statusCode: res.status, message: "OK" };
+    }
+    return {
+      isSuccess: false,
+      statusCode: res.status,
+      message: translateBackendError(`HTTP ${res.status}`),
+    };
+  }
+
+  let json: { isSuccess: boolean; statusCode: number; message: string; data?: T; errors?: string[] };
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return {
+      isSuccess: false,
+      statusCode: res.status,
+      message: translateBackendError(text || `HTTP ${res.status}`),
+    };
+  }
+
   if (json.isSuccess === false || !res.ok) {
-    if (json.errors && Array.isArray(json.errors) && json.errors.length > 0) {
-      const translatedErrors = json.errors.map((e: string) => translateBackendError(e)).filter(Boolean);
-      json.message = `فشل التحقق من صحة البيانات؛ يرجى استيفاء الحقول المطلوبة: (${translatedErrors.join(" • ")})`;
+    const translatedErrors =
+      Array.isArray(json.errors) && json.errors.length > 0
+        ? json.errors.map((e: string) => translateBackendError(e)).filter(Boolean)
+        : [];
+
+    if (translatedErrors.length > 0) {
+      json.errors = translatedErrors;
+      const baseMsg = json.message ? translateBackendError(json.message) : "";
+      if (!baseMsg || /فشل التحقق من صحة البيانات/.test(baseMsg)) {
+        json.message = `فشل التحقق من صحة البيانات؛ يرجى استيفاء الحقول المطلوبة: (${translatedErrors.join(" • ")})`;
+      } else {
+        json.message = `${baseMsg} (${translatedErrors.join(" • ")})`;
+      }
     } else if (json.message) {
       json.message = translateBackendError(json.message);
+    } else {
+      json.message = translateBackendError(`HTTP ${res.status}`);
     }
   }
+
   return json;
 }
 
@@ -267,39 +323,31 @@ export async function apiGetAllUserAccounts() {
 }
 
 /**
- * Decode the roles claim from a JWT without a library.
+ * Decode the roles claim from a JWT safely without an external library.
  * Returns an empty array if the token is missing or malformed.
  */
 export function decodeRolesFromToken(token: string): string[] {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    const roleClaim =
-      payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
-      payload["role"] ||
-      payload["roles"] ||
-      payload["Role"];
-    if (!roleClaim) return [];
-    return Array.isArray(roleClaim) ? roleClaim : [roleClaim];
-  } catch {
-    return [];
-  }
+  const payload = decodeJwtPayload(token);
+  if (!payload) return [];
+  const roleClaim =
+    payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
+    payload["role"] ||
+    payload["roles"] ||
+    payload["Role"];
+  if (!roleClaim) return [];
+  return Array.isArray(roleClaim) ? roleClaim.map(String) : [String(roleClaim)];
 }
 
 /**
- * Decode the BranchId claim from a JWT without a library.
+ * Decode the BranchId claim from a JWT safely without an external library.
  * Returns null if the token is missing, malformed, or has no branch ID.
  */
 export function decodeBranchIdFromToken(token: string): string | null {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return (
-      payload["BranchId"] ||
-      payload["branchId"] ||
-      payload["branch_id"] ||
-      null
-    );
-  } catch {
-    return null;
-  }
+  const payload = decodeJwtPayload(token);
+  if (!payload) return null;
+  const branch =
+    payload["BranchId"] ||
+    payload["branchId"] ||
+    payload["branch_id"];
+  return typeof branch === "string" && branch.length > 0 ? branch : null;
 }
-

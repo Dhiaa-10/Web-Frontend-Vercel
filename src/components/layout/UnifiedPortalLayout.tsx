@@ -25,6 +25,7 @@ import {
   Car,
   HeartPulse,
   CreditCard,
+  Clock,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
 import { useAuth, RoleType } from "@/context/AuthContext";
@@ -34,6 +35,7 @@ import { SettingsModal } from "@/components/settings/SettingsModal";
 import { adminService } from "@/lib/api/adminService";
 import { employeesService } from "@/lib/api/employeesService";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
+import { getToken, getRefreshToken, isTokenExpired } from "@/lib/api/tokenStorage";
 
 export interface UnifiedPortalLayoutProps {
   portalType: "admin" | "civil-registry" | "passports" | "traffic" | "hospitals";
@@ -50,34 +52,55 @@ export function UnifiedPortalLayout({
 }: UnifiedPortalLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout, isAuthenticated, isInitialized, updateSession } = useAuth();
+  const {
+    user,
+    logout,
+    isAuthenticated,
+    isInitialized,
+    inactivityWarning,
+    extendSession,
+    updateSession,
+  } = useAuth();
   const { language } = useSettings();
   const { confirm } = useNotification();
   const isRtl = language === "ar";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Strict Role Boundary & Session Protection:
-  // 1. Unauthenticated sessions are redirected immediately to /login
+  // Strict Role Boundary & Real Token Presence Protection (including Browser Back Button guard):
+  // 1. Unauthenticated sessions or missing/invalid tokens are redirected immediately to /login
   // 2. SuperAdmin is strictly confined to /admin (sovereign supervision).
   // 3. Operational roles are strictly confined to their agency portals.
   useEffect(() => {
     if (!isInitialized) return;
 
-    if (!isAuthenticated || user.role === "NONE" || !user.role) {
-      router.replace("/login");
+    const liveToken = getToken();
+    const liveRefreshToken = getRefreshToken();
+    const tokenInvalidAndUnrefreshable =
+      !liveToken || (isTokenExpired(liveToken, 0) && !liveRefreshToken);
+
+    if (!isAuthenticated || user.role === "NONE" || !user.role || tokenInvalidAndUnrefreshable) {
+      logout({ reason: tokenInvalidAndUnrefreshable && isAuthenticated ? "expired" : "manual", redirect: true });
       return;
     }
 
     if (user.role === "SUPER_ADMIN" && portalType !== "admin") {
       router.replace("/admin");
-    } else if (user.role !== "SUPER_ADMIN" && portalType === "admin") {
-      if (user.agency === "الأحوال المدنية") router.replace("/civil-registry");
-      else if (user.agency === "الجوازات") router.replace("/passports");
-      else if (user.agency === "المرور") router.replace("/traffic");
-      else if (user.agency === "المستشفيات") router.replace("/hospitals");
-      else router.replace("/login");
+      return;
     }
-  }, [user.role, user.agency, isAuthenticated, isInitialized, portalType, router]);
+
+    if (user.role !== "SUPER_ADMIN") {
+      const agencyToPortal: Record<string, UnifiedPortalLayoutProps["portalType"]> = {
+        "الأحوال المدنية": "civil-registry",
+        "الجوازات": "passports",
+        "المرور": "traffic",
+        "المستشفيات": "hospitals",
+      };
+      const expectedPortal = agencyToPortal[user.agency];
+      if (portalType === "admin" || (expectedPortal && portalType !== expectedPortal)) {
+        router.replace(expectedPortal ? `/${expectedPortal}` : "/login");
+      }
+    }
+  }, [user.role, user.agency, isAuthenticated, isInitialized, portalType, router, logout]);
 
   // Dynamically sync and verify live branch name directly from backend
   useEffect(() => {
@@ -149,8 +172,7 @@ export function UnifiedPortalLayout({
 
     if (!isConfirmed) return;
 
-    logout();
-    router.replace("/login");
+    logout({ reason: "manual", redirect: true });
   };
 
   // Determine navigation items based on Role and PortalType
@@ -187,12 +209,6 @@ export function UnifiedPortalLayout({
           href: "/admin/users",
           icon: Users,
           active: pathname.startsWith("/admin/users"),
-        },
-        {
-          label: "سجلات التدقيق والأمان",
-          href: "/admin/audit-logs",
-          icon: ShieldAlert,
-          active: pathname.startsWith("/admin/audit-logs"),
         },
       ];
     }
@@ -518,7 +534,8 @@ export function UnifiedPortalLayout({
     );
   }
 
-  if (!isAuthenticated || user.role === "NONE" || !user.role) {
+  const hasLiveToken = typeof window !== "undefined" && Boolean(getToken());
+  if (!isAuthenticated || user.role === "NONE" || !user.role || !hasLiveToken) {
     return null;
   }
 
@@ -699,6 +716,28 @@ export function UnifiedPortalLayout({
             </div>
           </div>
         </header>
+
+        {/* Inactivity Warning Banner (shown at 28 min before 30-min auto-logout) */}
+        {inactivityWarning && (
+          <div
+            role="alert"
+            className="bg-amber-50 border-b border-amber-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                تنبيه أمني: سيتم تسجيل خروجك تلقائياً خلال دقيقتين بسبب عدم النشاط.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={extendSession}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer"
+            >
+              الاستمرار في الجلسة
+            </button>
+          </div>
+        )}
 
         {/* Portal Body Content */}
         <div className="flex-1 p-4 md:p-8 bg-[#FBFBF8]">{children}</div>

@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import { PaginatedResponse } from "@/types/api";
 import {
   PassportRecord,
@@ -218,13 +219,21 @@ class LivePassportsService implements IPassportsService {
   }
 
   public async issuePassport(command: IssuePassportCommand): Promise<BackendPassportDto> {
-    const res = await apiClient.post<BackendPassportDto>("/api/v1/passports", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async renewPassport(command: RenewPassportCommand): Promise<BackendPassportDto> {
-    const res = await apiClient.post<BackendPassportDto>("/api/v1/passports/renew", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports/renew", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   // ==========================================
@@ -232,7 +241,11 @@ class LivePassportsService implements IPassportsService {
   // ==========================================
 
   public async addTravelRecord(command: AddTravelRecordCommand): Promise<void> {
-    await apiClient.post("/api/v1/travel-records", command);
+    try {
+      await apiClient.post("/api/v1/travel-records", command);
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async getTravelRecordById(id: string): Promise<TravelRecord | null> {
@@ -553,7 +566,7 @@ class LivePassportsService implements IPassportsService {
         return mapBackendToPassportRequest(updated);
       } catch (err) {
         console.error("[PassportsService] changeRequestStatus error:", err);
-        throw err;
+        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
       }
     }
 
@@ -592,7 +605,7 @@ class LivePassportsService implements IPassportsService {
         return mapBackendToPassportRequest(updated);
       } catch (err) {
         console.error("[PassportsService] cancelPassportRequest error:", err);
-        throw err;
+        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
       }
     }
 

@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
+import { formatDateTime } from "@/lib/utils";
 
 type ActiveTab = "appearance" | "security" | "system" | "notifications" | "backup" | "about";
 
@@ -685,14 +686,8 @@ export function SettingsModal() {
                   <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
                     <div className="p-3 rounded-xl bg-white dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#0C4A4E]/30">
                       <span className="text-[#6D898A] block mb-1">آخر نسخة احتياطية:</span>
-                      <span className="font-bold text-[#163D42] dark:text-white">
-                        {new Date(systemSettings.lastBackupDate).toLocaleDateString("ar-YE", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                      <span dir="ltr" className="font-bold font-mono text-[#163D42] dark:text-white inline-block">
+                        {formatDateTime(systemSettings.lastBackupDate)}
                       </span>
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#0C4A4E]/30">

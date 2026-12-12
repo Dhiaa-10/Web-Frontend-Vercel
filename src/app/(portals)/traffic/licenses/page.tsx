@@ -85,7 +85,7 @@ export default function DrivingLicensesPage() {
           <Search className="w-4 h-4 text-primary" />
           التحقق من سريان رخصة بالرقم الوطني الموحد
         </h3>
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+        <form onSubmit={handleSearch} autoComplete="off" className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
             maxLength={11}

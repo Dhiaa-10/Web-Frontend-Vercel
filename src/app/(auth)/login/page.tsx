@@ -18,17 +18,20 @@ import {
   Loader2,
   KeyRound,
   CheckCircle2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
 import { useAuth, getProfileForRoleAndAgency } from "@/context/AuthContext";
 import type { AgencyType, RoleType } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import {
   apiLogin,
   apiVerifyDevice,
-  saveToken,
   saveAuthTokens,
   clearAuthStorage,
+  updateLastActivity,
   getDeviceIdentifier,
   getBrowserDeviceInfo,
   decodeRolesFromToken,
@@ -216,6 +219,7 @@ export default function LoginPage() {
   // Form fields — strictly empty by default (no unwanted auto-fill)
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState("");
 
   // Pending device verification data
@@ -258,8 +262,11 @@ export default function LoginPage() {
 
   /** Complete the session after a successful authentication */
   const completeSession = async (result: LoginResult, expectedRole?: ActiveRoleType) => {
-    // Persist JWT and Refresh Token
-    saveAuthTokens(result.accessToken, result.refreshToken);
+    // Persist JWT and Refresh Token (and clear any stale refresh token if verify-device omitted it)
+    saveAuthTokens(result.accessToken, result.refreshToken, {
+      clearMissingRefreshToken: true,
+    });
+    updateLastActivity();
 
     // Decode actual backend roles from token
     const backendRoles = decodeRolesFromToken(result.accessToken);
@@ -453,7 +460,7 @@ export default function LoginPage() {
     });
 
     const targetUrl = getRedirectPath(resolvedRole, resolvedAgency);
-    router.push(targetUrl);
+    router.replace(targetUrl);
   };
 
   // ── Step 1: Login with credentials ──────────────────────────────────────────
@@ -508,28 +515,21 @@ export default function LoginPage() {
       });
 
       if (!res.isSuccess) {
-        // Collect detailed validation errors if returned from backend
-        const errorList = res.errors && res.errors.length > 0 ? res.errors.join("، ") : "";
-        const msg = res.message ?? "فشل تسجيل الدخول. تحقق من بياناتك.";
+        // Ensure ALL backend messages and validation errors are translated to formal Arabic
+        const translatedErrors = (res.errors ?? [])
+          .map((item) => translateBackendError(item))
+          .filter(Boolean);
+        const translatedBase = res.message
+          ? translateBackendError(res.message)
+          : "فشل تسجيل الدخول. تحقق من بياناتك.";
 
-        if (errorList) {
-          setErrorMessage(`${msg} (${errorList})`);
-        } else if (msg.includes("Invalid National Number or Password")) {
-          setErrorMessage("رقم الهوية أو كلمة المرور غير صحيحة.");
-        } else if (msg.includes("Access Denied: You do not possess")) {
-          setErrorMessage("تم رفض الوصول: هذا الحساب لا يملك صلاحية الرتبة المطلوبة.");
-        } else if (msg.includes("Branch ID is required")) {
-          setErrorMessage("معرّف الفرع مطلوب لتسجيل دخول موظفي ومشرفي الفروع.");
-        } else if (msg.includes("not assigned as an active staff member")) {
-          setErrorMessage("تم رفض الوصول: الحساب غير مسجل كموظف نشط في هذا الفرع.");
-        } else if (msg.includes("suspended")) {
-          setErrorMessage("حسابك موقوف من قِبل الإدارة. يرجى مراجعة أحد مراكز الخدمة.");
-        } else if (msg.includes("deactivated")) {
-          setErrorMessage(
-            "حسابك معطّل. يرجى طلب رمز إعادة التفعيل عبر خيار نسيت كلمة المرور."
-          );
+        if (
+          translatedErrors.length > 0 &&
+          !translatedBase.includes(translatedErrors[0])
+        ) {
+          setErrorMessage(`${translatedBase} (${translatedErrors.join(" • ")})`);
         } else {
-          setErrorMessage(msg);
+          setErrorMessage(translatedBase);
         }
         return;
       }
@@ -577,7 +577,21 @@ export default function LoginPage() {
       });
 
       if (!res.isSuccess || !res.data) {
-        setErrorMessage(res.message ?? "رمز التحقق غير صحيح أو منتهي الصلاحية.");
+        const translatedErrors = (res.errors ?? [])
+          .map((item) => translateBackendError(item))
+          .filter(Boolean);
+        const translatedBase = res.message
+          ? translateBackendError(res.message)
+          : "رمز التحقق غير صحيح أو منتهي الصلاحية.";
+
+        if (
+          translatedErrors.length > 0 &&
+          !translatedBase.includes(translatedErrors[0])
+        ) {
+          setErrorMessage(`${translatedBase} (${translatedErrors.join(" • ")})`);
+        } else {
+          setErrorMessage(translatedBase);
+        }
         return;
       }
 
@@ -682,7 +696,7 @@ export default function LoginPage() {
 
           {/* ── STEP 1: Credentials Form ── */}
           {step === "credentials" && (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-4">
               {/* Agency Selector */}
               {role === "SUPER_ADMIN" ? (
                 <div>
@@ -727,13 +741,13 @@ export default function LoginPage() {
                     name="nationalNumber"
                     type="text"
                     required
-                    autoComplete="username"
+                    autoComplete="off"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="أدخل رقم الهوية"
                     className="w-full bg-[#F1F6F4] border border-[#E7EEEB] rounded-xl py-3 px-4 pe-12 focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] placeholder-[#6D898A]/60"
                   />
-                  <User className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A]" />
+                  <User className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] pointer-events-none" />
                 </div>
               </div>
 
@@ -746,15 +760,32 @@ export default function LoginPage() {
                   <input
                     id="password"
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     required
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full bg-[#F1F6F4] border border-[#E7EEEB] rounded-xl py-3 px-4 pe-12 focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] placeholder-[#6D898A]/60"
+                    className="w-full bg-[#F1F6F4] border border-[#E7EEEB] rounded-xl py-3 ps-4 pe-20 focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] placeholder-[#6D898A]/60"
                   />
-                  <Lock className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A]" />
+                  <div className="absolute end-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                      aria-pressed={showPassword}
+                      title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                      className="p-1 rounded-lg text-[#6D898A] hover:text-[#0C4A4E] hover:bg-[#E7EEEB]/70 focus:outline-none focus:ring-2 focus:ring-[#178A86]/40 transition-colors cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                    <span className="h-4 w-px bg-[#D7E3DF]" aria-hidden="true" />
+                    <Lock className="w-5 h-5 text-[#6D898A] pointer-events-none" aria-hidden="true" />
+                  </div>
                 </div>
                 <div className="flex justify-end mt-1.5">
                   <a
@@ -797,7 +828,7 @@ export default function LoginPage() {
 
           {/* ── STEP 2: Device OTP Verification ── */}
           {step === "device_otp" && (
-            <form onSubmit={handleDeviceVerify} className="space-y-5">
+            <form onSubmit={handleDeviceVerify} autoComplete="off" className="space-y-5">
               <div className="text-center">
                 <div className="w-14 h-14 rounded-2xl bg-[#E6F1EE] text-[#0C4A4E] mx-auto flex items-center justify-center mb-3">
                   <KeyRound className="w-7 h-7" />
@@ -816,6 +847,8 @@ export default function LoginPage() {
                   type="text"
                   required
                   maxLength={6}
+                  autoComplete="off"
+                  inputMode="numeric"
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                   placeholder="000000"

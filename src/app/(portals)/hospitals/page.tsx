@@ -21,6 +21,7 @@ import { employeesService } from "@/lib/api/employeesService";
 import { HospitalDashboardMetrics } from "@/types/hospitals";
 import { Employee } from "@/types/admin";
 import { useAuth } from "@/context/AuthContext";
+import { formatDateTime } from "@/lib/utils";
 
 export default function HospitalsDashboardPage() {
   const { user } = useAuth();
@@ -116,6 +117,7 @@ export default function HospitalsDashboardPage() {
           <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
+            autoComplete="off"
             value={patientSearch}
             onChange={(e) => setPatientSearch(e.target.value)}
             placeholder="أدخل الرقم الوطني للمريض (مثال: 01010000001)..."
@@ -123,14 +125,14 @@ export default function HospitalsDashboardPage() {
           />
         </div>
         <Link
-          href={`/hospitals/records?nid=${encodeURIComponent(patientSearch || "01010000001")}`}
+          href={patientSearch.trim() ? `/hospitals/records?nid=${encodeURIComponent(patientSearch.trim())}` : "/hospitals/records"}
           className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
         >
           <span>فتح السجل الطبي</span>
           <Eye className="w-3.5 h-3.5" />
         </Link>
         <Link
-          href={`/hospitals/emergency?nid=${encodeURIComponent(patientSearch || "01010000001")}`}
+          href={patientSearch.trim() ? `/hospitals/emergency?nid=${encodeURIComponent(patientSearch.trim())}` : "/hospitals/emergency"}
           className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <span>فرز طوارئ</span>
@@ -325,7 +327,7 @@ export default function HospitalsDashboardPage() {
                 >
                   <div className="flex justify-between items-start mb-1">
                     <span className="font-bold text-[#052F31]">{log.doctorName}</span>
-                    <span className="text-[11px] text-slate-500 font-mono">{log.timestamp}</span>
+                    <span className="text-[11px] text-slate-500 font-mono" dir="ltr">{formatDateTime(log.timestamp)}</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
                     <span>الإجراء: <strong className="text-slate-800">{log.action}</strong></span>

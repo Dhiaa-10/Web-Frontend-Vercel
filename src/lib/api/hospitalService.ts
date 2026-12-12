@@ -18,6 +18,7 @@
  */
 
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import {
   MedicalRecord,
   HospitalDashboardMetrics,
@@ -53,7 +54,7 @@ class HttpHospitalService implements IHospitalService {
       const res = await apiClient.get<HospitalDashboardMetrics>("/api/hospitals/metrics");
       return res.data;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`GET /api/hospitals/metrics — ${msg}`);
     }
   }
@@ -66,7 +67,7 @@ class HttpHospitalService implements IHospitalService {
       );
       return res.data ?? [];
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`GET /api/hospitals/records — ${msg}`);
     }
   }
@@ -76,7 +77,7 @@ class HttpHospitalService implements IHospitalService {
       const res = await apiClient.get<MedicalRecord>(`/api/hospitals/records/${nid}`);
       return res.data ?? null;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`GET /api/hospitals/records/${nid} — ${msg}`);
     }
   }
@@ -86,7 +87,7 @@ class HttpHospitalService implements IHospitalService {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/diagnoses", dto);
       return res.data;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`POST /api/hospitals/records/diagnoses — ${msg}`);
     }
   }
@@ -96,7 +97,7 @@ class HttpHospitalService implements IHospitalService {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/operations", dto);
       return res.data;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`POST /api/hospitals/records/operations — ${msg}`);
     }
   }
@@ -106,7 +107,7 @@ class HttpHospitalService implements IHospitalService {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/chronic-diseases", dto);
       return res.data;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(`POST /api/hospitals/records/chronic-diseases — ${msg}`);
     }
   }
@@ -119,7 +120,7 @@ class HttpHospitalService implements IHospitalService {
       );
       return res.data;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
       throw new ServiceUnavailableError(
         `PATCH /api/hospitals/records/${dto.recordId}/visibility — ${msg}`
       );

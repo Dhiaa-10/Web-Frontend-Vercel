@@ -29,6 +29,7 @@ import {
   CitizenAccountStatusDto,
 } from "@/lib/api/authService";
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 function ActivationsContent() {
   const searchParams = useSearchParams();
@@ -50,8 +51,20 @@ function ActivationsContent() {
     message: string;
   } | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("عدم تطابق البيانات أو الوثائق الرسمية");
+  const [rejectionReason, setRejectionReason] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
+
+  const openRejectModal = () => {
+    setRejectionReason("");
+    setRejectError(null);
+    setRejectModalOpen(true);
+  };
+
+  const closeRejectModal = () => {
+    setRejectModalOpen(false);
+    setRejectionReason("");
+    setRejectError(null);
+  };
 
   const showNotification = (
     type: "success" | "error" | "info",
@@ -175,14 +188,19 @@ function ActivationsContent() {
   // Reject Activation
   const handleRejectSubmit = async () => {
     if (!citizen) return;
+    if (!rejectionReason.trim()) {
+      const msg = "يرجى اختيار سبب رفض التفعيل.";
+      setRejectError(msg);
+      showNotification("error", msg);
+      return;
+    }
 
     try {
       await civilRegistryService.rejectActivation(
         citizen.nationalNumber,
         rejectionReason
       );
-      setRejectModalOpen(false);
-      setRejectError(null);
+      closeRejectModal();
       showNotification("info", "تم توثيق رفض التفعيل في سجل الأمان المركزي.");
     } catch (err: any) {
       const errMsg = err?.message || "فشلت عملية الرفض.";
@@ -329,7 +347,7 @@ function ActivationsContent() {
                       <div>
                         <span className="text-slate-500 block">تاريخ ومحل الميلاد:</span>
                         <strong className="text-slate-800">
-                          {citizen.dateOfBirth} ({citizen.placeOfBirth})
+                          <span dir="ltr" className="font-mono inline-block">{formatDate(citizen.dateOfBirth)}</span> ({citizen.placeOfBirth})
                         </strong>
                       </div>
                       <div>
@@ -412,11 +430,17 @@ function ActivationsContent() {
                     <div>
                       <span className="text-slate-500 block">تاريخ التسجيل / التفعيل:</span>
                       <strong className="text-slate-800 font-mono">
-                        {accountInfo.activatedAt
-                          ? `مفعل: ${new Date(accountInfo.activatedAt).toLocaleDateString("ar-YE")}`
-                          : accountInfo.createdAt
-                          ? `مسجل: ${new Date(accountInfo.createdAt).toLocaleDateString("ar-YE")}`
-                          : "—"}
+                        {accountInfo.activatedAt ? (
+                          <>
+                            مفعل: <span dir="ltr" className="inline-block">{formatDate(accountInfo.activatedAt)}</span>
+                          </>
+                        ) : accountInfo.createdAt ? (
+                          <>
+                            مسجل: <span dir="ltr" className="inline-block">{formatDate(accountInfo.createdAt)}</span>
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </strong>
                     </div>
                   </div>
@@ -445,7 +469,7 @@ function ActivationsContent() {
                     </button>
 
                     <button
-                      onClick={() => setRejectModalOpen(true)}
+                      onClick={openRejectModal}
                       disabled={activating}
                       className="sm:w-44 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 py-4 px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                     >
@@ -486,7 +510,7 @@ function ActivationsContent() {
                 <span>رفض طلب التفعيل</span>
               </h3>
               <button
-                onClick={() => setRejectModalOpen(false)}
+                onClick={closeRejectModal}
                 className="p-1 text-slate-400 hover:text-slate-600"
               >
                 <X className="w-5 h-5" />
@@ -502,6 +526,7 @@ function ActivationsContent() {
               onChange={(e) => setRejectionReason(e.target.value)}
               className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 mb-4 focus:outline-none focus:border-[#0C4A4E]"
             >
+              <option value="">اختر سبب الرفض...</option>
               <option value="عدم تطابق البيانات أو الوثائق الرسمية">
                 عدم تطابق البيانات أو الوثائق الرسمية
               </option>
@@ -525,7 +550,7 @@ function ActivationsContent() {
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
-                onClick={() => setRejectModalOpen(false)}
+                onClick={closeRejectModal}
                 className="px-4 py-2 text-xs font-bold text-slate-600 rounded-lg border border-slate-300 hover:bg-slate-50"
               >
                 إلغاء

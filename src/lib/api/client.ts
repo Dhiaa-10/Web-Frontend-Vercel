@@ -1,5 +1,12 @@
 import { ApiResponse } from "@/types/api";
-import { getToken, getRefreshToken, saveAuthTokens, clearAuthStorage } from "./tokenStorage";
+import {
+  getToken,
+  getRefreshToken,
+  saveAuthTokens,
+  clearAuthStorage,
+  isTokenExpired,
+  dispatchAuthExpired,
+} from "./tokenStorage";
 import { translateBackendError } from "@/lib/utils/errorTranslator";
 
 /**
@@ -13,6 +20,7 @@ import { translateBackendError } from "@/lib/utils/errorTranslator";
  *   or falls back to the hosted backend URL.
  */
 const DEFAULT_BACKEND_URL = "https://huwiyati-base.runasp.net";
+const REFRESH_LOCK_NAME = "hwyati_refresh_token_lock";
 
 export function getApiBaseUrl(): string {
   if (typeof window !== "undefined") {
@@ -63,25 +71,39 @@ class ApiClient {
   }
 
   /**
-   * Concurrency-deduplicated refresh token handler.
-   * If multiple API calls fail with 401 at the same time,
-   * only a single refresh request is sent to the backend.
+   * Executes the actual refresh rotation inside an optional cross-tab lock.
+   * Re-checks localStorage inside the lock so if another tab already rotated the
+   * single-use refresh token, this tab immediately adopts the fresh JWT without
+   * triggering a duplicate rotation (which would fail with HTTP 400).
    */
-  public async refreshToken(): Promise<string | null> {
-    if (this.refreshPromise) {
-      return this.refreshPromise;
-    }
+  private async performLockedRefresh(failedAccessToken?: string): Promise<string | null> {
+    const runRefresh = async (): Promise<string | null> => {
+      const latestToken = getToken();
+      const latestRefreshToken = getRefreshToken();
 
-    this.refreshPromise = (async () => {
+      // 1. Another tab already rotated the token after our 401
+      if (
+        failedAccessToken &&
+        latestToken &&
+        latestToken !== failedAccessToken &&
+        !isTokenExpired(latestToken, 10)
+      ) {
+        return latestToken;
+      }
+
+      // 2. Proactive refresh: another tab already refreshed the token while we waited for the lock
+      if (!failedAccessToken && latestToken && !isTokenExpired(latestToken, 30)) {
+        return latestToken;
+      }
+
+      // 3. Tokens are missing (e.g., verify-device session without refresh token, or another tab logged out)
+      if (!latestToken || !latestRefreshToken) {
+        clearAuthStorage();
+        dispatchAuthExpired("missing_refresh_token");
+        return null;
+      }
+
       try {
-        const currentToken = getToken();
-        const currentRefreshToken = getRefreshToken();
-
-        if (!currentToken || !currentRefreshToken) {
-          clearAuthStorage();
-          return null;
-        }
-
         const res = await fetch(`${this.baseUrl}/api/v1/Auth/refresh-token`, {
           method: "POST",
           headers: {
@@ -89,32 +111,91 @@ class ApiClient {
             Accept: "application/json",
           },
           body: JSON.stringify({
-            token: currentToken,
-            refreshToken: currentRefreshToken,
+            token: latestToken,
+            refreshToken: latestRefreshToken,
           }),
         });
 
+        // Backend returns HTTP 400 on invalid/used/revoked/expired refresh token, 404 if user missing.
+        // Treat ANY non-2xx response as fatal session expiry unless another tab already stored a fresh token.
         if (!res.ok) {
+          const postFailureToken = getToken();
+          if (
+            postFailureToken &&
+            postFailureToken !== latestToken &&
+            !isTokenExpired(postFailureToken, 10)
+          ) {
+            return postFailureToken;
+          }
           clearAuthStorage();
+          dispatchAuthExpired(`refresh_http_${res.status}`);
           return null;
         }
 
         const json = await res.json();
-        if (json.isSuccess && json.data?.token) {
-          saveAuthTokens(json.data.token, json.data.refreshToken);
-          return json.data.token as string;
+        const newAccessToken: string | undefined =
+          json?.data?.token || json?.data?.accessToken;
+        const newRefreshToken: string | undefined = json?.data?.refreshToken;
+
+        if (json?.isSuccess && newAccessToken) {
+          saveAuthTokens(newAccessToken, newRefreshToken);
+          return newAccessToken;
         }
 
+        const postFailureToken = getToken();
+        if (
+          postFailureToken &&
+          postFailureToken !== latestToken &&
+          !isTokenExpired(postFailureToken, 10)
+        ) {
+          return postFailureToken;
+        }
         clearAuthStorage();
+        dispatchAuthExpired("refresh_rejected");
         return null;
       } catch (err) {
         console.error("Token refresh failed:", err);
+        const postErrorToken = getToken();
+        if (
+          postErrorToken &&
+          postErrorToken !== latestToken &&
+          !isTokenExpired(postErrorToken, 10)
+        ) {
+          return postErrorToken;
+        }
         clearAuthStorage();
+        dispatchAuthExpired("refresh_network_error");
         return null;
-      } finally {
-        this.refreshPromise = null;
       }
-    })();
+    };
+
+    // Use Web Locks API when available to serialize single-use refresh rotation across tabs
+    if (
+      typeof navigator !== "undefined" &&
+      "locks" in navigator &&
+      navigator.locks &&
+      typeof navigator.locks.request === "function"
+    ) {
+      return navigator.locks.request(REFRESH_LOCK_NAME, async () => runRefresh());
+    }
+
+    return runRefresh();
+  }
+
+  /**
+   * Concurrency-deduplicated & multi-tab-safe refresh token handler.
+   * - Within one tab: deduplicates concurrent 401s via `this.refreshPromise`.
+   * - Across tabs: serializes via `navigator.locks` and re-checks localStorage
+   *   so only one tab rotates the backend's single-use refresh token.
+   */
+  public async refreshToken(failedAccessToken?: string): Promise<string | null> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = this.performLockedRefresh(failedAccessToken).finally(() => {
+      this.refreshPromise = null;
+    });
 
     return this.refreshPromise;
   }
@@ -128,14 +209,23 @@ class ApiClient {
       if (res.status === 204 || res.ok) {
         return { isSuccess: true, statusCode: res.status, message: "OK", data: undefined as T };
       }
-      throw new Error(`HTTP Error (${res.status}): Empty response`);
+      if (res.status === 401) {
+        throw new Error("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.");
+      }
+      if (res.status === 403) {
+        throw new Error("ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.");
+      }
+      throw new Error(translateBackendError(`HTTP ${res.status}`));
     }
 
     let json: ApiResponse<T>;
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Error(`HTTP Error (${res.status}): ${text}`);
+      if (res.status === 401) {
+        throw new Error("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.");
+      }
+      throw new Error(translateBackendError(text || `HTTP ${res.status}`));
     }
 
     if (!res.ok || json.isSuccess === false) {
@@ -167,6 +257,7 @@ class ApiClient {
     isRetry = false
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${endpoint}`;
+    const usedToken = getToken();
     const headers = this.getHeaders();
 
     const init: RequestInit = {
@@ -177,20 +268,31 @@ class ApiClient {
       init.body = JSON.stringify(body);
     }
 
-    const res = await fetch(url, init);
+    let res: Response;
+    try {
+      res = await fetch(url, init);
+    } catch (err) {
+      throw new Error(
+        translateBackendError(err instanceof Error ? err.message : "Failed to fetch")
+      );
+    }
 
-    // If 401 and not already retrying, attempt token refresh unless calling auth endpoints
-    if (
-      res.status === 401 &&
-      !isRetry &&
-      !endpoint.includes("/Auth/refresh-token") &&
-      !endpoint.includes("/Auth/login")
-    ) {
-      const newToken = await this.refreshToken();
+    const isAuthEndpoint =
+      endpoint.includes("/Auth/refresh-token") ||
+      endpoint.includes("/Auth/login") ||
+      endpoint.includes("/Auth/verify-device");
+
+    // If 401 and not already retrying, attempt multi-tab-safe token refresh
+    if (res.status === 401 && !isRetry && !isAuthEndpoint) {
+      const newToken = await this.refreshToken(usedToken ?? undefined);
       if (newToken) {
         // Re-execute with refreshed token
         return this.request<T>(method, endpoint, body, true);
       }
+    } else if (res.status === 401 && isRetry && !isAuthEndpoint) {
+      // Even after refreshing, backend rejected the token — force session expiration
+      clearAuthStorage();
+      dispatchAuthExpired("unauthorized_after_refresh");
     }
 
     return this.handleResponse<T>(res);

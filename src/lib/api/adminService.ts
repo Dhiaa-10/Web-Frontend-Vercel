@@ -5,7 +5,6 @@ import {
   Organization,
   OrganizationBranch,
   Employee,
-  AuditLog,
   AdminDashboardMetrics,
   SystemSettings,
   CreateBranchDto,
@@ -13,10 +12,11 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
   OrganizationFilterParams,
-  AuditLogFilterParams,
   OrganizationAdmin,
   AssignAdminDto,
   UpdateAdminDto,
+  RequestTransferSuperAdminDto,
+  ConfirmTransferSuperAdminDto,
 } from "@/types/admin";
 import { filesService } from "./filesService";
 
@@ -159,6 +159,13 @@ export interface IAdminService {
   updateAdmin(id: string, dto: UpdateAdminDto): Promise<OrganizationAdmin>;
   removeAdmin(id: string): Promise<boolean>;
   restoreAdmin(id: string): Promise<boolean>;
+  // SuperAdmin Transfer (2-step OTP flow)
+  requestTransferSuperAdmin(
+    dto: RequestTransferSuperAdminDto
+  ): Promise<{ success: boolean; message: string }>;
+  confirmTransferSuperAdmin(
+    dto: ConfirmTransferSuperAdminDto
+  ): Promise<{ success: boolean; message: string }>;
   // Citizens â€” read-only lookup (requires SuperAdmin auth fix on backend)
   getCitizens(): Promise<CitizenLookup[]>;
   // Employees - used by Admin portals
@@ -167,8 +174,6 @@ export interface IAdminService {
   updateEmployee(id: string, dto: UpdateEmployeeDto): Promise<Employee>;
   toggleEmployeeStatus(id: string, currentStatus?: boolean): Promise<Employee>;
   deleteEmployee(id: string): Promise<boolean>;
-  // Audit Logs - no backend endpoint yet
-  getAuditLogs(params?: AuditLogFilterParams): Promise<PaginatedResponse<AuditLog>>;
   // System Settings - localStorage only
   getSystemSettings(): Promise<SystemSettings>;
   updateSystemSettings(settings: Partial<SystemSettings>): Promise<SystemSettings>;
@@ -334,6 +339,39 @@ class HttpAdminService implements IAdminService {
     return true;
   }
 
+  // SuperAdmin Transfer (2-step high-security OTP flow)
+  async requestTransferSuperAdmin(
+    dto: RequestTransferSuperAdminDto
+  ): Promise<{ success: boolean; message: string }> {
+    const res = await apiClient.post<boolean>(
+      "/api/v1/Admins/transfer-superadmin/request",
+      {
+        superAdminNationalNumber: dto.superAdminNationalNumber.trim(),
+        currentPassword: dto.currentPassword,
+      }
+    );
+    return {
+      success: res.isSuccess && res.data !== false,
+      message: res.message || "تم إرسال رمز التحقق الأمني إلى بريدك الإلكتروني المسجل.",
+    };
+  }
+
+  async confirmTransferSuperAdmin(
+    dto: ConfirmTransferSuperAdminDto
+  ): Promise<{ success: boolean; message: string }> {
+    const res = await apiClient.post<boolean>(
+      "/api/v1/Admins/transfer-superadmin/confirm",
+      {
+        targetNationalNumber: dto.targetNationalNumber.trim(),
+        otpCode: dto.otpCode.trim(),
+      }
+    );
+    return {
+      success: res.isSuccess && res.data !== false,
+      message: res.message || "تم نقل صلاحية السوبر أدمن بنجاح.",
+    };
+  }
+
   // -------------------------------------------------------------------------
   // Citizens - SuperAdmin Central Registry
   // -------------------------------------------------------------------------
@@ -496,11 +534,6 @@ class HttpAdminService implements IAdminService {
   async deleteEmployee(id: string): Promise<boolean> {
     await apiClient.delete<void>('/api/v1/Employees/' + id);
     return true;
-  }
-
-  // Audit Logs - no backend endpoint yet, returns empty
-  async getAuditLogs(_params?: AuditLogFilterParams): Promise<PaginatedResponse<AuditLog>> {
-    return { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0, hasNextPage: false, hasPreviousPage: false };
   }
 
   // System Settings - localStorage only, no backend endpoint

@@ -27,6 +27,7 @@ import {
   BorderPortType,
 } from "@/types/passports";
 import { useAuth } from "@/context/AuthContext";
+import { formatDate, formatDateTime } from "@/lib/utils";
 
 export default function TravelRecordsAndPortsPage() {
   const { user } = useAuth();
@@ -46,11 +47,11 @@ export default function TravelRecordsAndPortsPage() {
   const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   // Travel Form state
-  const [movementType, setMovementType] = useState<TravelMovementType>("Exit");
-  const [selectedPort, setSelectedPort] = useState("مطار صنعاء الدولي");
+  const [movementType, setMovementType] = useState<TravelMovementType | "">("");
+  const [selectedPort, setSelectedPort] = useState("");
   const [portType, setPortType] = useState<BorderPortType>("Airport");
-  const [country, setCountry] = useState("المملكة العربية السعودية");
-  const [flightNumber, setFlightNumber] = useState("IY-601");
+  const [country, setCountry] = useState("");
+  const [flightNumber, setFlightNumber] = useState("");
   const [securityNotes, setSecurityNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [movementAlert, setMovementAlert] = useState<{
@@ -73,11 +74,6 @@ export default function TravelRecordsAndPortsPage() {
       ]);
       setAvailablePassports(passportsList);
       setRecords(travelRes.items);
-
-      if (passportsList.length > 0) {
-        setScannedPassportNumber(passportsList[0].passportNumber);
-        setActivePassport(passportsList[0]);
-      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -129,15 +125,30 @@ export default function TravelRecordsAndPortsPage() {
     }
   };
 
+  const resetMovementForm = () => {
+    setMovementType("");
+    setSelectedPort("");
+    setCountry("");
+    setFlightNumber("");
+    setSecurityNotes("");
+  };
+
   const handleRecordMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePassport) return;
+    if (!movementType || !selectedPort || !country) {
+      setMovementAlert({
+        type: "danger",
+        text: "يرجى اختيار نوع الحركة والمنفذ الحدودي والدولة قبل الاعتماد.",
+      });
+      return;
+    }
 
     setSubmitting(true);
     setMovementAlert(null);
 
     try {
-      const todayDate = new Date().toISOString().split("T")[0];
+      const todayDate = formatDate(new Date());
       await passportsService.addTravelRecord({
         passportNumber: activePassport.passportNumber,
         issuingBranchId: defaultBranchId,
@@ -152,6 +163,8 @@ export default function TravelRecordsAndPortsPage() {
           movementType === "Entry" ? "دخول" : "مغادرة"
         } للجواز رقم ${activePassport.passportNumber} بنجاح عبر ${selectedPort}.`,
       });
+
+      resetMovementForm();
 
       // Refresh records list
       await loadTravelRecords();
@@ -276,6 +289,7 @@ export default function TravelRecordsAndPortsPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
+                  autoComplete="off"
                   value={scannedPassportNumber}
                   onChange={(e) => setScannedPassportNumber(e.target.value)}
                   placeholder="مثال: 05001000001 أو 01011135650"
@@ -403,7 +417,7 @@ export default function TravelRecordsAndPortsPage() {
                     <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
                       <span className="text-gray-400 text-[10px]">تاريخ الانتهاء:</span>
                       <p className="font-bold text-gray-800 font-mono mt-0.5">
-                        {activePassport.expiryDate} (ساري الصلاحية)
+                        <span dir="ltr">{formatDate(activePassport.expiryDate)}</span>
                       </p>
                     </div>
 
@@ -446,7 +460,7 @@ export default function TravelRecordsAndPortsPage() {
           </div>
         </div>
 
-        <form onSubmit={handleRecordMovement} className="space-y-4">
+        <form onSubmit={handleRecordMovement} autoComplete="off" className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* Movement Type Toggle */}
             <div className="space-y-1.5">
@@ -482,8 +496,9 @@ export default function TravelRecordsAndPortsPage() {
 
             {/* Port Selection */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">المنفذ الحدودي:</label>
+              <label className="text-xs font-bold text-gray-700">المنفذ الحدودي *</label>
               <select
+                required
                 value={selectedPort}
                 onChange={(e) => {
                   setSelectedPort(e.target.value);
@@ -491,6 +506,7 @@ export default function TravelRecordsAndPortsPage() {
                 }}
                 className="w-full p-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:border-[#0C4A4E] bg-white"
               >
+                <option value="" disabled>اختر المنفذ الحدودي...</option>
                 <option value="مطار صنعاء الدولي">مطار صنعاء الدولي (جوي)</option>
                 <option value="مطار عدن الدولي">مطار عدن الدولي (جوي)</option>
                 <option value="منفذ الوديعة البري">منفذ الوديعة البري (بري)</option>
@@ -502,13 +518,15 @@ export default function TravelRecordsAndPortsPage() {
             {/* Destination/Origin Country */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700">
-                {movementType === "Exit" ? "وجهة السفر (المقصد):" : "بلد القدوم:"}
+                {movementType === "Entry" ? "بلد القدوم *" : "وجهة السفر (المقصد) *"}
               </label>
               <select
+                required
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 className="w-full p-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:border-[#0C4A4E] bg-white"
               >
+                <option value="" disabled>اختر الدولة...</option>
                 <option value="المملكة العربية السعودية">المملكة العربية السعودية</option>
                 <option value="جمهورية مصر العربية">جمهورية مصر العربية</option>
                 <option value="المملكة الأردنية الهاشمية">المملكة الأردنية الهاشمية</option>
@@ -535,12 +553,12 @@ export default function TravelRecordsAndPortsPage() {
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="text-[11px] text-gray-500">
-              ضابط المنفذ المعتمد: <strong>النقيب عادل قاسم الأنسي</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
+              ضابط المنفذ المعتمد: <strong>{user?.fullName || "ضابط المنفذ"}</strong> • التوثيق أوتوماتيكي ومربوط بالغرفة المركزية
             </div>
 
             <button
               type="submit"
-              disabled={submitting || !activePassport}
+              disabled={submitting || !activePassport || !movementType || !selectedPort || !country}
               className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 ${
                 activePassport?.isWatchlistBanned
                   ? "bg-rose-600 hover:bg-rose-700 text-white"
@@ -675,14 +693,8 @@ export default function TravelRecordsAndPortsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-5 text-gray-500 tabular-nums">
-                      {new Date(r.timestamp).toLocaleString("ar-YE", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        day: "numeric",
-                        month: "numeric",
-                        year: "numeric",
-                      })}
+                    <td className="py-3 px-5 text-gray-500 tabular-nums font-mono" dir="ltr">
+                      {formatDateTime(r.timestamp)}
                     </td>
                     <td className="py-3 px-5 text-gray-600">{r.officerName}</td>
                     <td className="py-3 px-5 text-center">

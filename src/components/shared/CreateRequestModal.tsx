@@ -30,6 +30,7 @@ import {
 } from "@/types/serviceRequests";
 import { CitizenCivilRecord } from "@/types/civilRegistry";
 import { useNotification } from "@/context/NotificationContext";
+import { DateInput } from "@/components/ui";
 
 interface BranchOption {
   id: string;
@@ -110,13 +111,13 @@ export function CreateRequestModal({
 
   // Dynamic fields
   // 1. National ID Renewal
-  const [maritalStatus, setMaritalStatus] = useState<number>(1);
-  const [governorate, setGovernorate] = useState("أمانة العاصمة");
-  const [district, setDistrict] = useState("السبعين");
-  const [addressDetails, setAddressDetails] = useState("شارع الستين");
+  const [maritalStatus, setMaritalStatus] = useState<string>("");
+  const [governorate, setGovernorate] = useState("");
+  const [district, setDistrict] = useState("");
+  const [addressDetails, setAddressDetails] = useState("");
 
   // 2. Passport Renewal
-  const [passportType, setPassportType] = useState<number>(1);
+  const [passportType, setPassportType] = useState<string>("");
   const [previousPassportNumber, setPreviousPassportNumber] = useState("");
   const [urgentPriority, setUrgentPriority] = useState(false);
 
@@ -128,16 +129,16 @@ export function CreateRequestModal({
   const [motherNationalNumber, setMotherNationalNumber] = useState("");
   const [childFirstName, setChildFirstName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
-  const [placeOfBirth, setPlaceOfBirth] = useState("صنعاء");
-  const [childGender, setChildGender] = useState<number>(1); // 1: Male, 2: Female
-  const [childBloodGroup, setChildBloodGroup] = useState<number>(1); // 1: O+
-  const [hospitalBranchId, setHospitalBranchId] = useState("018f7d9a-2000-7000-8000-000000000003");
+  const [placeOfBirth, setPlaceOfBirth] = useState("");
+  const [childGender, setChildGender] = useState<string>("");
+  const [childBloodGroup, setChildBloodGroup] = useState<string>("");
+  const [hospitalBranchId, setHospitalBranchId] = useState("");
 
   // 5. Death Certificate Registration
   const [deceasedNationalNumber, setDeceasedNationalNumber] = useState("");
   const [deathDate, setDeathDate] = useState("");
-  const [placeOfDeath, setPlaceOfDeath] = useState("صنعاء");
-  const [causeOfDeath, setCauseOfDeath] = useState("طبيعية");
+  const [placeOfDeath, setPlaceOfDeath] = useState("");
+  const [causeOfDeath, setCauseOfDeath] = useState("");
 
   // Photos and attachments
   const [photoUrl, setPhotoUrl] = useState("");
@@ -145,8 +146,48 @@ export function CreateRequestModal({
   const [documentUrl, setDocumentUrl] = useState("");
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
+  const resetAllFields = () => {
+    setErrorMsg(null);
+    setNationalNumber("");
+    setSelectedServiceTypeId("");
+    setSelectedBranchId("");
+    setFoundCitizen(null);
+    setCitizenSearched(false);
+    setSearchingCitizen(false);
+    setMaritalStatus("");
+    setGovernorate("");
+    setDistrict("");
+    setAddressDetails("");
+    setPassportType("");
+    setPreviousPassportNumber("");
+    setUrgentPriority(false);
+    setFamilyNumber("");
+    setFatherNationalNumber("");
+    setMotherNationalNumber("");
+    setChildFirstName("");
+    setDateOfBirth("");
+    setPlaceOfBirth("");
+    setChildGender("");
+    setChildBloodGroup("");
+    setHospitalBranchId("");
+    setDeceasedNationalNumber("");
+    setDeathDate("");
+    setPlaceOfDeath("");
+    setCauseOfDeath("");
+    setPhotoUrl("");
+    setUploadingPhoto(false);
+    setDocumentUrl("");
+    setUploadingDoc(false);
+  };
+
+  const handleClose = () => {
+    resetAllFields();
+    onClose();
+  };
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     setUploadingPhoto(true);
@@ -164,6 +205,7 @@ export function CreateRequestModal({
 
   const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     setUploadingDoc(true);
@@ -180,7 +222,12 @@ export function CreateRequestModal({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      resetAllFields();
+      return;
+    }
+
+    resetAllFields();
 
     const loadData = async () => {
       setLoadingInitial(true);
@@ -255,9 +302,6 @@ export function CreateRequestModal({
         }
 
         setServiceTypes(filteredTypes);
-        if (filteredTypes.length > 0) {
-          setSelectedServiceTypeId(filteredTypes[0].id);
-        }
 
         // Branches
         if (allBranches && allBranches.length > 0) {
@@ -267,14 +311,8 @@ export function CreateRequestModal({
             governorate: b.governorate,
           }));
           setBranches(mapped);
-          setSelectedBranchId(mapped[0]?.id || DEFAULT_BRANCHES[0].id);
         } else {
           setBranches(DEFAULT_BRANCHES);
-          const defaultId =
-            portalType === "passports"
-              ? "018f7d9a-2000-7000-8000-000000000005"
-              : "018f7d9a-2000-7000-8000-000000000001";
-          setSelectedBranchId(defaultId);
         }
       } catch (err) {
         console.warn("Failed to load initial dropdown data:", err);
@@ -351,16 +389,24 @@ export function CreateRequestModal({
     const sCode = selectedService?.code || "";
 
     if (sCode === "NATIONAL_ID_RENEWAL") {
+      if (!maritalStatus) {
+        setErrorMsg("يرجى اختيار الحالة الاجتماعية.");
+        return;
+      }
       requestDataJson = {
         nationalNumber: natNum,
         maritalStatus: Number(maritalStatus),
-        governorate: governorate || "أمانة العاصمة",
-        district: district || "معين",
-        addressDetails: addressDetails || "شارع الستين",
+        governorate: governorate.trim(),
+        district: district.trim(),
+        addressDetails: addressDetails.trim(),
         photoUrl: photoUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
     } else if (sCode === "PASSPORT_RENEWAL") {
+      if (!passportType) {
+        setErrorMsg("يرجى اختيار نوع جواز السفر.");
+        return;
+      }
       requestDataJson = {
         nationalNumber: natNum,
         passportType: Number(passportType),
@@ -395,19 +441,31 @@ export function CreateRequestModal({
         setErrorMsg("تاريخ ميلاد المولود مطلوب.");
         return;
       }
+      if (!childGender) {
+        setErrorMsg("يرجى اختيار جنس المولود.");
+        return;
+      }
+      if (!childBloodGroup) {
+        setErrorMsg("يرجى اختيار فصيلة دم المولود.");
+        return;
+      }
+      if (!hospitalBranchId) {
+        setErrorMsg("يرجى اختيار مستشفى الولادة.");
+        return;
+      }
 
       requestDataJson = {
         fatherNationalNumber: fatherNationalNumber.trim(),
         motherNationalNumber: motherNationalNumber.trim(),
         firstName: childFirstName.trim(),
         dateOfBirth,
-        placeOfBirth: placeOfBirth || "صنعاء",
+        placeOfBirth: placeOfBirth.trim(),
         gender: Number(childGender),
         bloodGroup: Number(childBloodGroup),
-        governorate: governorate || "أمانة العاصمة",
-        district: district || "السبعين",
-        addressDetails: addressDetails || "حي السلام",
-        hospitalBranchId: hospitalBranchId || "018f7d9a-2000-7000-8000-000000000003",
+        governorate: governorate.trim(),
+        district: district.trim(),
+        addressDetails: addressDetails.trim(),
+        hospitalBranchId,
         familyId: "018f7d9a-3000-7000-8000-000000000001",
         issuingBranchId: selectedBranchId,
       };
@@ -424,9 +482,9 @@ export function CreateRequestModal({
       requestDataJson = {
         nationalNumber: deceasedNationalNumber.trim(),
         deathDate,
-        placeOfDeath: placeOfDeath || "صنعاء",
-        causeOfDeath: causeOfDeath || "طبيعية",
-        hospitalBranchId: hospitalBranchId || "018f7d9a-2000-7000-8000-000000000003",
+        placeOfDeath: placeOfDeath.trim(),
+        causeOfDeath: causeOfDeath.trim(),
+        hospitalBranchId: hospitalBranchId || undefined,
         issuingBranchId: selectedBranchId,
       };
     }
@@ -443,6 +501,7 @@ export function CreateRequestModal({
 
       const result = await serviceRequestsService.createRequestOnBehalf(command);
       toast.success(`تم تقديم طلب الخدمة بنجاح برقم: ${result.requestNumber || ""}`);
+      resetAllFields();
       onSuccess(result);
       onClose();
     } catch (err: unknown) {
@@ -475,7 +534,7 @@ export function CreateRequestModal({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
@@ -483,7 +542,7 @@ export function CreateRequestModal({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 text-xs">
+        <form onSubmit={handleSubmit} autoComplete="off" className="p-6 space-y-6 text-xs">
           {errorMsg && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2.5 text-rose-800 font-semibold animate-fade-in">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -572,10 +631,12 @@ export function CreateRequestModal({
                 <span className="text-rose-500">*</span>
               </label>
               <select
+                required
                 value={selectedServiceTypeId}
                 onChange={(e) => setSelectedServiceTypeId(e.target.value)}
                 className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
               >
+                <option value="">اختر نوع الخدمة...</option>
                 {serviceTypes.map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.name} ({st.code})
@@ -591,10 +652,12 @@ export function CreateRequestModal({
                 <span className="text-rose-500">*</span>
               </label>
               <select
+                required
                 value={selectedBranchId}
                 onChange={(e) => setSelectedBranchId(e.target.value)}
                 className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
               >
+                <option value="">اختر الفرع المنفذ...</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -617,48 +680,52 @@ export function CreateRequestModal({
             {selectedService?.code === "NATIONAL_ID_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">الحالة الاجتماعية</label>
+                  <label className="font-semibold text-slate-700">
+                    الحالة الاجتماعية <span className="text-rose-500">*</span>
+                  </label>
                   <select
+                    required
                     value={maritalStatus}
-                    onChange={(e) => setMaritalStatus(Number(e.target.value))}
+                    onChange={(e) => setMaritalStatus(e.target.value)}
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   >
-                    <option value={1}>أعزب (Single)</option>
-                    <option value={2}>متزوج (Married)</option>
-                    <option value={3}>مطلق (Divorced)</option>
-                    <option value={4}>أرمل (Widowed)</option>
+                    <option value="">اختر الحالة الاجتماعية...</option>
+                    <option value="1">أعزب (Single)</option>
+                    <option value="2">متزوج (Married)</option>
+                    <option value="3">مطلق (Divorced)</option>
+                    <option value="4">أرمل (Widowed)</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">المحافظة</label>
+                  <label className="font-semibold text-slate-700">محافظة السكن الحالي</label>
                   <input
                     type="text"
                     value={governorate}
                     onChange={(e) => setGovernorate(e.target.value)}
-                    placeholder="مثال: أمانة العاصمة"
+                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">المديرية</label>
+                  <label className="font-semibold text-slate-700">المديرية (السكن الحالي)</label>
                   <input
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="مثال: السبعين"
+                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">تفاصيل العنوان</label>
+                  <label className="font-semibold text-slate-700">تفاصيل العنوان الحالي (الحي / الشارع)</label>
                   <input
                     type="text"
                     value={addressDetails}
                     onChange={(e) => setAddressDetails(e.target.value)}
-                    placeholder="مثال: شارع الستين - جوار البريد"
+                    placeholder="الحي، الشارع، رقم المنزل"
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   />
                 </div>
@@ -728,15 +795,19 @@ export function CreateRequestModal({
             {selectedService?.code === "PASSPORT_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">نوع جواز السفر</label>
+                  <label className="font-semibold text-slate-700">
+                    نوع جواز السفر <span className="text-rose-500">*</span>
+                  </label>
                   <select
+                    required
                     value={passportType}
-                    onChange={(e) => setPassportType(Number(e.target.value))}
+                    onChange={(e) => setPassportType(e.target.value)}
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   >
-                    <option value={1}>جواز سفر عادي (Regular)</option>
-                    <option value={2}>جواز سفر دبلوماسي (Diplomatic)</option>
-                    <option value={3}>جواز سفر خاص (Special)</option>
+                    <option value="">اختر نوع الجواز...</option>
+                    <option value="1">جواز سفر عادي (Regular)</option>
+                    <option value="2">جواز سفر دبلوماسي (Diplomatic)</option>
+                    <option value="3">جواز سفر خاص (Special)</option>
                   </select>
                 </div>
 
@@ -895,62 +966,75 @@ export function CreateRequestModal({
                   <label className="font-semibold text-slate-700">
                     تاريخ الميلاد <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
+                    required
                     value={dateOfBirth}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    onChange={(val) => setDateOfBirth(val)}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">جنس المولود</label>
+                  <label className="font-semibold text-slate-700">
+                    جنس المولود <span className="text-rose-500">*</span>
+                  </label>
                   <select
+                    required
                     value={childGender}
-                    onChange={(e) => setChildGender(Number(e.target.value))}
+                    onChange={(e) => setChildGender(e.target.value)}
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   >
-                    <option value={1}>ذكر (Male)</option>
-                    <option value={2}>أنثى (Female)</option>
+                    <option value="">اختر الجنس...</option>
+                    <option value="1">ذكر (Male)</option>
+                    <option value="2">أنثى (Female)</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">فصيلة الدم</label>
+                  <label className="font-semibold text-slate-700">
+                    فصيلة الدم <span className="text-rose-500">*</span>
+                  </label>
                   <select
+                    required
                     value={childBloodGroup}
-                    onChange={(e) => setChildBloodGroup(Number(e.target.value))}
+                    onChange={(e) => setChildBloodGroup(e.target.value)}
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
                   >
-                    <option value={1}>O+</option>
-                    <option value={2}>O-</option>
-                    <option value={3}>A+</option>
-                    <option value={4}>A-</option>
-                    <option value={5}>B+</option>
-                    <option value={6}>B-</option>
-                    <option value={7}>AB+</option>
-                    <option value={8}>AB-</option>
+                    <option value="">اختر فصيلة الدم...</option>
+                    <option value="1">O+</option>
+                    <option value="2">O-</option>
+                    <option value="3">A+</option>
+                    <option value="4">A-</option>
+                    <option value="5">B+</option>
+                    <option value="6">B-</option>
+                    <option value="7">AB+</option>
+                    <option value="8">AB-</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">مكان الميلاد</label>
+                  <label className="font-semibold text-slate-700">
+                    محل الميلاد (المدينة / المحافظة التي وُلد فيها)
+                  </label>
                   <input
                     type="text"
                     value={placeOfBirth}
                     onChange={(e) => setPlaceOfBirth(e.target.value)}
-                    placeholder="مثال: صنعاء"
+                    placeholder="مثلاً: صنعاء، عدن، تعز..."
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">مستشفى الولادة</label>
+                  <label className="font-semibold text-slate-700">
+                    مستشفى الولادة <span className="text-rose-500">*</span>
+                  </label>
                   <select
+                    required
                     value={hospitalBranchId}
                     onChange={(e) => setHospitalBranchId(e.target.value)}
                     className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
                   >
+                    <option value="">اختر مستشفى الولادة...</option>
                     <option value="018f7d9a-2000-7000-8000-000000000003">
                       مستشفى الثورة العام النموذجي
                     </option>
@@ -958,6 +1042,41 @@ export function CreateRequestModal({
                       مستشفى الجمهوري التعليمي
                     </option>
                   </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">محافظة السكن الحالي</label>
+                  <input
+                    type="text"
+                    value={governorate}
+                    onChange={(e) => setGovernorate(e.target.value)}
+                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
+                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">المديرية (السكن الحالي)</label>
+                  <input
+                    type="text"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
+                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1 md:col-span-2">
+                  <label className="font-semibold text-slate-700">
+                    تفاصيل العنوان الحالي (الحي / الشارع)
+                  </label>
+                  <input
+                    type="text"
+                    value={addressDetails}
+                    onChange={(e) => setAddressDetails(e.target.value)}
+                    placeholder="الحي، الشارع، رقم المنزل"
+                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                  />
                 </div>
               </div>
             )}
@@ -983,11 +1102,10 @@ export function CreateRequestModal({
                   <label className="font-semibold text-slate-700">
                     تاريخ الوفاة <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
+                    required
                     value={deathDate}
-                    onChange={(e) => setDeathDate(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    onChange={(val) => setDeathDate(val)}
                   />
                 </div>
 
@@ -1020,7 +1138,7 @@ export function CreateRequestModal({
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={submitting}
               className="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition-colors"
             >

@@ -22,6 +22,15 @@ import {
 } from "lucide-react";
 
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
+
+const EMPTY_VITAL_SIGNS = {
+  bloodPressure: "",
+  heartRate: "",
+  oxygenSat: "",
+  temperature: "",
+  triageLevel: "",
+};
 
 export default function EmergencyTriagePage() {
   const { toast } = useNotification();
@@ -32,13 +41,7 @@ export default function EmergencyTriagePage() {
   const [emergencyOverrideActive, setEmergencyOverrideActive] = useState(false);
 
   // Triage vital signs input
-  const [vitalSigns, setVitalSigns] = useState({
-    bloodPressure: "120/80",
-    heartRate: "78",
-    oxygenSat: "98",
-    temperature: "37.1",
-    triageLevel: "Level 2 - عاجل (Urgent)",
-  });
+  const [vitalSigns, setVitalSigns] = useState({ ...EMPTY_VITAL_SIGNS });
 
   const showToast = (message: string, type: "success" | "error" | "warning" = "success") => {
     if (type === "success") {
@@ -59,6 +62,7 @@ export default function EmergencyTriagePage() {
       setPatientRecord(rec);
       setIsSearched(true);
       setEmergencyOverrideActive(false);
+      setVitalSigns({ ...EMPTY_VITAL_SIGNS });
 
       if (rec) {
         const name = rec.patientFullName || (rec as any).citizenName;
@@ -121,7 +125,7 @@ export default function EmergencyTriagePage() {
           </div>
 
           {/* Quick Search Box */}
-          <form onSubmit={handleSearch} className="flex items-center gap-2 max-w-md w-full">
+          <form onSubmit={handleSearch} autoComplete="off" className="flex items-center gap-2 max-w-md w-full">
             <div className="relative flex-1">
               <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 w-4 h-4" />
               <input
@@ -317,6 +321,8 @@ export default function EmergencyTriagePage() {
                       <label className="block text-slate-600 mb-1 font-semibold">ضغط الدم (BP)</label>
                       <input
                         type="text"
+                        autoComplete="off"
+                        placeholder="مثال: 120/80"
                         value={vitalSigns.bloodPressure}
                         onChange={(e) => setVitalSigns({ ...vitalSigns, bloodPressure: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono text-xs focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
@@ -326,6 +332,8 @@ export default function EmergencyTriagePage() {
                       <label className="block text-slate-600 mb-1 font-semibold">النبض (HR bpm)</label>
                       <input
                         type="text"
+                        autoComplete="off"
+                        placeholder="مثال: 78"
                         value={vitalSigns.heartRate}
                         onChange={(e) => setVitalSigns({ ...vitalSigns, heartRate: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono text-xs focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
@@ -335,6 +343,8 @@ export default function EmergencyTriagePage() {
                       <label className="block text-slate-600 mb-1 font-semibold">الأكسجين (SpO2 %)</label>
                       <input
                         type="text"
+                        autoComplete="off"
+                        placeholder="مثال: 98"
                         value={vitalSigns.oxygenSat}
                         onChange={(e) => setVitalSigns({ ...vitalSigns, oxygenSat: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono text-xs focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
@@ -344,6 +354,8 @@ export default function EmergencyTriagePage() {
                       <label className="block text-slate-600 mb-1 font-semibold">الحرارة (°C)</label>
                       <input
                         type="text"
+                        autoComplete="off"
+                        placeholder="مثال: 37.0"
                         value={vitalSigns.temperature}
                         onChange={(e) => setVitalSigns({ ...vitalSigns, temperature: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono text-xs focus:ring-2 focus:ring-[#0C4A4E] focus:outline-none"
@@ -356,10 +368,11 @@ export default function EmergencyTriagePage() {
                         onChange={(e) => setVitalSigns({ ...vitalSigns, triageLevel: e.target.value })}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-rose-700 font-bold text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
                       >
-                        <option>Level 1 - إنعاش فوري (Resuscitation)</option>
-                        <option>Level 2 - عاجل حرج (Emergent)</option>
-                        <option>Level 3 - متوسط الخطورة (Urgent)</option>
-                        <option>Level 4 - غير حرج (Non-urgent)</option>
+                        <option value="" disabled>اختر تصنيف الفرز...</option>
+                        <option value="Level 1 - إنعاش فوري (Resuscitation)">Level 1 - إنعاش فوري (Resuscitation)</option>
+                        <option value="Level 2 - عاجل حرج (Emergent)">Level 2 - عاجل حرج (Emergent)</option>
+                        <option value="Level 3 - متوسط الخطورة (Urgent)">Level 3 - متوسط الخطورة (Urgent)</option>
+                        <option value="Level 4 - غير حرج (Non-urgent)">Level 4 - غير حرج (Non-urgent)</option>
                       </select>
                     </div>
                   </div>
@@ -429,7 +442,7 @@ export default function EmergencyTriagePage() {
                         <div key={op.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-800">{op.operationName}</span>
-                            <span className="text-slate-500 font-mono text-[11px]">{op.operationDate}</span>
+                            <span className="text-slate-500 font-mono text-[11px]" dir="ltr">{formatDate(op.operationDate)}</span>
                           </div>
                           <div className="text-[11px] text-slate-500">
                             {op.hospitalName} • الجراح: {op.surgeonName}

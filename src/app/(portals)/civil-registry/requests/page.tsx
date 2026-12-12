@@ -26,6 +26,7 @@ import { filesService } from "@/lib/api/filesService";
 import { CivilServiceRequest } from "@/types/civilRegistry";
 import { CreateRequestModal } from "@/components/shared/CreateRequestModal";
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 export default function CivilRequestsPage() {
   const { toast } = useNotification();
@@ -369,7 +370,7 @@ export default function CivilRequestsPage() {
                     </td>
 
                     <td className="py-4 px-6 font-mono text-slate-500">
-                      {new Date(req.submissionDate).toLocaleDateString("ar-YE")}
+                      <span dir="ltr" className="inline-block">{formatDate(req.submissionDate)}</span>
                     </td>
 
                     <td className="py-4 px-6">
@@ -519,19 +520,19 @@ export default function CivilRequestsPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]">
                     {selectedRequest.requestData.governorate && (
                       <div className="bg-white p-2 rounded-lg border border-slate-200">
-                        <span className="text-slate-400 block text-[10px]">المحافظة:</span>
+                        <span className="text-slate-400 block text-[10px]">محافظة السكن الحالي:</span>
                         <span className="font-semibold text-slate-700">{selectedRequest.requestData.governorate}</span>
                       </div>
                     )}
                     {selectedRequest.requestData.district && (
                       <div className="bg-white p-2 rounded-lg border border-slate-200">
-                        <span className="text-slate-400 block text-[10px]">المديرية:</span>
+                        <span className="text-slate-400 block text-[10px]">المديرية (السكن الحالي):</span>
                         <span className="font-semibold text-slate-700">{selectedRequest.requestData.district}</span>
                       </div>
                     )}
                     {selectedRequest.requestData.addressDetails && (
                       <div className="bg-white p-2 rounded-lg border border-slate-200">
-                        <span className="text-slate-400 block text-[10px]">تفاصيل العنوان:</span>
+                        <span className="text-slate-400 block text-[10px]">تفاصيل العنوان الحالي:</span>
                         <span className="font-semibold text-slate-700">{selectedRequest.requestData.addressDetails}</span>
                       </div>
                     )}
@@ -566,13 +567,13 @@ export default function CivilRequestsPage() {
                     {selectedRequest.requestData.dateOfBirth && (
                       <div className="bg-white p-2 rounded-lg border border-slate-200">
                         <span className="text-slate-400 block text-[10px]">تاريخ الميلاد:</span>
-                        <span className="font-semibold text-slate-700 font-mono">{selectedRequest.requestData.dateOfBirth}</span>
+                        <span dir="ltr" className="font-semibold text-slate-700 font-mono inline-block">{formatDate(selectedRequest.requestData.dateOfBirth)}</span>
                       </div>
                     )}
                     {selectedRequest.requestData.deathDate && (
                       <div className="bg-white p-2 rounded-lg border border-slate-200">
                         <span className="text-slate-400 block text-[10px]">تاريخ الوفاة:</span>
-                        <span className="font-semibold text-slate-700 font-mono">{selectedRequest.requestData.deathDate}</span>
+                        <span dir="ltr" className="font-semibold text-slate-700 font-mono inline-block">{formatDate(selectedRequest.requestData.deathDate)}</span>
                       </div>
                     )}
                     {selectedRequest.requestData.causeOfDeath && (

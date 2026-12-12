@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { hospitalService, ServiceUnavailableError } from "@/lib/api/hospitalService";
 import { HospitalDashboardMetrics } from "@/types/hospitals";
+import { formatDate } from "@/lib/utils";
 
 export default function HospitalReportsPage() {
   const [metrics, setMetrics] = useState<HospitalDashboardMetrics | null>(null);
@@ -153,7 +154,7 @@ export default function HospitalReportsPage() {
         </div>
 
         <div className="text-slate-400 font-mono text-[11px]">
-          تاريخ التحديث اللحظي: {new Date().toLocaleDateString("ar-YE")}
+          تاريخ التحديث اللحظي: <span dir="ltr">{formatDate(new Date())}</span>
         </div>
       </div>
 

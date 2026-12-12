@@ -1,5 +1,6 @@
 export * from "./button";
 export * from "./input";
+export * from "./date-input";
 export * from "./card";
 export * from "./badge";
 export * from "./status-badge";

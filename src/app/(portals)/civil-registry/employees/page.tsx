@@ -20,6 +20,7 @@ import { employeesService } from "@/lib/api/employeesService";
 import { Employee } from "@/types/admin";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { formatDate } from "@/lib/utils";
 
 export default function CivilRegistryEmployeesPage() {
   const { user } = useAuth();
@@ -440,14 +441,14 @@ export default function CivilRegistryEmployeesPage() {
                 تكليف موظف جديد بفرع ({branchName})
               </h3>
               <button
-                onClick={() => setAddModalOpen(false)}
+                onClick={() => { setAddModalOpen(false); setNationalNumber(""); setModalError(null); }}
                 className="p-1 hover:bg-gray-100 rounded-lg text-gray-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+            <form onSubmit={handleCreate} autoComplete="off" className="space-y-4 text-xs">
               <div className="p-3 bg-blue-50/60 border border-blue-200/60 rounded-xl text-blue-900 space-y-1">
                 <p className="font-bold flex items-center gap-1.5 text-xs text-[#052F31]">
                   <CheckCircle2 className="w-4 h-4 text-[#0C4A4E]" />
@@ -485,7 +486,7 @@ export default function CivilRegistryEmployeesPage() {
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={() => setAddModalOpen(false)}
+                  onClick={() => { setAddModalOpen(false); setNationalNumber(""); setModalError(null); }}
                   className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 font-semibold"
                 >
                   إلغاء
@@ -588,10 +589,8 @@ export default function CivilRegistryEmployeesPage() {
                 <span className="text-[10px] text-gray-400 font-semibold block">تاريخ الالتحاق والتكليف</span>
                 <div className="flex items-center gap-1.5 text-xs text-gray-700">
                   <Calendar className="w-3 h-3 text-gray-400" />
-                  <span>
-                    {selectedEmployee.createdAt
-                      ? new Date(selectedEmployee.createdAt).toLocaleDateString("ar-YE")
-                      : "—"}
+                  <span dir="ltr" className="font-mono inline-block">
+                    {formatDate(selectedEmployee.createdAt)}
                   </span>
                 </div>
               </div>

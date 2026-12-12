@@ -196,7 +196,7 @@ export default function SuperAdminOverviewPage() {
             فروع ومراكز الخدمة المسجلة
           </h3>
           <p className="text-3xl text-[#191c1e] font-black tracking-tight font-mono">
-            {branches.length.toLocaleString("ar-YE")}
+            {branches.length}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
             النشطة حالياً:{" "}
@@ -224,7 +224,7 @@ export default function SuperAdminOverviewPage() {
             مدراء الفروع المكلفون
           </h3>
           <p className="text-3xl text-[#191c1e] font-black tracking-tight font-mono">
-            {admins.length.toLocaleString("ar-YE")}
+            {admins.length}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
             المكلفون بنشاط:{" "}

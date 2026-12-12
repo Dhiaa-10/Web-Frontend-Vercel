@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
 import { PaginatedResponse } from "@/types/api";
 import {
   BirthCertificateDto,
@@ -138,12 +139,20 @@ class CivilRegistryService {
         console.warn("[CivilRegistryService] Failed to auto-lookup father family:", err);
       }
     }
-    const res = await apiClient.post<BirthCertificateDto>("/api/v1/birth-certificates", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<BirthCertificateDto>("/api/v1/birth-certificates", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async updateChildData(command: UpdateChildDataCommand): Promise<void> {
-    await apiClient.put("/api/v1/birth-certificates/child-data", command);
+    try {
+      await apiClient.put("/api/v1/birth-certificates/child-data", command);
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   // ==========================================
@@ -161,12 +170,20 @@ class CivilRegistryService {
   }
 
   public async issueDeathCertificate(command: IssueDeathCertificateCommand): Promise<DeathCertificateDto> {
-    const res = await apiClient.post<DeathCertificateDto>("/api/v1/death-certificates", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<DeathCertificateDto>("/api/v1/death-certificates", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async updateDeathCertificate(command: UpdateDeathCertificateCommand): Promise<void> {
-    await apiClient.put("/api/v1/death-certificates", command);
+    try {
+      await apiClient.put("/api/v1/death-certificates", command);
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   // ==========================================
@@ -189,18 +206,30 @@ class CivilRegistryService {
   }
 
   public async issueNationalIdCard(command: IssueNationalIdCardCommand): Promise<NationalIdCardDto> {
-    const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async renewNationalIdCard(command: RenewNationalIdCardCommand): Promise<NationalIdCardDto> {
-    const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards/renew", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards/renew", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async updatePersonData(command: UpdatePersonDataCommand): Promise<NationalIdCardDto> {
-    const res = await apiClient.put<NationalIdCardDto>("/api/v1/national-id-cards/person-data", command);
-    return res.data!;
+    try {
+      const res = await apiClient.put<NationalIdCardDto>("/api/v1/national-id-cards/person-data", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   // ==========================================
@@ -223,22 +252,38 @@ class CivilRegistryService {
   }
 
   public async createFamilyCard(command: CreateFamilyCardCommand): Promise<FamilyDto> {
-    const res = await apiClient.post<FamilyDto>("/api/v1/families", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<FamilyDto>("/api/v1/families", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async renewFamilyCard(command: RenewFamilyCardCommand): Promise<FamilyDto> {
-    const res = await apiClient.post<FamilyDto>("/api/v1/families/renew", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<FamilyDto>("/api/v1/families/renew", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async addWife(command: AddWifeCommand): Promise<FamilyDto> {
-    const res = await apiClient.post<FamilyDto>("/api/v1/families/add-wife", command);
-    return res.data!;
+    try {
+      const res = await apiClient.post<FamilyDto>("/api/v1/families/add-wife", command);
+      return res.data!;
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   public async updateFamilyMemberStatus(command: UpdateFamilyMemberStatusCommand): Promise<void> {
-    await apiClient.put("/api/v1/families/members/status", command);
+    try {
+      await apiClient.put("/api/v1/families/members/status", command);
+    } catch (err: unknown) {
+      throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
+    }
   }
 
   // ==========================================
@@ -375,7 +420,9 @@ class CivilRegistryService {
     }
     return {
       success: apiRes.isSuccess,
-      message: apiRes.message || "تم التحقق وتفعيل الحساب الرقمي للمواطن بنجاح.",
+      message: apiRes.isSuccess
+        ? apiRes.message || "تم التحقق وتفعيل الحساب الرقمي للمواطن بنجاح."
+        : translateBackendError(apiRes.message),
       citizen: c || ({} as CitizenCivilRecord),
     };
   }
@@ -468,7 +515,7 @@ class CivilRegistryService {
         return mapBackendToCivilRequest(updated);
       } catch (err) {
         console.error("[CivilRegistryService] changeRequestStatus error:", err);
-        throw err;
+        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
       }
     }
 
@@ -507,7 +554,7 @@ class CivilRegistryService {
         return mapBackendToCivilRequest(updated);
       } catch (err) {
         console.error("[CivilRegistryService] cancelRequest error:", err);
-        throw err;
+        throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
       }
     }
 

@@ -24,6 +24,7 @@ import {
   FamilySummaryDto,
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
+import { formatDate } from "@/lib/utils";
 
 function CivilRegistryDashboardContent() {
   const { user } = useAuth();
@@ -322,10 +323,10 @@ function CivilRegistryDashboardContent() {
                       {card.branchName || "مصلحة الأحوال المدنية"}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600">
-                      {card.issueDate}
+                      <span dir="ltr" className="inline-block">{formatDate(card.issueDate)}</span>
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600">
-                      {card.expiryDate}
+                      <span dir="ltr" className="inline-block">{formatDate(card.expiryDate)}</span>
                     </td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold text-[10px] border border-emerald-200">
