@@ -69,14 +69,15 @@ export function AnimatedCounter({
   }, [safeTarget, duration, prefersReduced]);
 
   const normalizedLocale = useMemo(() => {
-    if (!locale) return "en-US";
-    if (locale.includes("-u-nu-")) return locale;
-    return `${locale}-u-nu-latn`;
+    // Always force ASCII Latin digits (0-9) even if an Arabic locale is passed
+    if (!locale || locale.toLowerCase().startsWith("ar")) return "en-US";
+    return locale;
   }, [locale]);
 
   const formatter = useMemo(
     () =>
       new Intl.NumberFormat(normalizedLocale, {
+        numberingSystem: "latn",
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       }),

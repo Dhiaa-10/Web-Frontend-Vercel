@@ -825,7 +825,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={activeCardsCount} locale="ar-YE-u-nu-latn" />
+              <AnimatedCounter value={activeCardsCount} locale="en-US" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               {user?.role !== "SUPER_ADMIN"
@@ -846,7 +846,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-amber-800 dark:text-amber-300">
-              <AnimatedCounter value={expiredCardsCount} locale="ar-YE-u-nu-latn" />
+              <AnimatedCounter value={expiredCardsCount} locale="en-US" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               بحاجة لتجديد رسمي
@@ -865,7 +865,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={branchCards.length} locale="ar-YE-u-nu-latn" />
+              <AnimatedCounter value={branchCards.length} locale="en-US" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               {user?.role !== "SUPER_ADMIN"
