@@ -11,7 +11,6 @@ import {
   Building2,
   Calendar,
   User,
-  CreditCard,
   RefreshCw,
   Sparkles,
   Camera,
@@ -641,7 +640,7 @@ export function CreateRequestModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="font-bold text-[#41484d] flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-[#0C4A4E]" />
+                <FileText className="w-3.5 h-3.5 text-[#0C4A4E]" />
                 <span>نوع الخدمة المطلوبة</span>
                 <span className="text-rose-500">*</span>
               </label>
