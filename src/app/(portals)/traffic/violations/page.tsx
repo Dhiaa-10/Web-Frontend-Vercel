@@ -15,6 +15,7 @@ import {
   FileWarning,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import {
   BentoCard,
   StaggerGrid,
@@ -40,6 +41,16 @@ export default function TrafficViolationsPage() {
       setSearched(true);
     }, 400);
   };
+
+  const handleRefresh = () => {
+    setSearching(true);
+    setTimeout(() => {
+      setSearching(false);
+      if (violationNumber.trim()) setSearched(true);
+    }, 400);
+  };
+
+  useAutoRefresh(handleRefresh);
 
   const placeholderText =
     searchMode === "notice"
@@ -71,7 +82,17 @@ export default function TrafficViolationsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={searching}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              title="تحديث البيانات"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${searching ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
+            </button>
             <Link href="/traffic/employees" className="v22-coral-btn">
               <Users className="w-4 h-4" />
               <span>كادر وضباط الفرع</span>

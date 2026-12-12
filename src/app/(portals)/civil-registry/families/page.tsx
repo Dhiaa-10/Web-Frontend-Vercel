@@ -582,7 +582,7 @@ function FamiliesContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={branchFamilies.length} locale="ar-YE" />
+              <AnimatedCounter value={branchFamilies.length} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               {viewScope === "branch" ? `صادرة ومقيدة بفرع (${user?.branchName || "الفرع الحالي"})` : "سجلات معتمدة بالسجل المدني المركزي"}
@@ -601,7 +601,7 @@ function FamiliesContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
-              <AnimatedCounter value={activeFamiliesCount} locale="ar-YE" />
+              <AnimatedCounter value={activeFamiliesCount} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               سارية الصلاحية قانونياً
@@ -620,7 +620,7 @@ function FamiliesContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-purple-800 dark:text-purple-300">
-              <AnimatedCounter value={totalMembersCount} locale="ar-YE" />
+              <AnimatedCounter value={totalMembersCount} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               أرباب أسر وزوجات وأبناء

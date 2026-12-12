@@ -46,6 +46,10 @@ export function SettingsModal() {
     setEmailNotifications,
     biometricThreshold,
     setBiometricThreshold,
+    autoRefreshEnabled,
+    setAutoRefreshEnabled,
+    autoRefreshInterval,
+    setAutoRefreshInterval,
     isSettingsOpen,
     closeSettings,
     systemSettings,
@@ -411,6 +415,64 @@ export function SettingsModal() {
                       {t("compact")}
                     </button>
                   </div>
+                </div>
+
+                {/* Auto-Refresh Setting */}
+                <div className="pt-4 border-t border-[#E7EEEB] dark:border-[#0C4A4E]/30">
+                  <div className="flex items-center justify-between p-4 rounded-2xl border border-[#E7EEEB] dark:border-[#0C4A4E]/40 bg-[#FBFBF8] dark:bg-[#031F21]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#07383B] text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0">
+                        <RefreshCw className={`w-5 h-5 ${autoRefreshEnabled ? "animate-spin-slow" : ""}`} />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-[#163D42] dark:text-white">
+                          {t("autoRefreshLabel")}
+                        </h4>
+                        <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
+                          {t("autoRefreshDesc")}
+                        </p>
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoRefreshEnabled}
+                        onChange={(e) => {
+                          setAutoRefreshEnabled(e.target.checked);
+                          showSavedFeedback();
+                        }}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#126B58]"></div>
+                    </label>
+                  </div>
+
+                  {autoRefreshEnabled && (
+                    <div className="mt-3 flex items-center justify-between gap-3 px-1">
+                      <span className="text-xs font-bold text-[#6D898A] dark:text-[#BFE5DF]/70">
+                        {t("autoRefreshIntervalLabel")}:
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {[15, 30, 60].map((sec) => (
+                          <button
+                            key={sec}
+                            type="button"
+                            onClick={() => {
+                              setAutoRefreshInterval(sec);
+                              showSavedFeedback();
+                            }}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer font-numbers ${
+                              autoRefreshInterval === sec
+                                ? "bg-[#0C4A4E] text-white border-[#0C4A4E] dark:bg-[#147A77] dark:border-[#147A77]"
+                                : "bg-[#F1F6F4] dark:bg-[#031F21] text-[#456A6D] dark:text-[#BFE5DF] border-transparent hover:bg-[#E7EEEB]"
+                            }`}
+                          >
+                            {sec} {t("secondsUnit")}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

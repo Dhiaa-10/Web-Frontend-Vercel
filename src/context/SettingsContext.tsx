@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { SystemSettings } from "@/types/admin";
 import { adminService } from "@/lib/api/adminService";
 
@@ -15,6 +15,8 @@ export interface AppPreferences {
   soundAlerts: boolean;
   emailNotifications: boolean;
   biometricThreshold: number;
+  autoRefreshEnabled: boolean;
+  autoRefreshInterval: number;
 }
 
 interface SettingsContextType {
@@ -35,6 +37,10 @@ interface SettingsContextType {
   setEmailNotifications: (val: boolean) => void;
   biometricThreshold: number;
   setBiometricThreshold: (val: number) => void;
+  autoRefreshEnabled: boolean;
+  setAutoRefreshEnabled: (val: boolean) => void;
+  autoRefreshInterval: number;
+  setAutoRefreshInterval: (val: number) => void;
 
   // Modal State
   isSettingsOpen: boolean;
@@ -58,6 +64,8 @@ const DEFAULT_PREFERENCES: AppPreferences = {
   soundAlerts: true,
   emailNotifications: true,
   biometricThreshold: 95,
+  autoRefreshEnabled: false,
+  autoRefreshInterval: 30,
 };
 
 const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
@@ -97,6 +105,10 @@ const DICTIONARY: Record<LanguageMode, Record<string, string>> = {
     allAgenciesActive: "كافة القطاعات الحكومية الخمسة متصلة وتعمل بصورة طبيعية",
     createBackupNow: "إنشاء نسخة احتياطية الآن",
     backupSuccess: "تم إنشاء النسخة الاحتياطية بنجاح وحفظها مشفرة.",
+    autoRefreshLabel: "التحديث التلقائي للبيانات",
+    autoRefreshDesc: "تحديث السجلات والبيانات تلقائياً في الخلفية حسب الفاصل الزمني المحدد",
+    autoRefreshIntervalLabel: "الفاصل الزمني للتحديث",
+    secondsUnit: "ثانية",
   },
   en: {
     settingsTitle: "Settings & Preferences",
@@ -123,6 +135,10 @@ const DICTIONARY: Record<LanguageMode, Record<string, string>> = {
     allAgenciesActive: "All 5 government agencies connected and operating normally",
     createBackupNow: "Create Backup Now",
     backupSuccess: "Backup created and encrypted successfully.",
+    autoRefreshLabel: "Auto-Refresh Data",
+    autoRefreshDesc: "Automatically refresh records and tables in the background on a timer",
+    autoRefreshIntervalLabel: "Refresh Interval",
+    secondsUnit: "sec",
   },
 };
 
@@ -135,6 +151,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [soundAlerts, setSoundAlertsState] = useState(true);
   const [emailNotifications, setEmailNotificationsState] = useState(true);
   const [biometricThreshold, setBiometricThresholdState] = useState(95);
+  const [autoRefreshEnabled, setAutoRefreshEnabledState] = useState(false);
+  const [autoRefreshInterval, setAutoRefreshIntervalState] = useState(30);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
@@ -206,6 +224,19 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const storedBio = window.localStorage.getItem("hwyati_bio_threshold");
     if (storedBio) setBiometricThresholdState(Number(storedBio));
 
+    const storedAutoRefresh = window.localStorage.getItem("hwyati_auto_refresh_enabled");
+    if (storedAutoRefresh !== null) {
+      setAutoRefreshEnabledState(storedAutoRefresh === "true");
+    }
+
+    const storedAutoRefreshInterval = window.localStorage.getItem("hwyati_auto_refresh_interval");
+    if (storedAutoRefreshInterval) {
+      const parsedInterval = Number(storedAutoRefreshInterval);
+      if (parsedInterval === 15 || parsedInterval === 30 || parsedInterval === 60) {
+        setAutoRefreshIntervalState(parsedInterval);
+      }
+    }
+
     // Load central system settings
     setIsLoadingSettings(true);
     adminService
@@ -276,6 +307,37 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const syncAppPreferences = (enabled: boolean, interval: number) => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem("huwiyati_app_preferences");
+      const prev = raw ? JSON.parse(raw) : {};
+      window.localStorage.setItem(
+        "huwiyati_app_preferences",
+        JSON.stringify({ ...prev, autoRefreshEnabled: enabled, autoRefreshInterval: interval })
+      );
+    } catch {
+      // Ignore storage parse errors
+    }
+  };
+
+  const setAutoRefreshEnabled = (val: boolean) => {
+    setAutoRefreshEnabledState(val);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("hwyati_auto_refresh_enabled", String(val));
+      syncAppPreferences(val, autoRefreshInterval);
+    }
+  };
+
+  const setAutoRefreshInterval = (val: number) => {
+    const valid = val === 15 || val === 30 || val === 60 ? val : 30;
+    setAutoRefreshIntervalState(valid);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("hwyati_auto_refresh_interval", String(valid));
+      syncAppPreferences(autoRefreshEnabled, valid);
+    }
+  };
+
   // Modal handlers
   const openSettings = () => setIsSettingsOpen(true);
   const closeSettings = () => setIsSettingsOpen(false);
@@ -315,6 +377,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setEmailNotifications,
         biometricThreshold,
         setBiometricThreshold,
+        autoRefreshEnabled,
+        setAutoRefreshEnabled,
+        autoRefreshInterval,
+        setAutoRefreshInterval,
         isSettingsOpen,
         openSettings,
         closeSettings,
@@ -336,4 +402,25 @@ export function useSettings() {
     throw new Error("useSettings must be used within a SettingsProvider");
   }
   return context;
+}
+
+/**
+ * Runs `onRefresh` periodically when Auto-Refresh is enabled in Settings.
+ */
+export function useAutoRefresh(onRefresh: () => void | Promise<void>) {
+  const { autoRefreshEnabled, autoRefreshInterval } = useSettings();
+  const callbackRef = useRef(onRefresh);
+
+  useEffect(() => {
+    callbackRef.current = onRefresh;
+  }, [onRefresh]);
+
+  useEffect(() => {
+    if (!autoRefreshEnabled) return;
+    const intervalMs = Math.max(5, autoRefreshInterval) * 1000;
+    const id = setInterval(() => {
+      void callbackRef.current();
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [autoRefreshEnabled, autoRefreshInterval]);
 }

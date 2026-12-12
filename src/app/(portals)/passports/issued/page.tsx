@@ -30,6 +30,7 @@ import { PassportRecord, PassportType } from "@/types/passports";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
 import { formatDate } from "@/lib/utils";
 import {
@@ -164,6 +165,8 @@ export default function IssuedPassportsPage() {
   useEffect(() => {
     loadPassports();
   }, [statusFilter]);
+
+  useAutoRefresh(loadPassports);
 
   const loadPassports = async () => {
     setLoading(true);
@@ -341,10 +344,11 @@ export default function IssuedPassportsPage() {
           <button
             onClick={loadPassports}
             disabled={loading}
-            className="v22-pill-btn p-2.5"
+            className="v22-pill-btn text-xs"
             title="تحديث البيانات"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#147A77] dark:text-[#BFE5DF]" : ""}`} />
+            <span>تحديث</span>
           </button>
         </div>
       </BentoCard>

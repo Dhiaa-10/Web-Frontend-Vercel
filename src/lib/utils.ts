@@ -65,6 +65,17 @@ export function formatDate(dateStr: string | Date | null | undefined): string {
 }
 
 /**
+ * Formats a number using ASCII Latin digits (0-9) regardless of Arabic/English UI locale.
+ */
+export function formatNumber(
+  value: number | null | undefined,
+  options?: Intl.NumberFormatOptions
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", options).format(value);
+}
+
+/**
  * Formats any date/time input strictly as `YYYY-MM-DD HH:mm` (24-hour, ASCII Latin digits 0-9).
  * Returns "—" for null, undefined, empty, or invalid dates.
  */
@@ -96,4 +107,15 @@ export function formatDateTime(dateStr: string | Date | null | undefined): strin
   } catch {
     return "—";
   }
+}
+
+/**
+ * Formats a number using ASCII Latin digits (0-9) regardless of Arabic/English UI locale.
+ */
+export function formatNumber(
+  value: number | null | undefined,
+  options?: Intl.NumberFormatOptions
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", options).format(value);
 }
