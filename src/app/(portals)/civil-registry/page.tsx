@@ -292,10 +292,10 @@ function CivilRegistryDashboardContent() {
               البطاقات الشخصية السارية
             </p>
             <div className="text-3xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={totalActiveCards} locale="ar-YE" />
+              <AnimatedCounter value={totalActiveCards} locale="ar-YE-u-nu-latn" />
             </div>
             <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
-              من إجمالي {branchCards.length.toLocaleString("ar-YE")} مسجلة بالنطاق
+              من إجمالي {branchCards.length.toLocaleString("en-US")} مسجلة بالنطاق
             </p>
           </BentoCard>
         </StaggerItem>
@@ -314,7 +314,7 @@ function CivilRegistryDashboardContent() {
               القيود والبطاقات العائلية
             </p>
             <div className="text-3xl font-black text-purple-900 dark:text-purple-200">
-              <AnimatedCounter value={totalFamilies} locale="ar-YE" />
+              <AnimatedCounter value={totalFamilies} locale="ar-YE-u-nu-latn" />
             </div>
             <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
               عقود زواج وسجلات أسر موثقة
@@ -336,7 +336,7 @@ function CivilRegistryDashboardContent() {
               شهادات الميلاد الصادرة
             </p>
             <div className="text-3xl font-black text-sky-800 dark:text-sky-200">
-              <AnimatedCounter value={totalBirths} locale="ar-YE" />
+              <AnimatedCounter value={totalBirths} locale="ar-YE-u-nu-latn" />
             </div>
             <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
               أرقام وطنية ممنوحة للمواليد
@@ -356,7 +356,7 @@ function CivilRegistryDashboardContent() {
               شهادات الوفاة المسجلة
             </p>
             <div className="text-3xl font-black text-rose-800 dark:text-rose-200">
-              <AnimatedCounter value={totalDeaths} locale="ar-YE" />
+              <AnimatedCounter value={totalDeaths} locale="ar-YE-u-nu-latn" />
             </div>
             <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
               إيقاف قيود وتحديث سجلات

@@ -68,13 +68,19 @@ export function AnimatedCounter({
     return () => cancelAnimationFrame(rafId);
   }, [safeTarget, duration, prefersReduced]);
 
+  const normalizedLocale = useMemo(() => {
+    if (!locale) return "en-US";
+    if (locale.includes("-u-nu-")) return locale;
+    return `${locale}-u-nu-latn`;
+  }, [locale]);
+
   const formatter = useMemo(
     () =>
-      new Intl.NumberFormat(locale, {
+      new Intl.NumberFormat(normalizedLocale, {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       }),
-    [locale, decimals]
+    [normalizedLocale, decimals]
   );
 
   const roundedForDisplay =

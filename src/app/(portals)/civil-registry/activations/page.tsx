@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/authService";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { formatDate } from "@/lib/utils";
 import { BentoCard } from "@/components/motion";
 
@@ -46,6 +47,12 @@ function ActivationsContent() {
 
   // Activation state
   const [activating, setActivating] = useState(false);
+
+  useAutoRefresh(() => {
+    if (citizen?.nationalNumber) {
+      void handleSearch(citizen.nationalNumber);
+    }
+  });
 
   const showNotification = (
     type: "success" | "error" | "info",
@@ -193,9 +200,23 @@ function ActivationsContent() {
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 border border-[#BFE5DF]/20 text-xs text-[#BFE5DF] font-semibold shrink-0 self-start sm:self-center">
-            <ShieldCheck className="w-4 h-4 text-[#BFE5DF]" />
-            <span>{user?.branchName || "الفرع المركزي"}</span>
+          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+            {citizen && (
+              <button
+                type="button"
+                onClick={() => handleSearch(citizen.nationalNumber)}
+                disabled={searching}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+                title="تحديث حالة المواطن"
+              >
+                <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${searching ? "animate-spin" : ""}`} />
+                <span>تحديث</span>
+              </button>
+            )}
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 border border-[#BFE5DF]/20 text-xs text-[#BFE5DF] font-semibold">
+              <ShieldCheck className="w-4 h-4 text-[#BFE5DF]" />
+              <span>{user?.branchName || "الفرع المركزي"}</span>
+            </div>
           </div>
         </div>
       </BentoCard>

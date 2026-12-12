@@ -30,6 +30,7 @@ import {
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { DateInput } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import {
@@ -184,6 +185,8 @@ function VitalEventsContent() {
       })
       .catch(() => {});
   }, []);
+
+  useAutoRefresh(fetchData);
 
   const branchBirths = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || user.agency === "الأحوال المدنية") {
@@ -445,7 +448,7 @@ function VitalEventsContent() {
                 شهادات الميلاد المسجلة
               </span>
               <div className="text-2xl font-black text-sky-700 dark:text-sky-300 mt-1">
-                <AnimatedCounter value={branchBirths.length} locale="ar-YE" />
+                <AnimatedCounter value={branchBirths.length} locale="ar-YE-u-nu-latn" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">
@@ -461,7 +464,7 @@ function VitalEventsContent() {
                 شهادات الوفاة المقيدة
               </span>
               <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">
-                <AnimatedCounter value={branchDeaths.length} locale="ar-YE" />
+                <AnimatedCounter value={branchDeaths.length} locale="ar-YE-u-nu-latn" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
@@ -477,7 +480,7 @@ function VitalEventsContent() {
                 إجمالي الوقائع الحيوية
               </span>
               <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
-                <AnimatedCounter value={branchBirths.length + branchDeaths.length} locale="ar-YE" />
+                <AnimatedCounter value={branchBirths.length + branchDeaths.length} locale="ar-YE-u-nu-latn" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">

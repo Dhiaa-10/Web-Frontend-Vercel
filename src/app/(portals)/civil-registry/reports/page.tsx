@@ -192,7 +192,7 @@ export default function CivilRegistryReportsPage() {
                 إجمالي الوثائق المسجلة
               </span>
               <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
-                {loading ? "..." : <AnimatedCounter value={totalDocuments} locale="ar-YE" />}
+                {loading ? "..." : <AnimatedCounter value={totalDocuments} locale="ar-YE-u-nu-latn" />}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
@@ -208,7 +208,7 @@ export default function CivilRegistryReportsPage() {
                 البطاقات الشخصية
               </span>
               <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
-                {loading ? "..." : <AnimatedCounter value={cards.length} locale="ar-YE" />}
+                {loading ? "..." : <AnimatedCounter value={cards.length} locale="ar-YE-u-nu-latn" />}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
@@ -224,7 +224,7 @@ export default function CivilRegistryReportsPage() {
                 القيود العائلية
               </span>
               <div className="text-2xl font-black text-purple-700 dark:text-purple-300 mt-1">
-                {loading ? "..." : <AnimatedCounter value={families.length} locale="ar-YE" />}
+                {loading ? "..." : <AnimatedCounter value={families.length} locale="ar-YE-u-nu-latn" />}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
@@ -240,7 +240,7 @@ export default function CivilRegistryReportsPage() {
                 كادر وموظفو الفرع
               </span>
               <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
-                {loading ? "..." : <AnimatedCounter value={employees.length} locale="ar-YE" />}
+                {loading ? "..." : <AnimatedCounter value={employees.length} locale="ar-YE-u-nu-latn" />}
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">

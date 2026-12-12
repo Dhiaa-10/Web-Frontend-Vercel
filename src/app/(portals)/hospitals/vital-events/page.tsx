@@ -27,8 +27,10 @@ import {
   Search,
   Baby,
   Building2,
+  RefreshCw,
 } from "lucide-react";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { DateInput } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import {
@@ -114,14 +116,21 @@ export default function HospitalVitalEventsPage() {
     }
   };
 
+  const [refreshingEvents, setRefreshingEvents] = useState(false);
+
   const loadRecentEvents = async () => {
+    setRefreshingEvents(true);
     try {
       const res = await civilRegistryService.getVitalEvents({ pageSize: 50 });
       setRecentEvents(res.items);
     } catch (err) {
       console.error(err);
+    } finally {
+      setRefreshingEvents(false);
     }
   };
+
+  useAutoRefresh(loadRecentEvents);
 
   useEffect(() => {
     loadRecentEvents();
@@ -392,6 +401,16 @@ export default function HospitalVitalEventsPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={loadRecentEvents}
+              disabled={refreshingEvents}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              title="تحديث الوقائع الحيوية"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${refreshingEvents ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab("birth")}

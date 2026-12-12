@@ -38,6 +38,7 @@ import {
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
 import { DateInput } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
@@ -510,6 +511,8 @@ function IdCardsContent() {
     fetchCards();
   }, []);
 
+  useAutoRefresh(fetchCards);
+
   const lookupExistingPerson = async (nidToLookup?: string) => {
     const q = (nidToLookup ?? existingNationalNumber).trim();
     if (!q || q.length !== 11) {
@@ -822,7 +825,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={activeCardsCount} locale="ar-YE" />
+              <AnimatedCounter value={activeCardsCount} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               {user?.role !== "SUPER_ADMIN"
@@ -843,7 +846,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-amber-800 dark:text-amber-300">
-              <AnimatedCounter value={expiredCardsCount} locale="ar-YE" />
+              <AnimatedCounter value={expiredCardsCount} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               بحاجة لتجديد رسمي
@@ -862,7 +865,7 @@ function IdCardsContent() {
               </span>
             </div>
             <div className="text-2xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={branchCards.length} locale="ar-YE" />
+              <AnimatedCounter value={branchCards.length} locale="ar-YE-u-nu-latn" />
             </div>
             <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-1 block">
               {user?.role !== "SUPER_ADMIN"

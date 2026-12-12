@@ -22,6 +22,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { adminService } from "@/lib/api/adminService";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import {
   AdminDashboardMetrics,
   Organization,
@@ -79,6 +80,8 @@ export default function SuperAdminOverviewPage() {
   useEffect(() => {
     loadDashboardData();
   }, []);
+
+  useAutoRefresh(loadDashboardData);
 
   const getSectorIcon = (name: string) => {
     if (name.includes("أحوال")) return Building2;

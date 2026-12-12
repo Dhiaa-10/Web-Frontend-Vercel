@@ -28,8 +28,10 @@ import {
   Check,
   AlertCircle,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useNotification } from "@/context/NotificationContext";
+import { useAutoRefresh } from "@/context/SettingsContext";
 import { DateInput } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import {
@@ -194,6 +196,8 @@ export default function MedicalRecordsPage() {
   useEffect(() => {
     loadRecords();
   }, []);
+
+  useAutoRefresh(loadRecords);
 
   const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -364,6 +368,16 @@ export default function MedicalRecordsPage() {
             </div>
             <button type="submit" className="v22-coral-btn shrink-0 py-2.5 px-5">
               <span>بحث</span>
+            </button>
+            <button
+              type="button"
+              onClick={loadRecords}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60 shrink-0"
+              title="تحديث السجلات الطبية"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${isLoading ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
             </button>
           </form>
         </div>

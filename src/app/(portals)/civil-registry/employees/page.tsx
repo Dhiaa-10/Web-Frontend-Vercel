@@ -297,7 +297,7 @@ export default function CivilRegistryEmployeesPage() {
                 إجمالي كادر الفرع
               </span>
               <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
-                <AnimatedCounter value={employees.length} locale="ar-YE" suffix=" موظفاً" />
+                <AnimatedCounter value={employees.length} locale="ar-YE-u-nu-latn" suffix=" موظفاً" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
@@ -313,7 +313,7 @@ export default function CivilRegistryEmployeesPage() {
                 الموظفون في الخدمة
               </span>
               <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
-                <AnimatedCounter value={activeCount} locale="ar-YE" suffix=" نشط" />
+                <AnimatedCounter value={activeCount} locale="ar-YE-u-nu-latn" suffix=" نشط" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
@@ -329,7 +329,7 @@ export default function CivilRegistryEmployeesPage() {
                 حسابات موقوفة مؤقتاً
               </span>
               <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">
-                <AnimatedCounter value={suspendedCount} locale="ar-YE" suffix=" موقوف" />
+                <AnimatedCounter value={suspendedCount} locale="ar-YE-u-nu-latn" suffix=" موقوف" />
               </div>
             </div>
             <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
