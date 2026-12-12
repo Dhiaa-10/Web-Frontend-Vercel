@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 @import "tailwindcss";
 
+/* Class-based dark mode: `dark:` utilities follow `html.dark` (toggled by SettingsContext), not the OS preference */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* ══════════════════════════════════════════════════════════════
      1. الألوان الأساسية والهوية (Primary & Brand)
@@ -58,6 +61,27 @@
   --color-outline: #6D898A;
   --color-outline-variant: #E7EEEB;
   --color-error: #B76648;
+
+  /* ══════════════════════════════════════════════════════════════
+     5. Dashboard V22 — Warm Coral Accent & Glass Surfaces
+     ══════════════════════════════════════════════════════════════ */
+  --color-coral: #F97316;              /* مرجاني دافئ: أزرار البطل الرئيسية ونقاط إبراز الرسوم */
+  --color-coral-deep: #EA580C;         /* مرجاني عميق: حالة التحويم والضغط */
+  --color-coral-bright: #FF6B35;       /* مرجاني ساطع: بداية التدرج والمؤشرات */
+  --color-coral-tint: #FFF1E7;         /* مرجاني ناعم: خلفيات الشارات والتلميحات */
+  --color-mint-glow: #BFE5DF;          /* نعناعي متوهج: حواف البطاقات الداكنة والمؤشرات النشطة */
+  --color-petrol-abyss: #031F21;       /* بترولي سحيق: خلفية الوضع الليلي */
+  --color-glass-light: rgba(255, 255, 255, 0.72);
+  --color-glass-dark: rgba(7, 56, 59, 0.55);
+
+  --radius-v22: 1.5rem;
+  --radius-v22-lg: 1.75rem;
+
+  --shadow-v22: 0 1px 2px rgba(5, 47, 49, 0.04), 0 12px 32px -12px rgba(5, 47, 49, 0.14);
+  --shadow-v22-lg: 0 2px 6px rgba(5, 47, 49, 0.05), 0 24px 56px -20px rgba(5, 47, 49, 0.22);
+  --shadow-coral: 0 10px 24px -10px rgba(234, 88, 12, 0.6);
+
+  --ease-v22: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Typography / Fonts */
   --font-arabic: "IBM Plex Sans Arabic", system-ui, sans-serif;
@@ -118,6 +142,36 @@
   --outline: #6D898A;
   --outline-variant: #E7EEEB;
   --error: #B76648;
+
+  /* Dashboard V22 — Motion easing (also exposed as Tailwind `ease-v22`) */
+  --ease-v22: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Dashboard V22 — Coral Accent */
+  --v22-coral: #F97316;
+  --v22-coral-deep: #EA580C;
+  --v22-coral-bright: #FF6B35;
+  --v22-coral-tint: #FFF1E7;
+
+  /* Dashboard V22 — Glass Surfaces (Light) */
+  --v22-glass-bg: rgba(255, 255, 255, 0.72);
+  --v22-glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --v22-glass-bg-subtle: rgba(255, 255, 255, 0.5);
+  --v22-glass-border: rgba(12, 74, 78, 0.08);
+  --v22-glass-border-hover: rgba(20, 122, 119, 0.28);
+  --v22-glass-highlight: rgba(255, 255, 255, 0.85);
+  --v22-glass-blur: 18px;
+  --v22-glass-shadow:
+    inset 0 1px 0 var(--v22-glass-highlight),
+    0 1px 2px rgba(5, 47, 49, 0.04),
+    0 12px 32px -12px rgba(5, 47, 49, 0.14);
+  --v22-glass-shadow-hover:
+    inset 0 1px 0 var(--v22-glass-highlight),
+    0 2px 6px rgba(5, 47, 49, 0.05),
+    0 22px 48px -18px rgba(12, 74, 78, 0.24),
+    0 0 0 4px rgba(23, 138, 134, 0.06);
+  --v22-ink: #163D42;
+  --v22-ink-soft: #456A6D;
+  --v22-track: rgba(12, 74, 78, 0.06);
 }
 
 * {
@@ -207,6 +261,27 @@ html.dark {
   --outline-variant: #165155;
   --primary: #178A86;
   --primary-container: #103F43;
+
+  /* Dashboard V22 — Glass Surfaces (Dark: translucent petrol glass + mint hairlines) */
+  --v22-coral-tint: rgba(249, 115, 22, 0.14);
+  --v22-glass-bg: rgba(7, 56, 59, 0.55);
+  --v22-glass-bg-strong: rgba(5, 47, 49, 0.82);
+  --v22-glass-bg-subtle: rgba(191, 229, 223, 0.045);
+  --v22-glass-border: rgba(191, 229, 223, 0.12);
+  --v22-glass-border-hover: rgba(191, 229, 223, 0.3);
+  --v22-glass-highlight: rgba(191, 229, 223, 0.07);
+  --v22-glass-shadow:
+    inset 0 1px 0 var(--v22-glass-highlight),
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 20px 50px -22px rgba(0, 0, 0, 0.65);
+  --v22-glass-shadow-hover:
+    inset 0 1px 0 rgba(191, 229, 223, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    0 26px 60px -22px rgba(0, 0, 0, 0.75),
+    0 0 0 4px rgba(191, 229, 223, 0.05);
+  --v22-ink: #F1F6F4;
+  --v22-ink-soft: #BFE5DF;
+  --v22-track: rgba(191, 229, 223, 0.07);
 }
 
 html.dark body {
@@ -510,3 +585,418 @@ html.dark select:autofill {
   animation: verify-fade-up 0.5s ease-out 0.15s both;
 }
 
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 6s linear infinite;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Dashboard V22 — Luxury Glass Design System (Hawiyati Petrol-Teal)
+   Placed in @layer components so Tailwind utilities (p-*, rounded-*, bg-*)
+   can still override them per-usage.
+   ══════════════════════════════════════════════════════════════ */
+@layer components {
+  /* ── Ambient canvas: soft mint + warm ivory/peach glow (light) ── */
+  .v22-canvas {
+    position: relative;
+    background-color: #FBFBF8;
+    background-image:
+      radial-gradient(1100px 560px at 100% -8%, rgba(191, 229, 223, 0.55), transparent 62%),
+      radial-gradient(900px 520px at -6% 4%, rgba(255, 214, 186, 0.32), transparent 58%),
+      radial-gradient(760px 520px at 55% 112%, rgba(230, 241, 238, 0.85), transparent 62%),
+      radial-gradient(520px 360px at 12% 88%, rgba(255, 241, 231, 0.6), transparent 60%);
+    background-attachment: fixed;
+    color: var(--v22-ink);
+  }
+
+  /* ── Frosted glass card (primary surface) ── */
+  .v22-glass-card {
+    position: relative;
+    background-color: var(--v22-glass-bg);
+    -webkit-backdrop-filter: blur(var(--v22-glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--v22-glass-blur)) saturate(150%);
+    border: 1px solid var(--v22-glass-border);
+    border-radius: 1.5rem;
+    box-shadow: var(--v22-glass-shadow);
+    transition:
+      box-shadow 260ms var(--ease-v22),
+      border-color 260ms var(--ease-v22),
+      background-color 260ms var(--ease-v22);
+  }
+
+  .v22-glass-card.v22-interactive:hover,
+  .v22-interactive.v22-glass-subtle:hover,
+  .v22-interactive.v22-mint-card:hover {
+    border-color: var(--v22-glass-border-hover);
+    box-shadow: var(--v22-glass-shadow-hover);
+  }
+
+  /* ── Subtle glass (nested panels, filter bars, secondary tiles) ── */
+  .v22-glass-subtle {
+    position: relative;
+    background-color: var(--v22-glass-bg-subtle);
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
+    backdrop-filter: blur(10px) saturate(130%);
+    border: 1px solid var(--v22-glass-border);
+    border-radius: 1rem;
+    transition:
+      border-color 220ms var(--ease-v22),
+      background-color 220ms var(--ease-v22),
+      box-shadow 220ms var(--ease-v22);
+  }
+
+  /* ── Mint stamp card (calm highlight tiles) ── */
+  .v22-mint-card {
+    position: relative;
+    background-image: linear-gradient(160deg, rgba(230, 241, 238, 0.95) 0%, rgba(191, 229, 223, 0.75) 100%);
+    border: 1px solid rgba(20, 122, 119, 0.14);
+    border-radius: 1.5rem;
+    color: #0C4A4E;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 12px 30px -16px rgba(20, 122, 119, 0.35);
+    transition:
+      box-shadow 260ms var(--ease-v22),
+      border-color 260ms var(--ease-v22);
+  }
+
+  /* ── Hero card: deep petrol gradient with subtle mint top-rim glow ── */
+  .v22-hero-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #FFFFFF;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(191, 229, 223, 0.14);
+    background-color: #052F31;
+    background-image:
+      radial-gradient(120% 85% at 88% -12%, rgba(191, 229, 223, 0.24), transparent 55%),
+      radial-gradient(70% 60% at 0% 110%, rgba(249, 115, 22, 0.12), transparent 60%),
+      linear-gradient(150deg, #0C4A4E 0%, #07383B 42%, #052F31 72%, #031F21 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(191, 229, 223, 0.28),
+      0 2px 6px rgba(5, 47, 49, 0.12),
+      0 26px 56px -22px rgba(5, 47, 49, 0.6);
+  }
+
+  .v22-hero-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(191, 229, 223, 0.85), transparent);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .v22-hero-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(191, 229, 223, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 70%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 70%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* ── Warm coral CTA pill ── */
+  .v22-coral-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-image: linear-gradient(135deg, #FF6B35 0%, #F97316 55%, #EA580C 100%);
+    color: #FFFFFF;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 10px 24px -10px rgba(234, 88, 12, 0.65);
+    transition:
+      transform 220ms var(--ease-v22),
+      box-shadow 220ms var(--ease-v22),
+      filter 220ms var(--ease-v22);
+  }
+
+  .v22-coral-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05) saturate(1.05);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 16px 32px -12px rgba(234, 88, 12, 0.7);
+  }
+
+  .v22-coral-btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .v22-coral-btn:focus-visible {
+    outline: 2px solid #FDBA74;
+    outline-offset: 2px;
+  }
+
+  .v22-coral-btn:disabled,
+  .v22-coral-btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+  }
+
+  /* ── Neutral glass pill (filters, segmented tabs, secondary actions) ── */
+  .v22-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid var(--v22-glass-border);
+    background-color: var(--v22-glass-bg-strong);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--v22-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 220ms var(--ease-v22),
+      border-color 220ms var(--ease-v22),
+      color 220ms var(--ease-v22),
+      transform 220ms var(--ease-v22),
+      box-shadow 220ms var(--ease-v22);
+  }
+
+  .v22-pill-btn:hover {
+    background-color: #E6F1EE;
+    border-color: rgba(20, 122, 119, 0.3);
+    color: #0C4A4E;
+  }
+
+  .v22-pill-btn:active {
+    transform: scale(0.98);
+  }
+
+  .v22-pill-btn:focus-visible {
+    outline: 2px solid rgba(23, 138, 134, 0.55);
+    outline-offset: 2px;
+  }
+
+  .v22-pill-btn.is-active,
+  .v22-pill-btn[data-active="true"],
+  .v22-pill-btn[aria-pressed="true"],
+  .v22-pill-btn[aria-selected="true"] {
+    background-color: #0C4A4E;
+    border-color: #0C4A4E;
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px -10px rgba(12, 74, 78, 0.6);
+  }
+
+  .v22-pill-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* ── Glass table wrapper ── */
+  .v22-table-wrap {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+    background-color: var(--v22-glass-bg);
+    -webkit-backdrop-filter: blur(var(--v22-glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--v22-glass-blur)) saturate(150%);
+    border: 1px solid var(--v22-glass-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--v22-glass-shadow);
+  }
+
+  .v22-table-wrap table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .v22-table-wrap thead th {
+    background-color: rgba(241, 246, 244, 0.75);
+    color: #456A6D;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: start;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--v22-glass-border);
+  }
+
+  .v22-table-wrap tbody tr {
+    transition: background-color 200ms var(--ease-v22);
+  }
+
+  .v22-table-wrap tbody tr + tr td {
+    border-top: 1px solid var(--v22-glass-border);
+  }
+
+  .v22-table-wrap tbody tr:hover {
+    background-color: rgba(230, 241, 238, 0.55);
+  }
+
+  /* ── Floating petrol sidebar surface ── */
+  .v22-sidebar {
+    background-color: #052F31;
+    background-image:
+      radial-gradient(140% 50% at 50% -10%, rgba(191, 229, 223, 0.16), transparent 60%),
+      radial-gradient(120% 40% at 50% 115%, rgba(23, 138, 134, 0.22), transparent 60%),
+      linear-gradient(180deg, #0C4A4E 0%, #07383B 38%, #052F31 70%, #031F21 100%);
+    border: 1px solid rgba(191, 229, 223, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(191, 229, 223, 0.18),
+      0 30px 60px -28px rgba(3, 31, 33, 0.7);
+  }
+
+  /* ── Coral soft chip ── */
+  .v22-coral-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    background-color: var(--v22-coral-tint);
+    color: #C2410C;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    border: 1px solid rgba(249, 115, 22, 0.22);
+  }
+
+  .v22-no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .v22-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Dark mode: deep glowing petrol night canvas & luxury petrol glass ── */
+html.dark .v22-canvas {
+  background-color: #031F21;
+  background-image:
+    radial-gradient(1100px 600px at 100% -10%, rgba(23, 138, 134, 0.2), transparent 62%),
+    radial-gradient(900px 560px at -8% 0%, rgba(12, 74, 78, 0.55), transparent 60%),
+    radial-gradient(800px 520px at 50% 115%, rgba(20, 122, 119, 0.16), transparent 62%),
+    radial-gradient(520px 360px at 10% 90%, rgba(249, 115, 22, 0.05), transparent 60%);
+}
+
+html.dark .v22-mint-card {
+  background-image: linear-gradient(160deg, rgba(23, 138, 134, 0.22) 0%, rgba(12, 74, 78, 0.35) 100%);
+  border-color: rgba(191, 229, 223, 0.16);
+  color: #BFE5DF;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 229, 223, 0.1),
+    0 20px 46px -22px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .v22-hero-card {
+  border-color: rgba(191, 229, 223, 0.18);
+  background-image:
+    radial-gradient(120% 85% at 88% -12%, rgba(191, 229, 223, 0.18), transparent 55%),
+    radial-gradient(70% 60% at 0% 110%, rgba(249, 115, 22, 0.1), transparent 60%),
+    linear-gradient(150deg, #0E5458 0%, #0A4245 40%, #062F32 72%, #04292B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(191, 229, 223, 0.32),
+    0 0 0 1px rgba(191, 229, 223, 0.04),
+    0 30px 64px -24px rgba(0, 0, 0, 0.8);
+}
+
+html.dark .v22-pill-btn:hover {
+  background-color: rgba(191, 229, 223, 0.1);
+  border-color: rgba(191, 229, 223, 0.28);
+  color: #FFFFFF;
+}
+
+html.dark .v22-pill-btn.is-active,
+html.dark .v22-pill-btn[data-active="true"],
+html.dark .v22-pill-btn[aria-pressed="true"],
+html.dark .v22-pill-btn[aria-selected="true"] {
+  background-color: #178A86;
+  border-color: #178A86;
+  color: #FFFFFF;
+}
+
+html.dark .v22-coral-chip {
+  color: #FDBA74;
+  border-color: rgba(249, 115, 22, 0.3);
+}
+
+html.dark .v22-table-wrap thead th {
+  background-color: rgba(4, 36, 38, 0.72) !important;
+  color: #BFE5DF !important;
+}
+
+html.dark .v22-table-wrap tbody tr:hover {
+  background-color: rgba(191, 229, 223, 0.05) !important;
+}
+
+/* Glass must win over the legacy `bg-white` overrides (light & dark) */
+.v22-glass-card.bg-white,
+.v22-table-wrap.bg-white {
+  background-color: var(--v22-glass-bg) !important;
+}
+
+.v22-glass-subtle.bg-white {
+  background-color: var(--v22-glass-bg-subtle) !important;
+}
+
+html.dark .v22-glass-card.bg-white,
+html.dark .v22-table-wrap.bg-white {
+  background-color: var(--v22-glass-bg) !important;
+  color: inherit !important;
+}
+
+html.dark .v22-glass-subtle.bg-white {
+  background-color: var(--v22-glass-bg-subtle) !important;
+  color: inherit !important;
+}
+
+/* Glass cards keep their layered shadow in dark mode instead of the generic heavy one */
+html.dark .v22-glass-card.shadow-xs,
+html.dark .v22-glass-card.shadow-sm,
+html.dark .v22-glass-card.shadow-md,
+html.dark .v22-glass-card.shadow-xl {
+  box-shadow: var(--v22-glass-shadow) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v22-glass-card,
+  .v22-glass-subtle,
+  .v22-mint-card,
+  .v22-coral-btn,
+  .v22-pill-btn,
+  .v22-table-wrap tbody tr {
+    transition: none !important;
+  }
+
+  .v22-coral-btn:hover {
+    transform: none;
+  }
+
+  .animate-spin-slow {
+    animation: none;
+  }
+}

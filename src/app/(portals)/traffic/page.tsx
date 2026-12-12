@@ -13,13 +13,24 @@ import {
   RefreshCw,
   AlertCircle,
   Clock,
-  Layers,
   Phone,
   Mail,
+  BarChart3,
+  AlertTriangle,
+  CreditCard,
+  ArrowUpLeft,
 } from "lucide-react";
 import { employeesService } from "@/lib/api/employeesService";
 import { Employee } from "@/types/admin";
 import { useAuth } from "@/context/AuthContext";
+import {
+  BentoCard,
+  StaggerGrid,
+  StaggerItem,
+  AnimatedCounter,
+  CapsuleBarChart,
+  type CapsuleBarItem,
+} from "@/components/motion";
 
 export default function TrafficDashboardPage() {
   const { user } = useAuth();
@@ -48,240 +59,449 @@ export default function TrafficDashboardPage() {
 
   const activeOfficers = employees.filter((e) => e.isActive);
   const inactiveOfficers = employees.filter((e) => !e.isActive);
+  const readinessRate =
+    employees.length > 0
+      ? Math.round((activeOfficers.length / employees.length) * 100)
+      : 100;
+
+  const emailVerifiedCount = employees.filter((e) => Boolean(e.email)).length;
+  const phoneVerifiedCount = employees.filter((e) => Boolean(e.phoneNumber)).length;
+  const chartMax = Math.max(employees.length, 1);
+
+  const chartItems: CapsuleBarItem[] = [
+    {
+      label: "إجمالي الكادر",
+      value: loading ? 0 : employees.length,
+      max: chartMax,
+      accent: "teal",
+      hint: "ضابط وفاحص",
+    },
+    {
+      label: "على رأس العمل",
+      value: loading ? 0 : activeOfficers.length,
+      max: chartMax,
+      accent: "coral",
+      hint: "نشط ميدانياً",
+    },
+    {
+      label: "موقوف / مجاز",
+      value: loading ? 0 : inactiveOfficers.length,
+      max: chartMax,
+      accent: "mint",
+      hint: "معلق مؤقتاً",
+    },
+    {
+      label: "هاتف موثق",
+      value: loading ? 0 : phoneVerifiedCount,
+      max: chartMax,
+      accent: "teal",
+      hint: "تواصل مباشر",
+    },
+    {
+      label: "بريد موثق",
+      value: loading ? 0 : emailVerifiedCount,
+      max: chartMax,
+      accent: "mint",
+      hint: "بريد رسمي",
+    },
+  ];
+
+  const quickModules = [
+    {
+      title: "إدارة ضباط ودوريات المرور",
+      subtitle: "تكليف، تنشيط وإيقاف الصلاحيات الميدانية",
+      href: "/traffic/employees",
+      icon: Users,
+      live: true,
+    },
+    {
+      title: "تقارير الجاهزية والإحصاء",
+      subtitle: "مؤشرات الكادر الميداني ونسب التشغيل",
+      href: "/traffic/reports",
+      icon: BarChart3,
+      live: true,
+    },
+    {
+      title: "سجل وضبط المخالفات",
+      subtitle: "الاستعلام عن الإشعارات واللوحات",
+      href: "/traffic/violations",
+      icon: AlertTriangle,
+      live: false,
+    },
+    {
+      title: "رخص القيادة الذكية",
+      subtitle: "التحقق من سريان الرخص بالرقم الوطني",
+      href: "/traffic/licenses",
+      icon: CreditCard,
+      live: false,
+    },
+    {
+      title: "سجل المركبات والملكيات",
+      subtitle: "الاستعلام برقم اللوحة والفحص الدوري",
+      href: "/traffic/vehicles",
+      icon: Car,
+      live: false,
+    },
+  ];
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-outline-variant/30 pb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-primary animate-pulse" />
-              الرقابة المرورية وكادر السير الميداني
-            </span>
-            <span className="text-xs text-secondary">| ربط مركزي مباشر مع قاعدة البيانات</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary font-headline-lg">
-            إدارة المرور - {branchName}
-          </h1>
-          <p className="text-secondary text-sm md:text-base mt-1">
-            إدارة كادر وقوة ضباط المرور، التكليف الإداري المعتمد، ومتابعة الجاهزية التشغيلية للفرع
-          </p>
-        </div>
+    <div className="space-y-6 sm:space-y-8">
+      {/* Hero Bento Card */}
+      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] backdrop-blur-md">
+                <Activity className="w-3.5 h-3.5 text-[#FF6B35] animate-pulse" />
+                <span>الرقابة المرورية وكادر السير الميداني</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-white/80">
+                ربط مركزي مباشر مع قاعدة البيانات
+              </span>
+            </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="p-2.5 border border-outline-variant rounded-lg text-secondary hover:bg-surface-container transition-colors shadow-xs"
-            title="تحديث البيانات من الخادم"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-primary" : ""}`} />
-          </button>
-          <Link
-            href="/traffic/employees"
-            className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-lg text-sm font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95"
-          >
-            <Users className="w-4 h-4" />
-            إدارة كادر الفرع
-          </Link>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight font-headline-lg">
+              إدارة المرور — {branchName}
+            </h1>
+            <p className="text-[#BFE5DF]/85 text-sm md:text-base leading-relaxed">
+              إدارة كادر وقوة ضباط المرور، التكليف الإداري المعتمد، ومتابعة الجاهزية التشغيلية للفرع عبر المنظومة الموحدة.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-[#BFE5DF]/25 text-[#BFE5DF] transition-all backdrop-blur-md cursor-pointer disabled:opacity-50"
+              title="تحديث البيانات من الخادم"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <Link
+              href="/traffic/reports"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-semibold transition-all backdrop-blur-md"
+            >
+              <BarChart3 className="w-4 h-4 text-[#BFE5DF]" />
+              <span>التقارير التشغيلية</span>
+            </Link>
+            <Link href="/traffic/employees" className="v22-coral-btn">
+              <Users className="w-4 h-4" />
+              <span>إدارة كادر الفرع</span>
+            </Link>
+          </div>
         </div>
+      </BentoCard>
+
+      {/* KPI Bento Row */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StaggerItem>
+          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                إجمالي قوة وكادر الفرع
+              </span>
+              <div className="p-2.5 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/10 dark:border-[#BFE5DF]/15">
+                <Users className="w-5 h-5" />
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg">
+                {loading ? (
+                  <span className="text-xl text-[#6D898A]">...</span>
+                ) : (
+                  <AnimatedCounter value={employees.length} />
+                )}
+              </div>
+              <div className="text-xs text-[#6D898A] dark:text-[#93B4B1] mt-1">
+                ضابط وفاحص مسجلين بالفرع
+              </div>
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                ضباط على رأس العمل (نشط)
+              </span>
+              <div className="p-2.5 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 font-headline-lg">
+                {loading ? (
+                  <span className="text-xl text-[#6D898A]">...</span>
+                ) : (
+                  <AnimatedCounter value={activeOfficers.length} />
+                )}
+              </div>
+              <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-1">
+                صلاحيات ميدانية ورصد معتمدة
+              </div>
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                حسابات موقوفة أو مجازة
+              </span>
+              <div className="p-2.5 rounded-xl bg-[#F97316]/12 text-[#EA580C] dark:text-[#FDBA74] border border-[#F97316]/25">
+                <Clock className="w-5 h-5" />
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-extrabold text-[#EA580C] dark:text-[#FDBA74] font-headline-lg">
+                {loading ? (
+                  <span className="text-xl text-[#6D898A]">...</span>
+                ) : (
+                  <AnimatedCounter value={inactiveOfficers.length} />
+                )}
+              </div>
+              <div className="text-xs text-[#B76648] dark:text-[#FDBA74]/80 mt-1">
+                معطل مؤقتاً لأسباب إدارية
+              </div>
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard variant="mint" interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                نسبة الجاهزية التشغيلية
+              </span>
+              <div className="p-2.5 rounded-xl bg-white/60 dark:bg-[#052F31]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+            </div>
+            <div>
+              <div className="text-3xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg">
+                {loading ? (
+                  <span className="text-xl opacity-60">...</span>
+                ) : (
+                  <AnimatedCounter value={readinessRate} suffix="%" />
+                )}
+              </div>
+              <div className="text-xs text-[#147A77] dark:text-[#BFE5DF]/80 mt-1 font-medium">
+                من القوة الميدانية المعتمدة
+              </div>
+            </div>
+          </BentoCard>
+        </StaggerItem>
+      </StaggerGrid>
+
+      {/* Signature Bento Split Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Capsule Bar Chart Card */}
+        <BentoCard className="lg:col-span-7 rounded-3xl p-6 flex flex-col justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="v22-coral-chip">مؤشر الأداء الفعلي</span>
+                <span className="text-[11px] font-medium text-[#6D898A] dark:text-[#93B4B1]">
+                  بيانات حية من /api/v1/Employees
+                </span>
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-[#0C4A4E] dark:text-white">
+                توزيع الجاهزية واكتمال بيانات الكادر
+              </h2>
+              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+                مقارنة القوة المسجلة مقابل الضباط النشطين واكتمال قنوات التواصل المعتمدة
+              </p>
+            </div>
+            <Link
+              href="/traffic/reports"
+              className="v22-pill-btn text-xs py-1.5 px-3"
+            >
+              <span>التفاصيل</span>
+              <ArrowUpLeft className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <CapsuleBarChart items={chartItems} height={195} />
+        </BentoCard>
+
+        {/* Quick Access Bento Card */}
+        <BentoCard className="lg:col-span-5 rounded-3xl p-6 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-[#0C4A4E] dark:text-white">
+                وحدات بوابة المرور
+              </h2>
+              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+                انتقال سريع للأنظمة التشغيلية والاستعلام
+              </p>
+            </div>
+            <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF]">
+              <Car className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {quickModules.map((mod) => {
+              const Icon = mod.icon;
+              return (
+                <Link
+                  key={mod.href}
+                  href={mod.href}
+                  className="v22-glass-subtle v22-interactive flex items-center justify-between gap-3 p-3 rounded-2xl group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold text-[#163D42] dark:text-[#F1F6F4] truncate">
+                        {mod.title}
+                      </div>
+                      <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] truncate">
+                        {mod.subtitle}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={
+                        mod.live
+                          ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                          : "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/12 text-amber-800 dark:text-amber-200 border border-amber-500/20"
+                      }
+                    >
+                      {mod.live ? "مفعل" : "قيد الربط"}
+                    </span>
+                    <ArrowUpLeft className="w-3.5 h-3.5 text-[#6D898A] dark:text-[#BFE5DF]/70 group-hover:text-[#0C4A4E] dark:group-hover:text-white transition-colors" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </BentoCard>
       </div>
 
       {/* Backend Alignment Notice */}
-      <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-900 flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <p className="font-bold text-amber-800 text-sm">
+      <BentoCard
+        variant="subtle"
+        className="rounded-2xl p-4 sm:p-5 border-amber-500/25 bg-amber-500/10 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 flex items-start gap-3"
+      >
+        <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+        <div className="space-y-1 text-xs">
+          <p className="font-bold text-amber-900 dark:text-amber-200 text-sm">
             حالة ربط الأنظمة المرورية بالواجهة الخلفية (Backend Status)
           </p>
-          <p className="text-secondary leading-relaxed">
-            الخدمة المفعلة والمربوطة حالياً بالخادم هي <strong>إدارة كادر وضباط المرور والتحقق السيادي من الهوية</strong> عبر واجهة <code className="font-mono bg-white/70 px-1 py-0.5 rounded text-primary">/api/v1/Employees</code>. خدمات رخص القيادة وتسجيل المركبات والمخالفات الرادارية الآلية قيد الإعداد في الواجهة الخلفية وسيتم ربطها فور اكتمالها في الخادم.
+          <p className="text-[#456A6D] dark:text-[#BFE5DF]/85 leading-relaxed">
+            الخدمة المفعلة والمربوطة حالياً بالخادم هي <strong>إدارة كادر وضباط المرور والتحقق السيادي من الهوية</strong> عبر واجهة{" "}
+            <code className="font-mono bg-white/75 dark:bg-[#031F21]/80 px-1.5 py-0.5 rounded text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/10 dark:border-[#BFE5DF]/20">
+              /api/v1/Employees
+            </code>
+            . خدمات رخص القيادة وتسجيل المركبات والمخالفات الرادارية الآلية قيد الإعداد في الواجهة الخلفية وسيتم ربطها فور اكتمالها في الخادم.
           </p>
         </div>
-      </div>
-
-      {/* Real Live KPI Stats Cards from Backend */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Card 1: Total Officers */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(12,74,78,0.05)] border border-outline-variant/30">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
-              إجمالي قوة وكادر الفرع
-            </span>
-            <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl font-bold text-primary font-headline-lg tabular-nums">
-              {loading ? "..." : employees.length}
-            </div>
-            <div className="text-xs text-secondary mt-1">
-              ضابط وفاحص مسجلين بالفرع
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Active Field Officers */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(12,74,78,0.05)] border border-outline-variant/30">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
-              ضباط على رأس العمل (نشط)
-            </span>
-            <div className="p-2.5 bg-tertiary/10 text-tertiary rounded-lg">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl font-bold text-tertiary font-headline-lg tabular-nums">
-              {loading ? "..." : activeOfficers.length}
-            </div>
-            <div className="text-xs text-tertiary mt-1">
-              صلاحيات ميدانية ورصد معتمدة
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Suspended / Leave */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(12,74,78,0.05)] border border-outline-variant/30">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
-              حسابات موقوفة أو مجازة
-            </span>
-            <div className="p-2.5 bg-error/10 text-error rounded-lg">
-              <Clock className="w-5 h-5" />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl font-bold text-error font-headline-lg tabular-nums">
-              {loading ? "..." : inactiveOfficers.length}
-            </div>
-            <div className="text-xs text-error mt-1">
-              معطل مؤقتاً لأسباب إدارية
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Readiness Rate */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-[0_4px_20px_rgba(12,74,78,0.05)] border border-outline-variant/30">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
-              نسبة الجاهزية التشغيلية
-            </span>
-            <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl font-bold text-primary font-headline-lg tabular-nums">
-              {loading
-                ? "..."
-                : employees.length > 0
-                ? `${Math.round((activeOfficers.length / employees.length) * 100)}%`
-                : "100%"}
-            </div>
-            <div className="text-xs text-secondary mt-1">
-              من القوة الميدانية المعتمدة
-            </div>
-          </div>
-        </div>
-      </div>
+      </BentoCard>
 
       {/* Real Officers Table (Live from /api/v1/Employees) */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_rgba(12,74,78,0.05)] border border-outline-variant/30 p-6 space-y-4">
-        <div className="flex items-center justify-between">
+      <BentoCard className="rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-primary flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-primary" />
-              كادر وضباط الفرع المعتمدين في النظام
+            <h3 className="text-base font-bold text-[#0C4A4E] dark:text-white flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+              <span>كادر وضباط الفرع المعتمدين في النظام</span>
             </h3>
-            <p className="text-xs text-secondary mt-0.5">
+            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
               بيانات الكادر الميداني المستخرجة مباشرة من قاعدة بيانات الخادم
             </p>
           </div>
           <Link
             href="/traffic/employees"
-            className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+            className="v22-pill-btn text-xs py-1.5 px-3.5"
           >
             <span>عرض كافة الموظفين ({employees.length})</span>
             <Eye className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="v22-table-wrap rounded-2xl">
           <table className="w-full text-right text-xs">
             <thead>
-              <tr className="bg-surface-container text-secondary font-semibold border-b border-outline-variant/30">
-                <th className="py-3 px-4">اسم الضابط</th>
-                <th className="py-3 px-4">الرقم العسكري / الوظيفي</th>
-                <th className="py-3 px-4">الرقم الوطني الموحد</th>
-                <th className="py-3 px-4">الدور والمسمى الوظيفي</th>
-                <th className="py-3 px-4">بيانات الاتصال</th>
-                <th className="py-3 px-4 text-center">الحالة</th>
+              <tr>
+                <th className="py-3.5 px-4">اسم الضابط</th>
+                <th className="py-3.5 px-4">الرقم العسكري / الوظيفي</th>
+                <th className="py-3.5 px-4">الرقم الوطني الموحد</th>
+                <th className="py-3.5 px-4">الدور والمسمى الوظيفي</th>
+                <th className="py-3.5 px-4">بيانات الاتصال</th>
+                <th className="py-3.5 px-4 text-center">الحالة</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/20">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-secondary">
-                    <RefreshCw className="w-4 h-4 animate-spin inline-block ml-2 text-primary" />
+                  <td colSpan={6} className="py-10 text-center text-[#456A6D] dark:text-[#BFE5DF]/75">
+                    <RefreshCw className="w-4 h-4 animate-spin inline-block ml-2 text-[#147A77] dark:text-[#BFE5DF]" />
                     جاري تحميل كادر الفرع من الخادم...
                   </td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-secondary">
+                  <td colSpan={6} className="py-10 text-center text-[#456A6D] dark:text-[#BFE5DF]/75">
                     لا يوجد موظفون مسجلون في هذا الفرع حالياً. يمكنك تعيين ضباط عبر شاشة إدارة الموظفين.
                   </td>
                 </tr>
               ) : (
                 employees.slice(0, 6).map((emp) => (
-                  <tr key={emp.id} className="hover:bg-surface-container-lowest transition-colors">
-                    <td className="py-3 px-4 font-bold text-primary">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[11px]">
+                  <tr key={emp.id}>
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-[#F1F6F4]">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-xs shrink-0">
                           {emp.fullName.slice(0, 1)}
                         </div>
                         <div>
                           <div>{emp.fullName}</div>
-                          <div className="text-[10px] text-secondary font-normal font-mono">
+                          <div className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-normal font-mono">
                             {emp.branchName || branchName}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-primary">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                       {emp.employeeNumber}
                     </td>
-                    <td className="py-3 px-4 font-mono text-secondary">
+                    <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
                       {emp.nationalNumber}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-secondary">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary/5 text-primary text-[11px]">
+                    <td className="py-3.5 px-4 font-semibold">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/15 text-[11px]">
                         <Car className="w-3 h-3" />
                         {emp.roleLabel}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-secondary space-y-0.5">
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80 space-y-0.5">
                       <div className="flex items-center gap-1 font-mono text-[10px]">
-                        <Phone className="w-2.5 h-2.5 text-secondary/60" />
+                        <Phone className="w-2.5 h-2.5 opacity-60" />
                         <span>{emp.phoneNumber || "—"}</span>
                       </div>
                       <div className="flex items-center gap-1 font-mono text-[10px]">
-                        <Mail className="w-2.5 h-2.5 text-secondary/60" />
-                        <span className="truncate max-w-[120px]">{emp.email || "—"}</span>
+                        <Mail className="w-2.5 h-2.5 opacity-60" />
+                        <span className="truncate max-w-[140px]">{emp.email || "—"}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3.5 px-4 text-center">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                           emp.isActive
-                            ? "bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20"
-                            : "bg-error/10 text-error border border-error/20"
+                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                            : "bg-[#F97316]/12 text-[#C2410C] dark:text-[#FDBA74] border-[#F97316]/25"
                         }`}
                       >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            emp.isActive ? "bg-emerald-500" : "bg-[#F97316]"
+                          }`}
+                        />
                         {emp.isActive ? "نشط بالخدمة" : "موقوف مؤقتاً"}
                       </span>
                     </td>
@@ -291,7 +511,7 @@ export default function TrafficDashboardPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </BentoCard>
     </div>
   );
 }

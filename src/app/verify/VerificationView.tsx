@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useState, useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -17,8 +18,12 @@ import {
   Hash,
   RotateCcw,
   AlertTriangle,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
+import { BentoCard, StaggerGrid, StaggerItem } from "@/components/motion";
+import { useSettings } from "@/context/SettingsContext";
 import {
   verificationService,
   DocumentVerificationResultDto,
@@ -29,6 +34,8 @@ import { translateBackendError } from "@/lib/utils/errorTranslator";
 interface VerificationViewProps {
   initialPayload?: string;
 }
+
+const EASE_V22 = [0.22, 1, 0.36, 1] as const;
 
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   nationalidcard: "بطاقة شخصية ذكية",
@@ -128,186 +135,201 @@ function DocumentDetailsGrid({ result, isValid }: DocumentDetailsGridProps) {
     : null;
   const statusMeta = getStatusMeta(result.status);
 
-  const cardBg = isValid
-    ? "bg-[#F4F8F7]/90 border-[#E2ECE9]"
-    : "bg-slate-50/90 border-slate-200/80";
+  const tileClass = isValid
+    ? "v22-glass-subtle !rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 min-w-0 bg-[#F4F8F7]/85 dark:bg-[#07383B]/65 border-[#DCEAE6] dark:border-[#BFE5DF]/14"
+    : "v22-glass-subtle !rounded-2xl p-3.5 sm:p-4 flex items-start gap-3 min-w-0 bg-white/75 dark:bg-[#07383B]/55 border-slate-200/80 dark:border-[#BFE5DF]/14";
 
   const iconTone = isValid
-    ? "bg-white text-[#0C4A4E] border-[#DDE8E5]"
-    : "bg-white text-slate-600 border-slate-200";
+    ? "bg-white dark:bg-[#052F31] text-[#0C4A4E] dark:text-[#BFE5DF] border-[#DDE8E5] dark:border-[#BFE5DF]/20"
+    : "bg-white dark:bg-[#052F31] text-slate-600 dark:text-[#BFE5DF]/80 border-slate-200 dark:border-[#BFE5DF]/18";
 
   return (
-    <div className="w-full mt-6 space-y-3 text-right animate-verify-fade-up">
+    <StaggerGrid className="w-full mt-6 space-y-3 text-right">
       {/* Holder Identity Banner */}
       {result.holderName && (
-        <div
-          className={`w-full rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 ${
-            isValid
-              ? "bg-gradient-to-l from-[#E6F1EE]/90 via-[#F1F6F4] to-[#F4F8F7] border-[#BFE5DF]/80"
-              : "bg-slate-50 border-slate-200"
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#456A6D]">
-              <User className="w-3.5 h-3.5 text-[#147A77] shrink-0" />
-              <span>صاحب الوثيقة</span>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                isValid
-                  ? "bg-emerald-50 text-[#126B58] border-emerald-200"
-                  : statusMeta.tone === "expired"
-                  ? "bg-amber-50 text-amber-800 border-amber-200"
-                  : "bg-rose-50 text-rose-700 border-rose-200"
-              }`}
-            >
+        <StaggerItem>
+          <div
+            className={`w-full rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 ${
+              isValid
+                ? "v22-mint-card !rounded-2xl dark:border-[#BFE5DF]/20"
+                : "v22-glass-subtle !rounded-2xl bg-slate-50/90 dark:bg-[#07383B]/60 border-slate-200 dark:border-[#BFE5DF]/15"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                <User className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+                <span>صاحب الوثيقة</span>
+              </div>
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                   isValid
-                    ? "bg-emerald-500"
+                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#126B58] dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60"
                     : statusMeta.tone === "expired"
-                    ? "bg-amber-500"
-                    : "bg-rose-500"
+                    ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/60"
+                    : "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-700/60"
                 }`}
-              />
-              <span>{statusMeta.label}</span>
-            </span>
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isValid
+                      ? "bg-emerald-500"
+                      : statusMeta.tone === "expired"
+                      ? "bg-amber-500"
+                      : "bg-rose-500"
+                  }`}
+                />
+                <span>{statusMeta.label}</span>
+              </span>
+            </div>
+            <p className="text-base sm:text-lg font-extrabold text-[#163D42] dark:text-[#F1F6F4] leading-snug break-words">
+              {result.holderName}
+            </p>
           </div>
-          <p className="text-base sm:text-lg font-extrabold text-[#052F31] leading-snug break-words">
-            {result.holderName}
-          </p>
-        </div>
+        </StaggerItem>
       )}
 
       {/* Official Details Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
         {/* Document Type */}
-        <div className={`rounded-2xl border p-3.5 flex items-start gap-3 min-w-0 ${cardBg}`}>
-          <div
-            className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
-          >
-            <FileText className="w-4 h-4" />
+        <StaggerItem>
+          <div className={tileClass}>
+            <div
+              className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
+            >
+              <FileText className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 mb-0.5">
+                نوع الوثيقة
+              </span>
+              <span className="block text-xs sm:text-sm font-bold text-[#163D42] dark:text-[#F1F6F4] break-words">
+                {documentTypeLabel}
+              </span>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#6D898A] mb-0.5">
-              نوع الوثيقة
-            </span>
-            <span className="block text-xs sm:text-sm font-bold text-[#052F31] break-words">
-              {documentTypeLabel}
-            </span>
-          </div>
-        </div>
+        </StaggerItem>
 
         {/* Document Number */}
-        <div className={`rounded-2xl border p-3.5 flex items-start gap-3 min-w-0 ${cardBg}`}>
-          <div
-            className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
-          >
-            <Hash className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#6D898A] mb-0.5">
-              رقم الوثيقة
-            </span>
-            <span
-              dir="ltr"
-              className="inline-block text-xs sm:text-sm font-mono font-bold text-[#0C4A4E] tracking-wide break-all"
+        <StaggerItem>
+          <div className={tileClass}>
+            <div
+              className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
             >
-              {result.documentNumber || "—"}
-            </span>
-          </div>
-        </div>
-
-        {/* Issuing Branch */}
-        <div
-          className={`rounded-2xl border p-3.5 flex items-start gap-3 min-w-0 sm:col-span-2 ${cardBg}`}
-        >
-          <div
-            className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
-          >
-            <Building2 className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#6D898A] mb-0.5">
-              جهة الإصدار
-            </span>
-            <span className="block text-xs sm:text-sm font-bold text-[#052F31] leading-relaxed break-words">
-              {result.issuingBranchName || "غير محدد"}
-            </span>
-          </div>
-        </div>
-
-        {/* Issue Date */}
-        <div className={`rounded-2xl border p-3.5 flex items-start gap-3 min-w-0 ${cardBg}`}>
-          <div
-            className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
-          >
-            <CalendarCheck className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#6D898A] mb-0.5">
-              تاريخ الإصدار
-            </span>
-            <span
-              dir="ltr"
-              className="inline-block text-xs sm:text-sm font-mono font-bold text-[#052F31] tabular-nums"
-            >
-              {formattedIssueDate}
-            </span>
-          </div>
-        </div>
-
-        {/* Expiry Date */}
-        <div className={`rounded-2xl border p-3.5 flex items-start gap-3 min-w-0 ${cardBg}`}>
-          <div
-            className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
-          >
-            <CalendarClock className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-[#6D898A] mb-0.5">
-              تاريخ الانتهاء
-            </span>
-            {formattedExpiryDate && formattedExpiryDate !== "—" ? (
+              <Hash className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 mb-0.5">
+                رقم الوثيقة
+              </span>
               <span
                 dir="ltr"
-                className={`inline-block text-xs sm:text-sm font-mono font-bold tabular-nums ${
-                  !isValid && statusMeta.tone === "expired"
-                    ? "text-amber-700"
-                    : "text-[#052F31]"
-                }`}
+                className="inline-block text-xs sm:text-sm font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tracking-wide break-all"
               >
-                {formattedExpiryDate}
+                {result.documentNumber || "—"}
               </span>
-            ) : (
-              <span className="block text-xs sm:text-sm font-bold text-[#147A77]">
-                دائمة / غير محدد
-              </span>
-            )}
+            </div>
           </div>
-        </div>
+        </StaggerItem>
+
+        {/* Issuing Branch */}
+        <StaggerItem className="sm:col-span-2">
+          <div className={tileClass}>
+            <div
+              className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
+            >
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 mb-0.5">
+                جهة الإصدار
+              </span>
+              <span className="block text-xs sm:text-sm font-bold text-[#163D42] dark:text-[#F1F6F4] leading-relaxed break-words">
+                {result.issuingBranchName || "غير محدد"}
+              </span>
+            </div>
+          </div>
+        </StaggerItem>
+
+        {/* Issue Date */}
+        <StaggerItem>
+          <div className={tileClass}>
+            <div
+              className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
+            >
+              <CalendarCheck className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 mb-0.5">
+                تاريخ الإصدار
+              </span>
+              <span
+                dir="ltr"
+                className="inline-block text-xs sm:text-sm font-mono font-bold text-[#163D42] dark:text-[#F1F6F4] tabular-nums"
+              >
+                {formattedIssueDate}
+              </span>
+            </div>
+          </div>
+        </StaggerItem>
+
+        {/* Expiry Date */}
+        <StaggerItem>
+          <div className={tileClass}>
+            <div
+              className={`w-9 h-9 shrink-0 rounded-xl border flex items-center justify-center shadow-2xs ${iconTone}`}
+            >
+              <CalendarClock className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 mb-0.5">
+                تاريخ الانتهاء
+              </span>
+              {formattedExpiryDate && formattedExpiryDate !== "—" ? (
+                <span
+                  dir="ltr"
+                  className={`inline-block text-xs sm:text-sm font-mono font-bold tabular-nums ${
+                    !isValid && statusMeta.tone === "expired"
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-[#163D42] dark:text-[#F1F6F4]"
+                  }`}
+                >
+                  {formattedExpiryDate}
+                </span>
+              ) : (
+                <span className="block text-xs sm:text-sm font-bold text-[#147A77] dark:text-[#BFE5DF]">
+                  دائمة / غير محدد
+                </span>
+              )}
+            </div>
+          </div>
+        </StaggerItem>
       </div>
 
       {/* Verification Timestamp Strip */}
       {formattedTimestamp && formattedTimestamp !== "—" && (
-        <div className="pt-3 mt-1 border-t border-[#E7EEEB] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6D898A] px-1">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <Clock className="w-3.5 h-3.5 text-[#147A77] shrink-0" />
-            <span>وقت التحقق الرقمي</span>
-          </span>
-          <span
-            dir="ltr"
-            className="font-mono font-semibold text-[#456A6D] tabular-nums"
-          >
-            {formattedTimestamp}
-          </span>
-        </div>
+        <StaggerItem>
+          <div className="pt-3 mt-1 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/14 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 px-1">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Clock className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+              <span>وقت التحقق الرقمي</span>
+            </span>
+            <span
+              dir="ltr"
+              className="font-mono font-semibold text-[#456A6D] dark:text-[#F1F6F4] tabular-nums"
+            >
+              {formattedTimestamp}
+            </span>
+          </div>
+        </StaggerItem>
       )}
-    </div>
+    </StaggerGrid>
   );
 }
 
 export default function VerificationView({ initialPayload }: VerificationViewProps) {
+  const { theme, toggleTheme } = useSettings();
+  const prefersReduced = useReducedMotion();
+
   const [payloadInput, setPayloadInput] = useState(initialPayload || "");
   const [loading, setLoading] = useState(Boolean(initialPayload));
   const [result, setResult] = useState<DocumentVerificationResultDto | null>(null);
@@ -348,12 +370,39 @@ export default function VerificationView({ initialPayload }: VerificationViewPro
   const isExpiredState = invalidStatusMeta?.tone === "expired";
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#FBFBF8] via-[#F4F8F7] to-[#E6F1EE] text-[#163D42] flex flex-col justify-between px-3.5 py-5 sm:p-6 md:p-8 font-arabic">
+    <div className="v22-canvas min-h-screen w-full overflow-x-hidden flex flex-col justify-between px-3.5 py-5 sm:p-6 md:p-8 font-arabic">
       {/* Centered Sovereign Header */}
-      <header className="max-w-3xl mx-auto w-full flex flex-col items-center justify-center text-center pb-5 border-b border-[#E7EEEB]/90">
-        <HwyatiLogo size={46} showText={true} />
-        <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#456A6D] bg-white/80 border border-[#E7EEEB] px-3 py-1 rounded-full shadow-2xs">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#147A77] shrink-0" />
+      <header className="max-w-3xl mx-auto w-full flex flex-col items-center justify-center text-center pb-5 border-b border-[#E7EEEB]/90 dark:border-[#BFE5DF]/14 relative">
+        <div className="w-full flex items-center justify-between gap-2 sm:justify-center relative">
+          <div className="inline-flex items-center gap-3 select-none">
+            <HwyatiLogo size={46} showText={false} />
+            <div className="flex flex-col text-right">
+              <span className="font-bold text-xl text-[#163D42] dark:text-[#F1F6F4] tracking-tight leading-none mb-1 font-arabic">
+                هويتي
+              </span>
+              <span className="text-xs text-[#147A77] dark:text-[#BFE5DF] font-semibold leading-tight font-latin">
+                Hawiyati
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي"}
+            title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+            className="v22-pill-btn !p-2.5 sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2"
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#0C4A4E]" />
+            )}
+          </button>
+        </div>
+
+        <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF] bg-white/80 dark:bg-[#052F31]/80 backdrop-blur-md border border-[#E7EEEB] dark:border-[#BFE5DF]/18 px-3.5 py-1 rounded-full shadow-2xs">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
           <span>بوابة التحقق الرقمي للوثائق الرسمية</span>
         </p>
       </header>
@@ -361,271 +410,329 @@ export default function VerificationView({ initialPayload }: VerificationViewPro
       {/* Centered Main Content */}
       <main className="flex-1 flex items-center justify-center w-full py-6 sm:py-8">
         <div className="w-full max-w-lg">
-          {/* Manual search form only when visiting /verify without a QR payload */}
-          {showManualForm && (
-            <div className="bg-white rounded-3xl overflow-hidden shadow-xl shadow-[#0C4A4E]/8 border border-[#E7EEEB]">
-              <div className="h-1.5 w-full bg-gradient-to-l from-[#052F31] via-[#0C4A4E] to-[#147A77]" />
-              <div className="p-5 sm:p-8 text-center">
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#E6F1EE] text-[#0C4A4E] mb-4 border border-[#BFE5DF]">
-                  <ShieldCheck className="w-7 h-7" />
-                </div>
-                <h1 className="text-lg sm:text-xl font-black text-[#052F31]">
-                  التحقق من الوثائق الرسمية
-                </h1>
-                <p className="text-xs sm:text-sm text-[#456A6D] mt-2 leading-relaxed max-w-sm mx-auto">
-                  امسح رمز الاستجابة السريعة (QR) على الوثيقة أو أدخل رمز التحقق للتحقق الفوري من اعتمادها وسريانها.
-                </p>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleVerify();
-                  }}
-                  autoComplete="off"
-                  className="mt-6 space-y-3"
-                >
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      value={payloadInput}
-                      onChange={(e) => setPayloadInput(e.target.value)}
-                      placeholder="أدخل رمز التحقق أو الصق الرابط..."
-                      autoComplete="off"
-                      className="w-full min-h-[46px] pl-4 pr-11 py-3 text-xs sm:text-sm bg-[#F1F6F4] border border-[#E7EEEB] rounded-2xl focus:outline-none focus:border-[#147A77] focus:bg-white transition-all"
-                    />
-                    <QrCode className="w-5 h-5 text-[#6D898A] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full min-h-[46px] py-3 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-                  >
-                    <Search className="w-4 h-4" />
-                    <span>التحقق من الوثيقة</span>
-                  </button>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Loading State */}
-          {loading && (
-            <div className="bg-white rounded-3xl overflow-hidden shadow-xl shadow-[#0C4A4E]/8 border border-[#E7EEEB]">
-              <div className="h-1.5 w-full bg-gradient-to-l from-[#0C4A4E] via-[#147A77] to-[#BFE5DF] animate-pulse" />
-              <div className="p-8 sm:p-10 flex flex-col items-center text-center">
-                <div className="relative w-20 h-20 flex items-center justify-center mb-5">
-                  <div className="absolute inset-0 rounded-full border-4 border-[#E6F1EE]" />
-                  <Loader2 className="w-10 h-10 text-[#147A77] animate-spin" />
-                </div>
-                <h2 className="text-base sm:text-lg font-bold text-[#052F31]">
-                  جاري التحقق من الوثيقة...
-                </h2>
-                <p className="text-xs sm:text-sm text-[#6D898A] mt-1.5">
-                  يتم مطابقة الاعتماد الرقمي مع السجل المركزي لمنظومة هويتي
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Valid Official Document State */}
-          {!loading && result && result.isValid && (
-            <div className="bg-white rounded-3xl overflow-hidden shadow-2xl shadow-[#052F31]/10 border border-emerald-200/90">
-              {/* Top Official Sovereign Accent Bar */}
-              <div className="h-2 w-full bg-gradient-to-l from-[#052F31] via-[#126B58] to-emerald-500" />
-
-              <div className="relative p-5 sm:p-7 md:p-8 flex flex-col items-center text-center">
-                {/* Subtle Radial Glow Behind Seal */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 inset-x-0 h-44 bg-gradient-to-b from-emerald-50/70 via-[#E6F1EE]/30 to-transparent"
-                />
-
-                {/* Animated Checkmark Seal */}
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center mb-5 mt-1">
-                  <span className="absolute inset-1 rounded-full bg-emerald-400/25 animate-verify-ring" />
-                  <span className="absolute inset-0 rounded-full bg-emerald-100/80 animate-verify-pop" />
-                  <div className="relative w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-500 to-[#126B58] shadow-lg shadow-emerald-700/30 flex items-center justify-center animate-verify-pop ring-4 ring-white">
-                    <svg
-                      viewBox="0 0 36 36"
-                      className="w-10 h-10 sm:w-11 sm:h-11 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
+          <AnimatePresence mode="wait">
+            {/* Manual search form only when visiting /verify without a QR payload */}
+            {showManualForm && (
+              <motion.div
+                key="manual-form"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.28, ease: EASE_V22 }}
+              >
+                <BentoCard variant="glass" className="rounded-3xl overflow-hidden shadow-2xl">
+                  {/* Deep Petrol Hero Header */}
+                  <div className="v22-hero-card rounded-none p-6 sm:p-8 text-center">
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 0 } : { scale: 0.85, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                      className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] mb-4 shadow-lg backdrop-blur-md"
                     >
-                      <path
-                        d="M8.5 18.5L15 25L27.5 11.5"
-                        className="animate-verify-check"
-                      />
-                    </svg>
+                      <ShieldCheck className="w-8 h-8" />
+                    </motion.div>
+                    <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                      التحقق من الوثائق الرسمية
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[#BFE5DF]/85 mt-2 leading-relaxed max-w-sm mx-auto">
+                      امسح رمز الاستجابة السريعة (QR) على الوثيقة أو أدخل رمز التحقق للتحقق الفوري من اعتمادها وسريانها.
+                    </p>
                   </div>
-                </div>
 
-                {/* Official Certification Title */}
-                <div className="relative animate-verify-fade-up space-y-2">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#126B58] text-[11px] sm:text-xs font-bold">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span>تحقق رقمي موثّق</span>
-                  </span>
+                  {/* Frosted Glass Input Body */}
+                  <div className="p-5 sm:p-8">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleVerify();
+                      }}
+                      autoComplete="off"
+                      className="space-y-3.5"
+                    >
+                      <div className="relative w-full">
+                        <input
+                          type="text"
+                          value={payloadInput}
+                          onChange={(e) => setPayloadInput(e.target.value)}
+                          placeholder="أدخل رمز التحقق أو الصق الرابط..."
+                          autoComplete="off"
+                          className="w-full min-h-[48px] ps-4 pe-11 py-3 text-xs sm:text-sm bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-2xl text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/70 dark:placeholder-[#93B4B1]/65 focus:outline-none focus:border-[#147A77] focus:ring-2 focus:ring-[#178A86]/20 transition-all"
+                        />
+                        <QrCode className="w-5 h-5 text-[#6D898A] dark:text-[#BFE5DF]/70 absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
 
-                  <h1 className="text-xl sm:text-2xl font-black text-[#052F31] tracking-tight">
-                    وثيقة رسمية معتمدة وموثقة
-                  </h1>
+                      <button
+                        type="submit"
+                        className="v22-coral-btn w-full min-h-[48px] !py-3.5 !text-xs sm:!text-sm"
+                      >
+                        <Search className="w-4 h-4" />
+                        <span>التحقق من الوثيقة</span>
+                      </button>
+                    </form>
+                  </div>
+                </BentoCard>
+              </motion.div>
+            )}
 
-                  <p className="text-xs sm:text-sm text-[#456A6D] leading-relaxed max-w-sm mx-auto">
-                    هذه الوثيقة أصلية وسارية المفعول ومعتمدة رسمياً في السجل المركزي لمنظومة هويتي.
-                  </p>
-                </div>
+            {/* Loading State */}
+            {loading && (
+              <motion.div
+                key="loading-state"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.22 }}
+              >
+                <BentoCard variant="glass" className="rounded-3xl overflow-hidden shadow-2xl">
+                  <div className="h-1.5 w-full bg-gradient-to-l from-[#0C4A4E] via-[#178A86] to-[#F97316] animate-pulse" />
+                  <div className="p-8 sm:p-11 flex flex-col items-center text-center">
+                    <div className="relative w-22 h-22 flex items-center justify-center mb-5">
+                      <span className="absolute inset-0 rounded-full border-4 border-[#E6F1EE] dark:border-[#BFE5DF]/15" />
+                      <span className="absolute inset-2 rounded-full bg-[#178A86]/10 animate-ping" />
+                      <Loader2 className="w-10 h-10 text-[#147A77] dark:text-[#BFE5DF] animate-spin relative z-10" />
+                    </div>
+                    <h2 className="text-base sm:text-lg font-bold text-[#163D42] dark:text-[#F1F6F4]">
+                      جاري التحقق من الوثيقة...
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#6D898A] dark:text-[#BFE5DF]/75 mt-1.5">
+                      يتم مطابقة الاعتماد الرقمي مع السجل المركزي لمنظومة هويتي
+                    </p>
+                  </div>
+                </BentoCard>
+              </motion.div>
+            )}
 
-                {/* Structured Official Details Grid */}
-                <DocumentDetailsGrid result={result} isValid={true} />
+            {/* Valid Official Document State */}
+            {!loading && result && result.isValid && (
+              <motion.div
+                key="valid-state"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, ease: EASE_V22 }}
+              >
+                <BentoCard
+                  variant="glass"
+                  className="rounded-3xl overflow-hidden shadow-2xl border-emerald-200/80 dark:border-emerald-500/30"
+                >
+                  {/* Deep Petrol Hero Header with Glowing Verified Seal */}
+                  <div className="v22-hero-card rounded-none px-5 py-7 sm:p-8 flex flex-col items-center text-center relative">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(16,185,129,0.28),transparent_62%)]"
+                    />
 
-                {/* Allow another manual check when not from direct QR link */}
-                {!initialPayload && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError(null);
-                      setResult(null);
-                      setPayloadInput("");
-                    }}
-                    className="mt-5 w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl bg-[#F1F6F4] hover:bg-[#E6F1EE] text-[#0C4A4E] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                    <span>التحقق من وثيقة أخرى</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+                    {/* Animated Checkmark Seal */}
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 0 } : { scale: 0.72, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 280, damping: 20 }}
+                      className="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center mb-5 mt-1"
+                    >
+                      <span className="absolute inset-1 rounded-full bg-emerald-400/30 animate-verify-ring" />
+                      <span className="absolute inset-0 rounded-full bg-emerald-400/15 animate-verify-pop" />
+                      <div className="relative w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-[#126B58] shadow-xl shadow-emerald-950/50 flex items-center justify-center animate-verify-pop ring-4 ring-[#BFE5DF]/35">
+                        <svg
+                          viewBox="0 0 36 36"
+                          className="w-10 h-10 sm:w-11 sm:h-11 text-white"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M8.5 18.5L15 25L27.5 11.5"
+                            className="animate-verify-check"
+                          />
+                        </svg>
+                      </div>
+                    </motion.div>
 
-          {/* Invalid / Expired / Canceled / Failed State */}
-          {!loading && ((result && !result.isValid) || error) && (
-            <div
-              className={`bg-white rounded-3xl overflow-hidden shadow-2xl border ${
-                isExpiredState
-                  ? "shadow-amber-950/10 border-amber-200"
-                  : "shadow-rose-950/10 border-rose-200"
-              }`}
-            >
-              {/* Top Warning / Error Accent Bar */}
-              <div
-                className={`h-2 w-full ${
-                  isExpiredState
-                    ? "bg-gradient-to-l from-amber-600 via-amber-500 to-orange-400"
-                    : "bg-gradient-to-l from-rose-700 via-rose-600 to-rose-500"
-                }`}
-              />
+                    {/* Official Certification Title */}
+                    <div className="relative animate-verify-fade-up space-y-2">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-[11px] sm:text-xs font-bold backdrop-blur-sm">
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>تحقق رقمي موثّق</span>
+                      </span>
 
-              <div className="relative p-5 sm:p-7 md:p-8 flex flex-col items-center text-center">
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 inset-x-0 h-40 bg-gradient-to-b to-transparent ${
-                    isExpiredState ? "from-amber-50/70" : "from-rose-50/70"
-                  }`}
-                />
+                      <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                        وثيقة رسمية معتمدة وموثقة
+                      </h1>
 
-                {/* Status Seal */}
-                <div className="relative w-24 h-24 flex items-center justify-center mb-5 mt-1">
-                  <span
-                    className={`absolute inset-0 rounded-full animate-verify-pop ${
-                      isExpiredState ? "bg-amber-100" : "bg-rose-100"
-                    }`}
-                  />
-                  <div
-                    className={`relative w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-full text-white shadow-lg flex items-center justify-center animate-verify-pop ring-4 ring-white ${
-                      isExpiredState
-                        ? "bg-gradient-to-br from-amber-500 to-amber-600 shadow-amber-600/25"
-                        : "bg-gradient-to-br from-rose-500 to-rose-700 shadow-rose-600/25"
-                    }`}
-                  >
-                    {isExpiredState ? (
-                      <AlertTriangle className="w-9 h-9 sm:w-10 sm:h-10" />
-                    ) : (
-                      <XCircle className="w-9 h-9 sm:w-10 sm:h-10" />
+                      <p className="text-xs sm:text-sm text-[#BFE5DF]/90 leading-relaxed max-w-sm mx-auto">
+                        هذه الوثيقة أصلية وسارية المفعول ومعتمدة رسمياً في السجل المركزي لمنظومة هويتي.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Frosted Glass Details Body */}
+                  <div className="p-5 sm:p-7 md:p-8 flex flex-col items-center">
+                    <div className="w-full -mt-4">
+                      <DocumentDetailsGrid result={result} isValid={true} />
+                    </div>
+
+                    {/* Allow another manual check when not from direct QR link */}
+                    {!initialPayload && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setResult(null);
+                          setPayloadInput("");
+                        }}
+                        className="v22-pill-btn mt-6 w-full sm:w-auto min-h-[42px] !px-6 !py-2.5 !text-xs font-bold"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                        <span>التحقق من وثيقة أخرى</span>
+                      </button>
                     )}
                   </div>
-                </div>
+                </BentoCard>
+              </motion.div>
+            )}
 
-                {/* Invalid / Expired Title & Translated Message */}
-                <div className="relative animate-verify-fade-up space-y-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-bold border ${
-                      isExpiredState
-                        ? "bg-amber-50 border-amber-200 text-amber-800"
-                        : "bg-rose-50 border-rose-200 text-rose-700"
-                    }`}
-                  >
-                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {invalidStatusMeta ? invalidStatusMeta.label : "فشل التحقق الرقمي"}
-                    </span>
-                  </span>
+            {/* Invalid / Expired / Canceled / Failed State */}
+            {!loading && ((result && !result.isValid) || error) && (
+              <motion.div
+                key="invalid-state"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, ease: EASE_V22 }}
+              >
+                <BentoCard
+                  variant="glass"
+                  className={`rounded-3xl overflow-hidden shadow-2xl border ${
+                    isExpiredState
+                      ? "border-amber-300/80 dark:border-amber-500/35"
+                      : "border-rose-300/80 dark:border-rose-500/35"
+                  }`}
+                >
+                  {/* Deep Petrol Hero Header with Glowing Warning / Error Seal */}
+                  <div className="v22-hero-card rounded-none px-5 py-7 sm:p-8 flex flex-col items-center text-center relative">
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 ${
+                        isExpiredState
+                          ? "bg-[radial-gradient(circle_at_50%_28%,rgba(245,158,11,0.28),transparent_62%)]"
+                          : "bg-[radial-gradient(circle_at_50%_28%,rgba(244,63,94,0.28),transparent_62%)]"
+                      }`}
+                    />
 
-                  <h1
-                    className={`text-xl sm:text-2xl font-black tracking-tight ${
-                      isExpiredState ? "text-amber-950" : "text-rose-950"
-                    }`}
-                  >
-                    {invalidStatusMeta
-                      ? invalidStatusMeta.title
-                      : "وثيقة غير صالحة أو غير معتمدة"}
-                  </h1>
-
-                  <p
-                    className={`text-xs sm:text-sm leading-relaxed max-w-sm mx-auto ${
-                      isExpiredState ? "text-amber-800" : "text-rose-700"
-                    }`}
-                  >
-                    {error
-                      ? translateBackendError(error)
-                      : invalidStatusMeta?.description ||
-                        "هذه الوثيقة منتهية الصلاحية أو غير نشطة في السجل الرسمي."}
-                  </p>
-                </div>
-
-                {/* Show document details when backend returned an expired/canceled document record */}
-                {result && !result.isValid && (
-                  <DocumentDetailsGrid result={result} isValid={false} />
-                )}
-
-                {/* Action Buttons */}
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 w-full">
-                  {initialPayload && error && (
-                    <button
-                      type="button"
-                      onClick={() => handleVerify(initialPayload)}
-                      className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    {/* Status Seal */}
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 0 } : { scale: 0.75, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                      className="relative w-24 h-24 flex items-center justify-center mb-5 mt-1"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>إعادة المحاولة</span>
-                    </button>
-                  )}
+                      <span
+                        className={`absolute inset-1 rounded-full animate-verify-ring ${
+                          isExpiredState ? "bg-amber-400/25" : "bg-rose-400/25"
+                        }`}
+                      />
+                      <span
+                        className={`absolute inset-0 rounded-full animate-verify-pop ${
+                          isExpiredState ? "bg-amber-400/15" : "bg-rose-400/15"
+                        }`}
+                      />
+                      <div
+                        className={`relative w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-full text-white shadow-xl flex items-center justify-center animate-verify-pop ring-4 ${
+                          isExpiredState
+                            ? "bg-gradient-to-br from-amber-400 to-amber-600 shadow-amber-950/40 ring-amber-200/35"
+                            : "bg-gradient-to-br from-rose-500 to-rose-700 shadow-rose-950/40 ring-rose-200/35"
+                        }`}
+                      >
+                        {isExpiredState ? (
+                          <AlertTriangle className="w-9 h-9 sm:w-10 sm:h-10" />
+                        ) : (
+                          <XCircle className="w-9 h-9 sm:w-10 sm:h-10" />
+                        )}
+                      </div>
+                    </motion.div>
 
-                  {!initialPayload && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError(null);
-                        setResult(null);
-                      }}
-                      className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#F1F6F4] hover:bg-[#E6F1EE] text-[#052F31] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Search className="w-3.5 h-3.5" />
-                      <span>فحص وثيقة أخرى</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+                    {/* Invalid / Expired Title & Translated Message */}
+                    <div className="relative animate-verify-fade-up space-y-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-bold border backdrop-blur-sm ${
+                          isExpiredState
+                            ? "bg-amber-500/20 border-amber-300/35 text-amber-200"
+                            : "bg-rose-500/20 border-rose-300/35 text-rose-200"
+                        }`}
+                      >
+                        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {invalidStatusMeta ? invalidStatusMeta.label : "فشل التحقق الرقمي"}
+                        </span>
+                      </span>
+
+                      <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                        {invalidStatusMeta
+                          ? invalidStatusMeta.title
+                          : "وثيقة غير صالحة أو غير معتمدة"}
+                      </h1>
+
+                      <p
+                        className={`text-xs sm:text-sm leading-relaxed max-w-sm mx-auto ${
+                          isExpiredState ? "text-amber-100/90" : "text-rose-100/90"
+                        }`}
+                      >
+                        {error
+                          ? translateBackendError(error)
+                          : invalidStatusMeta?.description ||
+                            "هذه الوثيقة منتهية الصلاحية أو غير نشطة في السجل الرسمي."}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Frosted Glass Body */}
+                  <div className="p-5 sm:p-7 md:p-8 flex flex-col items-center text-center">
+                    {/* Show document details when backend returned an expired/canceled document record */}
+                    {result && !result.isValid && (
+                      <div className="w-full -mt-4">
+                        <DocumentDetailsGrid result={result} isValid={false} />
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 w-full">
+                      {initialPayload && error && (
+                        <button
+                          type="button"
+                          onClick={() => handleVerify(initialPayload)}
+                          className="v22-coral-btn min-h-[42px] !px-6 !py-2.5 !text-xs"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>إعادة المحاولة</span>
+                        </button>
+                      )}
+
+                      {!initialPayload && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setResult(null);
+                          }}
+                          className="v22-pill-btn min-h-[42px] !px-6 !py-2.5 !text-xs font-bold"
+                        >
+                          <Search className="w-3.5 h-3.5" />
+                          <span>فحص وثيقة أخرى</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </BentoCard>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="max-w-3xl mx-auto w-full text-center text-[11px] sm:text-xs text-[#6D898A] pt-5 border-t border-[#E7EEEB]/90">
+      <footer className="max-w-3xl mx-auto w-full text-center text-[11px] sm:text-xs text-[#6D898A] dark:text-[#93B4B1] pt-5 border-t border-[#E7EEEB]/90 dark:border-[#BFE5DF]/14">
         <p className="font-medium">منظومة هويتي الوطنية الموحدة • الجمهورية اليمنية</p>
       </footer>
     </div>

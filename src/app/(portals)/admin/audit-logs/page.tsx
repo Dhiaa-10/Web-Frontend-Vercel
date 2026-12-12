@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { BentoCard } from "@/components/motion";
 
 export default function AuditLogsRedirectPage() {
   const router = useRouter();
@@ -12,9 +13,11 @@ export default function AuditLogsRedirectPage() {
   }, [router]);
 
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-500">
-      <Loader2 className="w-7 h-7 animate-spin text-[#0C4A4E]" />
-      <p className="text-xs font-medium">جاري التحويل إلى لوحة القيادة المركزية...</p>
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <BentoCard className="rounded-3xl px-8 py-7 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#BFE5DF]">
+        <Loader2 className="w-7 h-7 animate-spin text-[#147A77]" />
+        <p className="text-xs font-semibold">جاري التحويل إلى لوحة القيادة المركزية...</p>
+      </BentoCard>
     </div>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  ScrollText,
   Search,
   Plus,
   CheckCircle2,
-  Calendar,
   Building2,
   Baby,
   HeartCrack,
@@ -15,11 +14,10 @@ import {
   Printer,
   FileText,
   Loader2,
-  ShieldCheck,
   Eye,
   AlertCircle,
-  User,
   Clock,
+  ScrollText,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { apiGetActiveBranchesByOrganization, ServiceCenterBranchDto } from "@/lib/api/authService";
@@ -34,6 +32,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { DateInput } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+import {
+  BentoCard,
+  StaggerGrid,
+  StaggerItem,
+  AnimatedCounter,
+} from "@/components/motion";
+
+const EASE_V22 = [0.22, 1, 0.36, 1] as const;
 
 const createEmptyBirthForm = () => ({
   firstName: "",
@@ -58,6 +64,7 @@ const createEmptyDeathForm = () => ({
 function VitalEventsContent() {
   const { user } = useAuth();
   const { toast } = useNotification();
+  const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState<"birth" | "death">("birth");
 
   // Data states
@@ -90,9 +97,10 @@ function VitalEventsContent() {
   };
 
   const branchCivilRegistryDefault = user?.branchId || "";
-  const branchHospitalDefault = selectedHospitalBranchId || hospitalBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000003";
+  const branchHospitalDefault =
+    selectedHospitalBranchId || hospitalBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000003";
 
-  // New Birth Form (1-based C# enums: Gender 1=Male/2=Female, BloodGroup 1=OPos..8=ABNeg)
+  // New Birth Form
   const [birthForm, setBirthForm] = useState(createEmptyBirthForm);
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
@@ -177,8 +185,6 @@ function VitalEventsContent() {
       .catch(() => {});
   }, []);
 
-  // BirthCertificateDto has no issuingBranchId in backend DTO, so Civil Registry displays the national birth registry;
-  // for non-Civil-Registry agencies (if any), filter by hospitalBranchId.
   const branchBirths = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || user.agency === "الأحوال المدنية") {
       return birthCertificates;
@@ -187,7 +193,6 @@ function VitalEventsContent() {
     return birthCertificates.filter((b) => b.hospitalBranchId?.toLowerCase() === userBranchId);
   }, [birthCertificates, user, viewScope]);
 
-  // Filter deaths by issuingBranchId when viewScope === "branch"
   const branchDeaths = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return deathCertificates;
@@ -201,7 +206,6 @@ function VitalEventsContent() {
     );
   }, [deathCertificates, user, viewScope]);
 
-  // Filtered Births within user's branch
   const filteredBirths = branchBirths.filter((b) => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return true;
@@ -214,7 +218,6 @@ function VitalEventsContent() {
     );
   });
 
-  // Filtered Deaths within user's branch
   const filteredDeaths = branchDeaths.filter((d) => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return true;
@@ -340,198 +343,265 @@ function VitalEventsContent() {
     }
   };
 
+  const inputCls =
+    "w-full px-3 py-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]";
+
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-6">
-
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-bold text-[#052F31] uppercase tracking-wider">
-              مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}
-            </span>
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* V22 Hero Header */}
+      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-[#FF6B35] animate-pulse" />
+              <span>مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-white">
+              توثيق الوقائع الحيوية (Vital Events)
+            </h1>
+            <p className="text-sm text-[#BFE5DF]/85">
+              إصدار وقيد شهادات الميلاد الرسمية والوفيات عبر الربط المباشر مع الباكند وقاعدة البيانات المركزية.
+            </p>
+            {user?.role !== "SUPER_ADMIN" && user?.branchName && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold mt-1">
+                <Building2 className="w-3.5 h-3.5" />
+                <span>
+                  {user.agency === "الأحوال المدنية"
+                    ? `الفرع المعتمد للتوثيق والاعتماد: ${user.branchName}`
+                    : `نطاق العرض محدد بوقائع فرع: ${user.branchName}`}
+                </span>
+              </div>
+            )}
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31]">
-            توثيق الوقائع الحيوية (Vital Events)
-          </h1>
-          <p className="text-sm text-[#41484d] mt-1">
-            إصدار وقيد شهادات الميلاد الرسمية والوفيات عبر الربط المباشر مع الباكند وقاعدة البيانات المركزية.
-          </p>
-          {user?.role !== "SUPER_ADMIN" && user?.branchName && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mt-2">
-              <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>
-                {user.agency === "الأحوال المدنية"
-                  ? `الفرع المعتمد للتوثيق والاعتماد: ${user.branchName}`
-                  : `نطاق العرض محدد بوقائع فرع: ${user.branchName}`}
-              </span>
-            </div>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {user?.role !== "SUPER_ADMIN" && (
+              <div className="inline-flex rounded-full bg-white/10 border border-white/15 p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewScope("branch")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    viewScope === "branch"
+                      ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  فرعنا فقط
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope("all")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    viewScope === "all"
+                      ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  كافة الفروع
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={fetchData}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              title="تحديث البيانات الحية"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
+            </button>
+
+            {activeTab === "birth" ? (
+              <button
+                type="button"
+                onClick={openBirthModal}
+                className="v22-coral-btn !px-5 !py-2.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إصدار شهادة ميلاد رسمية</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openDeathModal}
+                className="v22-coral-btn !px-5 !py-2.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>قيد واقعة وفاة رسمية</span>
+              </button>
+            )}
+          </div>
         </div>
+      </BentoCard>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {user?.role !== "SUPER_ADMIN" && (
-            <div className="inline-flex rounded-xl bg-white border border-[#e0e3e5] p-1">
-              <button
-                type="button"
-                onClick={() => setViewScope("branch")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "branch"
-                    ? "bg-[#052F31] text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                فرعنا فقط
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "all"
-                    ? "bg-[#052F31] text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                كافة الفروع
-              </button>
+      {/* KPI Strip */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                شهادات الميلاد المسجلة
+              </span>
+              <div className="text-2xl font-black text-sky-700 dark:text-sky-300 mt-1">
+                <AnimatedCounter value={branchBirths.length} locale="ar-YE" />
+              </div>
             </div>
-          )}
+            <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">
+              <Baby className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
 
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                شهادات الوفاة المقيدة
+              </span>
+              <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">
+                <AnimatedCounter value={branchDeaths.length} locale="ar-YE" />
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
+              <HeartCrack className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                إجمالي الوقائع الحيوية
+              </span>
+              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
+                <AnimatedCounter value={branchBirths.length + branchDeaths.length} locale="ar-YE" />
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
+              <ScrollText className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+      </StaggerGrid>
+
+      {/* Tabs + Search Bar */}
+      <BentoCard className="p-4 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
-            onClick={fetchData}
-            disabled={loading}
-            className="p-2.5 bg-white border border-[#e0e3e5] rounded-xl hover:bg-slate-50 text-slate-700 transition-all flex items-center gap-2 text-xs font-bold cursor-pointer"
-            title="تحديث البيانات الحية"
+            type="button"
+            onClick={() => setActiveTab("birth")}
+            data-active={activeTab === "birth"}
+            className="v22-pill-btn !px-4 !py-2 text-xs"
           >
-            <RefreshCw className={`w-4 h-4 text-[#0C4A4E] ${loading ? "animate-spin" : ""}`} />
-            <span>تحديث</span>
+            <Baby className="w-4 h-4" />
+            <span>شهادات الميلاد المسجلة ({branchBirths.length})</span>
           </button>
 
-          {activeTab === "birth" ? (
-            <button
-              onClick={openBirthModal}
-              className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>إصدار شهادة ميلاد رسمية</span>
-            </button>
-          ) : (
-            <button
-              onClick={openDeathModal}
-              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>قيد واقعة وفاة رسمية</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setActiveTab("death")}
+            data-active={activeTab === "death"}
+            className="v22-pill-btn !px-4 !py-2 text-xs"
+          >
+            <HeartCrack className="w-4 h-4" />
+            <span>شهادات الوفاة المسجلة ({branchDeaths.length})</span>
+          </button>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-[#e0e3e5] gap-4">
-        <button
-          onClick={() => setActiveTab("birth")}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border-b-2 ${
-            activeTab === "birth"
-              ? "border-[#052F31] text-[#052F31]"
-              : "border-transparent text-[#71787e] hover:text-[#052F31]"
-          }`}
-        >
-          <Baby className="w-4 h-4" />
-          <span>شهادات الميلاد المسجلة ({branchBirths.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("death")}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border-b-2 ${
-            activeTab === "death"
-              ? "border-rose-700 text-rose-800"
-              : "border-transparent text-[#71787e] hover:text-rose-700"
-          }`}
-        >
-          <HeartCrack className="w-4 h-4" />
-          <span>شهادات الوفاة المسجلة ({branchDeaths.length})</span>
-        </button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder={
-            activeTab === "birth"
-              ? "بحث برقم الشهادة، الرقم الوطني للطفل، اسم الطفل، أو الرقم الوطني للأب..."
-              : "بحث برقم شهادة الوفاة، الرقم الوطني للمتوفى، أو الاسم..."
-          }
-          className="w-full pr-11 pl-4 py-3 bg-white border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E] shadow-xs"
-        />
-      </div>
+        <div className="relative w-full md:w-96">
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D898A] dark:text-[#BFE5DF]/60" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={
+              activeTab === "birth"
+                ? "بحث برقم الشهادة، الرقم الوطني للطفل، أو اسم الطفل..."
+                : "بحث برقم شهادة الوفاة، الرقم الوطني للمتوفى، أو الاسم..."
+            }
+            className="w-full pr-11 pl-4 py-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]"
+          />
+        </div>
+      </BentoCard>
 
       {/* Tab 1: Birth Certificates Table */}
       {activeTab === "birth" && (
-        <div className="bg-white border border-[#e0e3e5] rounded-2xl shadow-xs overflow-hidden">
+        <div className="v22-table-wrap">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-              <Loader2 className="w-8 h-8 animate-spin text-[#0C4A4E]" />
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
               <p className="text-xs">جاري استرجاع شهادات الميلاد الحية من الباكند...</p>
             </div>
           ) : filteredBirths.length === 0 ? (
-            <div className="py-16 text-center text-slate-500">
-              <Baby className="w-12 h-12 mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-sm">لا توجد شهادات ميلاد مسجلة مطابقة للبحث</p>
-              <p className="text-xs text-slate-400 mt-1">يمكنك إصدار شهادة ميلاد رسمية جديدة بالضغط على الزر أعلاه.</p>
+            <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <Baby className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77]" />
+              <p className="font-semibold text-sm text-[#163D42] dark:text-white">
+                لا توجد شهادات ميلاد مسجلة مطابقة للبحث
+              </p>
+              <p className="text-xs opacity-75 mt-1">
+                يمكنك إصدار شهادة ميلاد رسمية جديدة بالضغط على الزر أعلاه.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-[#f7f9fb] border-b border-[#e0e3e5] text-[#41484d] font-bold">
+                <thead>
                   <tr>
-                    <th className="py-3 px-4">رقم الشهادة</th>
-                    <th className="py-3 px-4">اسم المولود</th>
-                    <th className="py-3 px-4">الرقم الوطني الممنوح</th>
-                    <th className="py-3 px-4">اسم الأب ورقم هويته</th>
-                    <th className="py-3 px-4">تاريخ الميلاد</th>
-                    <th className="py-3 px-4">المستشفى</th>
-                    <th className="py-3 px-4 text-center">إجراءات</th>
+                    <th className="py-3.5 px-4">رقم الشهادة</th>
+                    <th className="py-3.5 px-4">اسم المولود</th>
+                    <th className="py-3.5 px-4">الرقم الوطني الممنوح</th>
+                    <th className="py-3.5 px-4">اسم الأب ورقم هويته</th>
+                    <th className="py-3.5 px-4">تاريخ الميلاد</th>
+                    <th className="py-3.5 px-4">المستشفى</th>
+                    <th className="py-3.5 px-4 text-center">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eceef0]">
+                <tbody>
                   {filteredBirths.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-[#052F31]">
+                    <tr key={b.id}>
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                         {b.certificateNumber}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-[#191c1e]">
+                      <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-white">
                         <div className="flex items-center gap-2">
-                          <Baby className="w-4 h-4 text-sky-600" />
+                          <Baby className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                           <span>{b.childFullName}</span>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${b.gender === "Female" ? "bg-pink-50 text-pink-700" : "bg-blue-50 text-blue-700"}`}>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                              b.gender === "Female"
+                                ? "bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300"
+                                : "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                            }`}
+                          >
                             {b.gender === "Female" ? "أنثى" : "ذكر"}
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-700 bg-emerald-50/40 rounded px-2">
+                      <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 dark:text-emerald-300">
                         {b.childNationalNumber}
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800">{b.fatherFullName}</div>
-                        <div className="font-mono text-[10px] text-slate-500">{b.fatherNationalNumber}</div>
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-[#163D42] dark:text-white">{b.fatherFullName}</div>
+                        <div className="font-mono text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                          {b.fatherNationalNumber}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-600">
-                        <span dir="ltr" className="inline-block">{formatDate(b.dateOfBirth)}</span>
+                      <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                        <span dir="ltr" className="inline-block">
+                          {formatDate(b.dateOfBirth)}
+                        </span>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
                         {b.hospitalName || "مستشفى الثورة العام"}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center">
                         <button
+                          type="button"
                           onClick={() => setSelectedBirth(b)}
-                          className="px-3 py-1.5 bg-slate-100 hover:bg-[#E6F1EE] text-[#052F31] rounded-lg font-bold text-xs flex items-center gap-1.5 mx-auto transition-all cursor-pointer"
+                          className="v22-pill-btn !px-3.5 !py-1.5 text-xs mx-auto"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>عرض الشهادة</span>
@@ -548,61 +618,68 @@ function VitalEventsContent() {
 
       {/* Tab 2: Death Certificates Table */}
       {activeTab === "death" && (
-        <div className="bg-white border border-[#e0e3e5] rounded-2xl shadow-xs overflow-hidden">
+        <div className="v22-table-wrap">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
-              <Loader2 className="w-8 h-8 animate-spin text-rose-700" />
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <Loader2 className="w-8 h-8 animate-spin text-rose-600" />
               <p className="text-xs">جاري استرجاع شهادات الوفاة الحية من الباكند...</p>
             </div>
           ) : filteredDeaths.length === 0 ? (
-            <div className="py-16 text-center text-slate-500">
-              <HeartCrack className="w-12 h-12 mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-sm">لا توجد وقائع وفاة مسجلة مطابقة للبحث</p>
-              <p className="text-xs text-slate-400 mt-1">يمكنك تسجيل واقعة وفاة رسمية بالضغط على الزر أعلاه.</p>
+            <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <HeartCrack className="w-12 h-12 mx-auto opacity-40 mb-2 text-rose-500" />
+              <p className="font-semibold text-sm text-[#163D42] dark:text-white">
+                لا توجد وقائع وفاة مسجلة مطابقة للبحث
+              </p>
+              <p className="text-xs opacity-75 mt-1">
+                يمكنك تسجيل واقعة وفاة رسمية بالضغط على الزر أعلاه.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-[#f7f9fb] border-b border-[#e0e3e5] text-[#41484d] font-bold">
+                <thead>
                   <tr>
-                    <th className="py-3 px-4">رقم الشهادة</th>
-                    <th className="py-3 px-4">اسم المتوفى</th>
-                    <th className="py-3 px-4">الرقم الوطني</th>
-                    <th className="py-3 px-4">تاريخ الوفاة</th>
-                    <th className="py-3 px-4">مكان وسبب الوفاة</th>
-                    <th className="py-3 px-4">جهة الإصدار</th>
-                    <th className="py-3 px-4 text-center">إجراءات</th>
+                    <th className="py-3.5 px-4">رقم الشهادة</th>
+                    <th className="py-3.5 px-4">اسم المتوفى</th>
+                    <th className="py-3.5 px-4">الرقم الوطني</th>
+                    <th className="py-3.5 px-4">تاريخ الوفاة</th>
+                    <th className="py-3.5 px-4">مكان وسبب الوفاة</th>
+                    <th className="py-3.5 px-4">جهة الإصدار</th>
+                    <th className="py-3.5 px-4 text-center">إجراءات</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eceef0]">
+                <tbody>
                   {filteredDeaths.map((d) => (
-                    <tr key={d.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
+                    <tr key={d.id}>
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#163D42] dark:text-[#BFE5DF]">
                         {d.certificateNumber}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-900">
+                      <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-white">
                         <div className="flex items-center gap-2">
-                          <HeartCrack className="w-4 h-4 text-rose-600" />
+                          <HeartCrack className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                           <span>{d.fullName}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-700">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#456A6D] dark:text-[#BFE5DF]">
                         {d.nationalNumber}
                       </td>
-                      <td className="py-3 px-4 font-mono text-rose-800 font-semibold">
-                        <span dir="ltr" className="inline-block">{formatDate(d.deathDate)}</span>
+                      <td className="py-3.5 px-4 font-mono text-rose-700 dark:text-rose-300 font-semibold">
+                        <span dir="ltr" className="inline-block">
+                          {formatDate(d.deathDate)}
+                        </span>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
                         <div>{d.placeOfDeath || "المستشفى"}</div>
-                        <div className="text-[10px] text-slate-400">{d.causeOfDeath || "طبيعية"}</div>
+                        <div className="text-[10px] opacity-75">{d.causeOfDeath || "طبيعية"}</div>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
                         {d.issuingBranchName || "فرع الأحوال المدنية"}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center">
                         <button
+                          type="button"
                           onClick={() => setSelectedDeath(d)}
-                          className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 text-rose-800 rounded-lg font-bold text-xs flex items-center gap-1.5 mx-auto transition-all cursor-pointer"
+                          className="v22-pill-btn !px-3.5 !py-1.5 text-xs mx-auto"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>عرض الشهادة</span>
@@ -618,489 +695,642 @@ function VitalEventsContent() {
       )}
 
       {/* Modal 1: Issue Birth Certificate */}
-      {birthModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#e0e3e5] max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-4 border-b border-[#eceef0]">
-              <div className="flex items-center gap-2">
-                <Baby className="w-5 h-5 text-[#0C4A4E]" />
-                <h3 className="font-extrabold text-[#052F31] text-base">
-                  إصدار شهادة ميلاد رسمية جديدة
-                </h3>
-              </div>
-              <button
-                onClick={closeBirthModal}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
-              <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 leading-relaxed">
-                يتم قيد المولود في قاعدة البيانات المركزية وتوليد رقم وطني فريد له مكون من 11 خانة وربطه بسجل والديه والفرع الحالي تلقائياً.
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    اسم المولود الأول *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={birthForm.firstName}
-                    onChange={(e) => setBirthForm({ ...birthForm, firstName: e.target.value })}
-                    placeholder="مثال: محمد، سارة..."
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  />
+      <AnimatePresence>
+        {birthModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+            onClick={closeBirthModal}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+          >
+            <motion.div
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_V22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="v22-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-[#E6F1EE] dark:bg-[#147A77]/30 text-[#052F31] dark:text-[#BFE5DF]">
+                    <Baby className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                    إصدار شهادة ميلاد رسمية جديدة
+                  </h3>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    الجنس *
-                  </label>
-                  <select
-                    required
-                    value={birthForm.gender}
-                    onChange={(e) => setBirthForm({ ...birthForm, gender: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  >
-                    <option value="">اختر الجنس...</option>
-                    <option value="1">ذكر (Male)</option>
-                    <option value="2">أنثى (Female)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    الرقم الوطني للأب (11 خانة) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={11}
-                    value={birthForm.fatherNationalNumber}
-                    onChange={(e) => handleLookupFatherCivil(e.target.value)}
-                    placeholder="01001000001"
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs font-mono focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                  {isLookingUpFather && (
-                    <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1 font-medium">
-                      <Clock className="w-3 h-3 animate-spin" />
-                      <span>جارٍ التحقق من قيد العائلة...</span>
-                    </div>
-                  )}
-                  {fatherFamily && !isLookingUpFather && (
-                    <div className="mt-1 text-[11px] text-emerald-700 font-bold flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      <span>قيد العائلة مرتبط: بطاقة العائلة رقم ({fatherFamily.familyNumber})</span>
-                    </div>
-                  )}
-                  {!fatherFamily && !isLookingUpFather && birthForm.fatherNationalNumber.length === 11 && (
-                    <div className="mt-1 text-[11px] text-amber-700 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3 text-amber-600" />
-                      <span>تنبيه: لا يوجد قيد عائلي نشط مسجل لهذا الأب</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    الرقم الوطني للأم (11 خانة) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={11}
-                    value={birthForm.motherNationalNumber}
-                    onChange={(e) => setBirthForm({ ...birthForm, motherNationalNumber: e.target.value })}
-                    placeholder="01001000002"
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs font-mono focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    تاريخ الميلاد *
-                  </label>
-                  <DateInput
-                    required
-                    value={birthForm.dateOfBirth}
-                    onChange={(val) => setBirthForm({ ...birthForm, dateOfBirth: val })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    محل الميلاد (المدينة / المحافظة التي وُلد فيها)
-                  </label>
-                  <input
-                    type="text"
-                    value={birthForm.placeOfBirth}
-                    onChange={(e) => setBirthForm({ ...birthForm, placeOfBirth: e.target.value })}
-                    placeholder="مثلاً: صنعاء، عدن، تعز..."
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    فصيلة الدم *
-                  </label>
-                  <select
-                    required
-                    value={birthForm.bloodGroup}
-                    onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  >
-                    <option value="">اختر فصيلة الدم...</option>
-                    <option value="1">O+</option>
-                    <option value="2">O-</option>
-                    <option value="3">A+</option>
-                    <option value="4">A-</option>
-                    <option value="5">B+</option>
-                    <option value="6">B-</option>
-                    <option value="7">AB+</option>
-                    <option value="8">AB-</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    محافظة السكن الحالي
-                  </label>
-                  <input
-                    type="text"
-                    value={birthForm.governorate}
-                    onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
-                    placeholder="مثلاً: أمانة العاصمة، عدن، تعز، أو مدينة الإقامة الحالية"
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    المديرية (السكن الحالي)
-                  </label>
-                  <input
-                    type="text"
-                    value={birthForm.district}
-                    onChange={(e) => setBirthForm({ ...birthForm, district: e.target.value })}
-                    placeholder="مثلاً: السبعين، كريتر، القاهرة..."
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    تفاصيل العنوان الحالي (الحي / الشارع) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={birthForm.addressDetails}
-                    onChange={(e) => setBirthForm({ ...birthForm, addressDetails: e.target.value })}
-                    placeholder="الحي، الشارع، رقم المنزل"
-                    className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-[#0C4A4E]"
-                  />
-                </div>
-              </div>
-
-              {modalError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-medium">{modalError}</span>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
                   onClick={closeBirthModal}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
                 >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>حفظ وإصدار الوثيقة</span>
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
+                <div className="bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-700/40 rounded-2xl p-3.5 text-xs text-sky-900 dark:text-sky-100 leading-relaxed">
+                  يتم قيد المولود في قاعدة البيانات المركزية وتوليد رقم وطني فريد له مكون من 11 خانة وربطه بسجل والديه والفرع الحالي تلقائياً.
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      اسم المولود الأول *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={birthForm.firstName}
+                      onChange={(e) => setBirthForm({ ...birthForm, firstName: e.target.value })}
+                      placeholder="مثال: محمد، سارة..."
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      الجنس *
+                    </label>
+                    <select
+                      required
+                      value={birthForm.gender}
+                      onChange={(e) => setBirthForm({ ...birthForm, gender: e.target.value })}
+                      className={inputCls}
+                    >
+                      <option value="">اختر الجنس...</option>
+                      <option value="1">ذكر (Male)</option>
+                      <option value="2">أنثى (Female)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      الرقم الوطني للأب (11 خانة) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={11}
+                      value={birthForm.fatherNationalNumber}
+                      onChange={(e) => handleLookupFatherCivil(e.target.value)}
+                      placeholder="01001000001"
+                      className={`${inputCls} font-mono`}
+                    />
+                    {isLookingUpFather && (
+                      <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 flex items-center gap-1 font-medium">
+                        <Clock className="w-3 h-3 animate-spin" />
+                        <span>جارٍ التحقق من قيد العائلة...</span>
+                      </div>
+                    )}
+                    {fatherFamily && !isLookingUpFather && (
+                      <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <span>قيد العائلة مرتبط: بطاقة العائلة رقم ({fatherFamily.familyNumber})</span>
+                      </div>
+                    )}
+                    {!fatherFamily && !isLookingUpFather && birthForm.fatherNationalNumber.length === 11 && (
+                      <div className="mt-1 text-[11px] text-amber-700 dark:text-amber-300 font-medium flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                        <span>تنبيه: لا يوجد قيد عائلي نشط مسجل لهذا الأب</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      الرقم الوطني للأم (11 خانة) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={11}
+                      value={birthForm.motherNationalNumber}
+                      onChange={(e) => setBirthForm({ ...birthForm, motherNationalNumber: e.target.value })}
+                      placeholder="01001000002"
+                      className={`${inputCls} font-mono`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      تاريخ الميلاد *
+                    </label>
+                    <DateInput
+                      required
+                      value={birthForm.dateOfBirth}
+                      onChange={(val) => setBirthForm({ ...birthForm, dateOfBirth: val })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      محل الميلاد (المدينة / المحافظة التي وُلد فيها)
+                    </label>
+                    <input
+                      type="text"
+                      value={birthForm.placeOfBirth}
+                      onChange={(e) => setBirthForm({ ...birthForm, placeOfBirth: e.target.value })}
+                      placeholder="مثلاً: صنعاء، عدن، تعز..."
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      فصيلة الدم *
+                    </label>
+                    <select
+                      required
+                      value={birthForm.bloodGroup}
+                      onChange={(e) => setBirthForm({ ...birthForm, bloodGroup: e.target.value })}
+                      className={inputCls}
+                    >
+                      <option value="">اختر فصيلة الدم...</option>
+                      <option value="1">O+</option>
+                      <option value="2">O-</option>
+                      <option value="3">A+</option>
+                      <option value="4">A-</option>
+                      <option value="5">B+</option>
+                      <option value="6">B-</option>
+                      <option value="7">AB+</option>
+                      <option value="8">AB-</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      محافظة السكن الحالي
+                    </label>
+                    <input
+                      type="text"
+                      value={birthForm.governorate}
+                      onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
+                      placeholder="مثلاً: أمانة العاصمة، عدن، تعز..."
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      المديرية (السكن الحالي)
+                    </label>
+                    <input
+                      type="text"
+                      value={birthForm.district}
+                      onChange={(e) => setBirthForm({ ...birthForm, district: e.target.value })}
+                      placeholder="مثلاً: السبعين، كريتر، القاهرة..."
+                      className={inputCls}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      تفاصيل العنوان الحالي (الحي / الشارع) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={birthForm.addressDetails}
+                      onChange={(e) => setBirthForm({ ...birthForm, addressDetails: e.target.value })}
+                      placeholder="الحي، الشارع، رقم المنزل"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+
+                {modalError && (
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span className="font-medium">{modalError}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                  <button
+                    type="button"
+                    onClick={closeBirthModal}
+                    className="v22-pill-btn !px-4 !py-2 text-xs"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="v22-coral-btn !px-5 !py-2"
+                  >
+                    {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>حفظ وإصدار الوثيقة</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal 2: Issue Death Certificate */}
-      {deathModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#e0e3e5]">
-            <div className="flex justify-between items-center pb-4 border-b border-[#eceef0]">
-              <div className="flex items-center gap-2">
-                <HeartCrack className="w-5 h-5 text-rose-700" />
-                <h3 className="font-extrabold text-slate-900 text-base">
-                  قيد واقعة وفاة رسمية
-                </h3>
-              </div>
-              <button
-                onClick={closeDeathModal}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
-              <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 leading-relaxed">
-                سيتم تحديث سجل المواطن في قاعدة البيانات إلى (متوفى Deceased) وإيقاف سريان بطاقته الشخصية وجواز سفره تلقائياً.
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  الرقم الوطني للمتوفى (11 خانة) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={11}
-                  value={deathForm.nationalNumber}
-                  onChange={(e) => setDeathForm({ ...deathForm, nationalNumber: e.target.value })}
-                  placeholder="01001000005"
-                  className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs font-mono focus:outline-none focus:border-rose-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  تاريخ الوفاة *
-                </label>
-                <DateInput
-                  required
-                  value={deathForm.deathDate}
-                  onChange={(val) => setDeathForm({ ...deathForm, deathDate: val })}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  مكان الوفاة
-                </label>
-                <input
-                  type="text"
-                  value={deathForm.placeOfDeath}
-                  onChange={(e) => setDeathForm({ ...deathForm, placeOfDeath: e.target.value })}
-                  placeholder="مثلاً: المستشفى أو المدينة"
-                  className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-rose-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  سبب الوفاة
-                </label>
-                <input
-                  type="text"
-                  value={deathForm.causeOfDeath}
-                  onChange={(e) => setDeathForm({ ...deathForm, causeOfDeath: e.target.value })}
-                  placeholder="مثلاً: طبيعية / توقف القلب..."
-                  className="w-full px-3 py-2 border border-[#e0e3e5] rounded-xl text-xs focus:outline-none focus:border-rose-600"
-                />
-              </div>
-
-              {modalError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-medium">{modalError}</span>
+      <AnimatePresence>
+        {deathModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+            onClick={closeDeathModal}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+          >
+            <motion.div
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_V22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="v22-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20"
+            >
+              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
+                    <HeartCrack className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-extrabold text-[#163D42] dark:text-white text-base">
+                    قيد واقعة وفاة رسمية
+                  </h3>
                 </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-[#eceef0]">
                 <button
                   type="button"
                   onClick={closeDeathModal}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
                 >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>تأكيد وقيد الوفاة</span>
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
+                <div className="bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-2xl p-3.5 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                  سيتم تحديث سجل المواطن في قاعدة البيانات إلى (متوفى Deceased) وإيقاف سريان بطاقته الشخصية وجواز سفره تلقائياً.
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    الرقم الوطني للمتوفى (11 خانة) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={11}
+                    value={deathForm.nationalNumber}
+                    onChange={(e) => setDeathForm({ ...deathForm, nationalNumber: e.target.value })}
+                    placeholder="01001000005"
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    تاريخ الوفاة *
+                  </label>
+                  <DateInput
+                    required
+                    value={deathForm.deathDate}
+                    onChange={(val) => setDeathForm({ ...deathForm, deathDate: val })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    مكان الوفاة
+                  </label>
+                  <input
+                    type="text"
+                    value={deathForm.placeOfDeath}
+                    onChange={(e) => setDeathForm({ ...deathForm, placeOfDeath: e.target.value })}
+                    placeholder="مثلاً: المستشفى أو المدينة"
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    سبب الوفاة
+                  </label>
+                  <input
+                    type="text"
+                    value={deathForm.causeOfDeath}
+                    onChange={(e) => setDeathForm({ ...deathForm, causeOfDeath: e.target.value })}
+                    placeholder="مثلاً: طبيعية / توقف القلب..."
+                    className={inputCls}
+                  />
+                </div>
+
+                {modalError && (
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span className="font-medium">{modalError}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                  <button
+                    type="button"
+                    onClick={closeDeathModal}
+                    className="v22-pill-btn !px-4 !py-2 text-xs"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-full font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
+                  >
+                    {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>تأكيد وقيد الوفاة</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal 3: View & Print Birth Certificate Document */}
-      {selectedBirth && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-center pb-4 border-b border-slate-100">
-              <h3 className="font-extrabold text-[#052F31] text-base flex items-center gap-2">
-                <FileText className="w-5 h-5 text-emerald-600" />
-                <span>شهادة ميلاد رسمية صالحة قانونياً</span>
-              </h3>
-              <button
-                onClick={() => setSelectedBirth(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Certificate Canvas */}
-            <div className="p-6 my-4 border-2 border-dashed border-[#0C4A4E]/30 rounded-2xl bg-amber-50/20 space-y-5">
-              <div className="text-center space-y-1">
-                <p className="text-xs font-bold text-slate-600">الجمهورية اليمنية • وزارة الداخلية</p>
-                <p className="text-xs font-extrabold text-[#052F31]">مصلحة الأحوال المدنية والسجل المدني</p>
-                <h2 className="text-xl font-black text-slate-900 pt-1">شـهـادة مـيـلاد</h2>
-                <p className="font-mono text-xs font-bold text-slate-500">رقم القيد: {selectedBirth.certificateNumber}</p>
+      <AnimatePresence>
+        {selectedBirth && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+            onClick={() => setSelectedBirth(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+          >
+            <motion.div
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_V22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="v22-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <h3 className="font-extrabold text-[#052F31] dark:text-white text-base flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                  <span>شهادة ميلاد رسمية صالحة قانونياً</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBirth(null)}
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 text-xs pt-2">
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">اسم المولود بالكامل:</span>
-                  <span className="font-bold text-sm text-[#052F31]">{selectedBirth.childFullName}</span>
+              {/* Certificate Canvas */}
+              <div className="p-6 my-4 border-2 border-dashed border-[#0C4A4E]/35 dark:border-[#BFE5DF]/30 rounded-3xl bg-amber-50/35 dark:bg-[#07383B]/70 space-y-5">
+                <div className="text-center space-y-1">
+                  <p className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    الجمهورية اليمنية • وزارة الداخلية
+                  </p>
+                  <p className="text-xs font-extrabold text-[#052F31] dark:text-[#BFE5DF]">
+                    مصلحة الأحوال المدنية والسجل المدني
+                  </p>
+                  <h2 className="text-xl font-black text-[#163D42] dark:text-white pt-1">
+                    شـهـادة مـيـلاد
+                  </h2>
+                  <p className="font-mono text-xs font-bold text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    رقم القيد: {selectedBirth.certificateNumber}
+                  </p>
                 </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">الرقم الوطني الدائم:</span>
-                  <span className="font-mono font-bold text-sm text-emerald-700">{selectedBirth.childNationalNumber}</span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-2">
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      اسم المولود بالكامل:
+                    </span>
+                    <span className="font-bold text-sm text-[#052F31] dark:text-white">
+                      {selectedBirth.childFullName}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      الرقم الوطني الدائم:
+                    </span>
+                    <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                      {selectedBirth.childNationalNumber}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      اسم الأب ورقم هويته:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      {selectedBirth.fatherFullName} ({selectedBirth.fatherNationalNumber})
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      اسم الأم ورقم هويتها:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      {selectedBirth.motherFullName} ({selectedBirth.motherNationalNumber})
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      تاريخ ومكان الميلاد:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      <span dir="ltr" className="font-mono inline-block">
+                        {formatDate(selectedBirth.dateOfBirth)}
+                      </span>{" "}
+                      - {selectedBirth.placeOfBirth}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      المستشفى المُبلغ:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      {selectedBirth.hospitalName}
+                    </span>
+                  </div>
                 </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">اسم الأب ورقم هويته:</span>
-                  <span className="font-semibold">{selectedBirth.fatherFullName} ({selectedBirth.fatherNationalNumber})</span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">اسم الأم ورقم هويتها:</span>
-                  <span className="font-semibold">{selectedBirth.motherFullName} ({selectedBirth.motherNationalNumber})</span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">تاريخ ومكان الميلاد:</span>
-                  <span className="font-semibold">
-                    <span dir="ltr" className="font-mono inline-block">{formatDate(selectedBirth.dateOfBirth)}</span> - {selectedBirth.placeOfBirth}
+
+                <div className="flex justify-between items-center text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                  <span>
+                    تاريخ التحرير:{" "}
+                    <span dir="ltr" className="font-mono inline-block">
+                      {formatDate(selectedBirth.issueDate)}
+                    </span>
                   </span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">المستشفى المُبلغ:</span>
-                  <span className="font-semibold">{selectedBirth.hospitalName}</span>
+                  <span className="font-mono">HASH: {selectedBirth.id.substring(0, 12)}... (VERIFIED)</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center text-[10px] text-slate-500 pt-2 border-t border-slate-200">
-                <span>تاريخ التحرير: <span dir="ltr" className="font-mono inline-block">{formatDate(selectedBirth.issueDate)}</span></span>
-                <span className="font-mono">HASH: {selectedBirth.id.substring(0, 12)}... (VERIFIED)</span>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="v22-coral-btn !px-5 !py-2.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>طباعة الشهادة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBirth(null)}
+                  className="v22-pill-btn !px-4 !py-2.5 text-xs"
+                >
+                  إغلاق
+                </button>
               </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => window.print()}
-                className="px-5 py-2.5 bg-[#052F31] hover:bg-[#0C4A4E] text-white rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm"
-              >
-                <Printer className="w-4 h-4" />
-                <span>طباعة الشهادة</span>
-              </button>
-              <button
-                onClick={() => setSelectedBirth(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
-              >
-                إغلاق
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal 4: View & Print Death Certificate Document */}
-      {selectedDeath && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-center pb-4 border-b border-slate-100">
-              <h3 className="font-extrabold text-rose-800 text-base flex items-center gap-2">
-                <FileText className="w-5 h-5 text-rose-700" />
-                <span>شهادة وفاة رسمية</span>
-              </h3>
-              <button
-                onClick={() => setSelectedDeath(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Certificate Canvas */}
-            <div className="p-6 my-4 border-2 border-dashed border-rose-300 rounded-2xl bg-rose-50/20 space-y-5">
-              <div className="text-center space-y-1">
-                <p className="text-xs font-bold text-slate-600">الجمهورية اليمنية • وزارة الداخلية</p>
-                <p className="text-xs font-extrabold text-[#052F31]">مصلحة الأحوال المدنية والسجل المدني</p>
-                <h2 className="text-xl font-black text-rose-900 pt-1">شـهـادة وفـاة</h2>
-                <p className="font-mono text-xs font-bold text-slate-500">رقم القيد: {selectedDeath.certificateNumber}</p>
+      <AnimatePresence>
+        {selectedDeath && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+            onClick={() => setSelectedDeath(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+          >
+            <motion.div
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_V22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="v22-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <h3 className="font-extrabold text-rose-800 dark:text-rose-300 text-base flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-rose-700 dark:text-rose-400" />
+                  <span>شهادة وفاة رسمية</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeath(null)}
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 text-xs pt-2">
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">اسم المتوفى بالكامل:</span>
-                  <span className="font-bold text-sm text-slate-900">{selectedDeath.fullName}</span>
+              {/* Certificate Canvas */}
+              <div className="p-6 my-4 border-2 border-dashed border-rose-300 dark:border-rose-700/50 rounded-3xl bg-rose-50/35 dark:bg-rose-950/25 space-y-5">
+                <div className="text-center space-y-1">
+                  <p className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    الجمهورية اليمنية • وزارة الداخلية
+                  </p>
+                  <p className="text-xs font-extrabold text-[#052F31] dark:text-[#BFE5DF]">
+                    مصلحة الأحوال المدنية والسجل المدني
+                  </p>
+                  <h2 className="text-xl font-black text-rose-900 dark:text-rose-200 pt-1">
+                    شـهـادة وفـاة
+                  </h2>
+                  <p className="font-mono text-xs font-bold text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    رقم القيد: {selectedDeath.certificateNumber}
+                  </p>
                 </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">الرقم الوطني:</span>
-                  <span className="font-mono font-bold text-sm text-slate-800">{selectedDeath.nationalNumber}</span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-2">
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      اسم المتوفى بالكامل:
+                    </span>
+                    <span className="font-bold text-sm text-[#163D42] dark:text-white">
+                      {selectedDeath.fullName}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      الرقم الوطني:
+                    </span>
+                    <span className="font-mono font-bold text-sm text-[#163D42] dark:text-[#BFE5DF]">
+                      {selectedDeath.nationalNumber}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      تاريخ الوفاة:
+                    </span>
+                    <span dir="ltr" className="font-semibold font-mono text-rose-800 dark:text-rose-300 inline-block">
+                      {formatDate(selectedDeath.deathDate)}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      مكان الوفاة:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      {selectedDeath.placeOfDeath || "غير محدد"}
+                    </span>
+                  </div>
+                  <div className="v22-glass-subtle p-3 sm:col-span-2">
+                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                      سبب الوفاة:
+                    </span>
+                    <span className="font-semibold text-[#163D42] dark:text-white">
+                      {selectedDeath.causeOfDeath || "طبيعية"}
+                    </span>
+                  </div>
                 </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">تاريخ الوفاة:</span>
-                  <span dir="ltr" className="font-semibold font-mono text-rose-800 inline-block">{formatDate(selectedDeath.deathDate)}</span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-slate-400 block text-[10px]">مكان الوفاة:</span>
-                  <span className="font-semibold">{selectedDeath.placeOfDeath || "غير محدد"}</span>
-                </div>
-                <div className="bg-white p-3 rounded-xl border border-slate-200 col-span-2">
-                  <span className="text-slate-400 block text-[10px]">سبب الوفاة:</span>
-                  <span className="font-semibold">{selectedDeath.causeOfDeath || "طبيعية"}</span>
+
+                <div className="flex justify-between items-center text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                  <span>
+                    تاريخ التحرير:{" "}
+                    <span dir="ltr" className="font-mono inline-block">
+                      {formatDate(selectedDeath.issueDate)}
+                    </span>
+                  </span>
+                  <span className="font-mono">HASH: {selectedDeath.id.substring(0, 12)}... (OFFICIAL RECORD)</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center text-[10px] text-slate-500 pt-2 border-t border-slate-200">
-                <span>تاريخ التحرير: <span dir="ltr" className="font-mono inline-block">{formatDate(selectedDeath.issueDate)}</span></span>
-                <span className="font-mono">HASH: {selectedDeath.id.substring(0, 12)}... (OFFICIAL RECORD)</span>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="v22-coral-btn !px-5 !py-2.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>طباعة الشهادة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeath(null)}
+                  className="v22-pill-btn !px-4 !py-2.5 text-xs"
+                >
+                  إغلاق
+                </button>
               </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => window.print()}
-                className="px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm"
-              >
-                <Printer className="w-4 h-4" />
-                <span>طباعة الشهادة</span>
-              </button>
-              <button
-                onClick={() => setSelectedDeath(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer"
-              >
-                إغلاق
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 export default function VitalEventsPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500">جاري تحميل الوقائع الحيوية...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+          جاري تحميل الوقائع الحيوية...
+        </div>
+      }
+    >
       <VitalEventsContent />
     </Suspense>
   );

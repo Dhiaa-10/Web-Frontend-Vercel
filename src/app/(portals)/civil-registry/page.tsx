@@ -7,14 +7,17 @@ import {
   CreditCard,
   Baby,
   HeartCrack,
-  Clock,
   CheckCircle2,
   ArrowUpRight,
   ShieldCheck,
   RefreshCw,
   Eye,
-  FileCheck2,
   Plus,
+  FileCheck2,
+  UserCheck,
+  BarChart3,
+  Clock,
+  Sparkles,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import {
@@ -22,9 +25,45 @@ import {
   DeathCertificateDto,
   NationalIdCardDto,
   FamilySummaryDto,
+  CivilServiceRequest,
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
+import {
+  BentoCard,
+  StaggerGrid,
+  StaggerItem,
+  AnimatedCounter,
+  CapsuleBarChart,
+  type CapsuleBarItem,
+} from "@/components/motion";
+
+const REQUEST_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  Issued: {
+    label: "تم الإصدار",
+    cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40",
+  },
+  Approved: {
+    label: "معتمد",
+    cls: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-700/40",
+  },
+  UnderReview: {
+    label: "قيد المراجعة",
+    cls: "bg-teal-50 text-[#0C4A4E] border-teal-200 dark:bg-teal-950/50 dark:text-[#BFE5DF] dark:border-teal-700/40",
+  },
+  Rejected: {
+    label: "مرفوض",
+    cls: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40",
+  },
+  Cancelled: {
+    label: "ملغي",
+    cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/40",
+  },
+  Pending: {
+    label: "قيد الانتظار",
+    cls: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/40",
+  },
+};
 
 function CivilRegistryDashboardContent() {
   const { user } = useAuth();
@@ -33,22 +72,29 @@ function CivilRegistryDashboardContent() {
   const [families, setFamilies] = useState<FamilySummaryDto[]>([]);
   const [births, setBirths] = useState<BirthCertificateDto[]>([]);
   const [deaths, setDeaths] = useState<DeathCertificateDto[]>([]);
+  const [recentRequests, setRecentRequests] = useState<CivilServiceRequest[]>([]);
+  const [totalRequestsCount, setTotalRequestsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [viewScope, setViewScope] = useState<"branch" | "all">("branch");
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [c, f, b, d] = await Promise.all([
+      const [c, f, b, d, reqRes] = await Promise.all([
         civilRegistryService.getNationalIdCards().catch(() => []),
         civilRegistryService.getFamilies().catch(() => []),
         civilRegistryService.getBirthCertificates().catch(() => []),
         civilRegistryService.getDeathCertificates().catch(() => []),
+        civilRegistryService
+          .getServiceRequests({ page: 1, pageSize: 8 })
+          .catch(() => ({ items: [], totalCount: 0 })),
       ]);
       setCards(c);
       setFamilies(f);
       setBirths(b);
       setDeaths(d);
+      setRecentRequests(reqRes.items || []);
+      setTotalRequestsCount(reqRes.totalCount || reqRes.items?.length || 0);
     } catch (err) {
       console.error("Dashboard data load error:", err);
     } finally {
@@ -81,8 +127,7 @@ function CivilRegistryDashboardContent() {
           (userBranchName && f.branchName && f.branchName.trim().toLowerCase() === userBranchName)
       );
 
-  // Note: BirthCertificateDto only carries hospitalBranchId (no civil issuingBranchId in backend DTO),
-  // so civil registry dashboards display the central birth registry across branches.
+  // BirthCertificateDto only carries hospitalBranchId, so civil registry dashboards display the central birth registry.
   const branchBirths = births;
 
   const branchDeaths = showAll
@@ -97,214 +142,411 @@ function CivilRegistryDashboardContent() {
   const totalFamilies = branchFamilies.length;
   const totalBirths = branchBirths.length;
   const totalDeaths = branchDeaths.length;
+  const pendingRequestsCount = recentRequests.filter(
+    (r) => r.status === "Pending" || r.status === "UnderReview"
+  ).length;
+
+  const chartItems: CapsuleBarItem[] = [
+    {
+      label: "البطاقات السارية",
+      value: totalActiveCards,
+      accent: "coral",
+      hint: `من أصل ${branchCards.length}`,
+    },
+    {
+      label: "القيود العائلية",
+      value: totalFamilies,
+      accent: "teal",
+      hint: "سجلات أسر معتمدة",
+    },
+    {
+      label: "شهادات الميلاد",
+      value: totalBirths,
+      accent: "mint",
+      hint: "قيد مركزي حي",
+    },
+    {
+      label: "شهادات الوفاة",
+      value: totalDeaths,
+      accent: "teal",
+      hint: "وقائع مثبتة",
+    },
+    {
+      label: "طلبات الخدمة",
+      value: totalRequestsCount,
+      accent: "mint",
+      hint: `${pendingRequestsCount} بانتظار المراجعة`,
+    },
+  ];
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-bold text-[#052F31] uppercase tracking-wider">
-              مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}
-            </span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31]">
-            لوحة تحكم ومؤشرات السجل المدني
-          </h1>
-          <p className="text-sm text-[#41484d] mt-1">
-            متابعة فورية ومباشرة للبطاقات الشخصية، القيود العائلية، والوقائع الحيوية المرتبطة بالباكند الحي.
-          </p>
-          {!isSuperAdmin && user?.branchName && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mt-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Top Hero Bento Card */}
+      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold backdrop-blur-xs">
+              <span className="w-2 h-2 rounded-full bg-[#FF6B35] animate-pulse" />
               <span>
-                {viewScope === "branch"
-                  ? `المؤشرات والإحصائيات خاصة بفرع: ${user.branchName}`
-                  : "المؤشرات والإحصائيات على مستوى كافة فروع الجمهورية"}
+                مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}
               </span>
             </div>
-          )}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {!isSuperAdmin && (
-            <div className="inline-flex rounded-xl bg-white border border-[#e0e3e5] p-1">
+            <h1 className="text-2xl md:text-3xl font-extrabold text-white leading-tight">
+              لوحة تحكم ومؤشرات السجل المدني
+            </h1>
+
+            <p className="text-sm text-[#BFE5DF]/85 leading-relaxed">
+              متابعة فورية ومباشرة للبطاقات الشخصية، القيود العائلية، الوقائع الحيوية، وطلبات المواطنين المرتبطة بالسجل المدني المركزي.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {!isSuperAdmin && user?.branchName && (
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setViewScope("branch")}
+                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      viewScope === "branch"
+                        ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                        : "text-white/80 hover:text-white"
+                    }`}
+                  >
+                    فرعنا فقط ({user.branchName})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewScope("all")}
+                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      viewScope === "all"
+                        ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                        : "text-white/80 hover:text-white"
+                    }`}
+                  >
+                    كافة الفروع
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
-                onClick={() => setViewScope("branch")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "branch"
-                    ? "bg-[#052F31] text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+                onClick={loadData}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all cursor-pointer disabled:opacity-60"
+                title="تحديث البيانات"
               >
-                فرعنا فقط
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "all"
-                    ? "bg-[#052F31] text-white shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                كافة الفروع
+                <RefreshCw className={`w-3.5 h-3.5 text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
+                <span>تحديث المؤشرات</span>
               </button>
             </div>
-          )}
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="p-2.5 bg-white border border-[#e0e3e5] rounded-xl hover:bg-slate-50 text-slate-700 transition-all flex items-center gap-2 text-xs font-bold cursor-pointer"
-            title="تحديث البيانات"
-          >
-            <RefreshCw className={`w-4 h-4 text-[#0C4A4E] ${loading ? "animate-spin" : ""}`} />
-            <span>تحديث المؤشرات</span>
-          </button>
+          </div>
 
-          <Link
-            href="/civil-registry/id-cards"
-            className="px-5 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>إصدار بطاقة شخصية</span>
+          {/* Primary Coral CTA & Glass Quick Actions */}
+          <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+            <Link
+              href="/civil-registry/requests"
+              className="v22-coral-btn !px-6 !py-3 text-xs sm:text-sm"
+            >
+              <FileCheck2 className="w-4 h-4" />
+              <span>
+                مراجعة الطلبات المعلقة
+                {pendingRequestsCount > 0 ? ` (${pendingRequestsCount})` : ""}
+              </span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+
+            <div className="flex flex-wrap items-center gap-2 justify-start lg:justify-end">
+              <Link
+                href="/civil-registry/id-cards"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all backdrop-blur-xs"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#BFE5DF]" />
+                <span>إصدار بطاقة شخصية</span>
+              </Link>
+
+              <Link
+                href="/civil-registry/activations"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all backdrop-blur-xs"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-[#BFE5DF]" />
+                <span>تفعيل حساب مواطن</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </BentoCard>
+
+      {/* KPI Bento Row */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StaggerItem>
+          <BentoCard interactive className="p-6 rounded-3xl h-full">
+            <div className="flex justify-between items-start mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center text-[#0C4A4E] dark:text-[#BFE5DF]">
+                <CreditCard className="w-6 h-6" />
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40">
+                سارية
+              </span>
+            </div>
+            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+              البطاقات الشخصية السارية
+            </p>
+            <div className="text-3xl font-black text-[#163D42] dark:text-white">
+              <AnimatedCounter value={totalActiveCards} locale="ar-YE" />
+            </div>
+            <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              من إجمالي {branchCards.length.toLocaleString("ar-YE")} مسجلة بالنطاق
+            </p>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-6 rounded-3xl h-full">
+            <div className="flex justify-between items-start mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-700/30 flex items-center justify-center text-purple-700 dark:text-purple-300">
+                <Users className="w-6 h-6" />
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-700/40">
+                قيود معتمدة
+              </span>
+            </div>
+            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+              القيود والبطاقات العائلية
+            </p>
+            <div className="text-3xl font-black text-purple-900 dark:text-purple-200">
+              <AnimatedCounter value={totalFamilies} locale="ar-YE" />
+            </div>
+            <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              عقود زواج وسجلات أسر موثقة
+            </p>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-6 rounded-3xl h-full">
+            <div className="flex justify-between items-start mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-700/30 flex items-center justify-center text-sky-700 dark:text-sky-300">
+                <Baby className="w-6 h-6" />
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-700/40">
+                مقيد
+              </span>
+            </div>
+            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+              شهادات الميلاد الصادرة
+            </p>
+            <div className="text-3xl font-black text-sky-800 dark:text-sky-200">
+              <AnimatedCounter value={totalBirths} locale="ar-YE" />
+            </div>
+            <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              أرقام وطنية ممنوحة للمواليد
+            </p>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-6 rounded-3xl h-full">
+            <div className="flex justify-between items-start mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-700/30 flex items-center justify-center text-rose-700 dark:text-rose-300">
+                <HeartCrack className="w-6 h-6" />
+              </div>
+              <span className="v22-coral-chip">مثبت</span>
+            </div>
+            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+              شهادات الوفاة المسجلة
+            </p>
+            <div className="text-3xl font-black text-rose-800 dark:text-rose-200">
+              <AnimatedCounter value={totalDeaths} locale="ar-YE" />
+            </div>
+            <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              إيقاف قيود وتحديث سجلات
+            </p>
+          </BentoCard>
+        </StaggerItem>
+      </StaggerGrid>
+
+      {/* Signature Bento Split Row: Capsule Bar Chart + Recent Requests */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <BentoCard className="lg:col-span-7 p-6 rounded-3xl flex flex-col justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-[#FFF1E7] dark:bg-[#F97316]/15 border border-[#F97316]/25 flex items-center justify-center text-[#EA580C] dark:text-[#FDBA74]">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+                  التوزيع الإحصائي لوثائق ومعاملات السجل المدني
+                </h3>
+                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  قراءة حية لمؤشرات الإصدار والقيود في النطاق المحدد
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/civil-registry/reports"
+              className="v22-pill-btn !px-3.5 !py-1.5 text-xs"
+            >
+              <span>التقارير التفصيلية</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <CapsuleBarChart items={chartItems} height={195} />
+        </BentoCard>
+
+        <BentoCard className="lg:col-span-5 p-6 rounded-3xl flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center text-[#0C4A4E] dark:text-[#BFE5DF]">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+                  أحدث طلبات الخدمة الواردة
+                </h3>
+                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  متابعة الطلبات السريعة ومراجعتها
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/civil-registry/requests"
+              className="text-xs font-bold text-[#147A77] dark:text-[#BFE5DF] hover:underline flex items-center gap-1"
+            >
+              <span>الكل</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="space-y-2.5 flex-1">
+            {loading ? (
+              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#147A77]" />
+                <span>جاري تحميل الطلبات...</span>
+              </div>
+            ) : recentRequests.length === 0 ? (
+              <div className="v22-glass-subtle p-6 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <Sparkles className="w-7 h-7 mx-auto mb-2 opacity-60 text-[#147A77]" />
+                لا توجد طلبات خدمة واردة حالياً.
+              </div>
+            ) : (
+              recentRequests.slice(0, 4).map((req) => {
+                const badge = REQUEST_STATUS_BADGE[req.status] || REQUEST_STATUS_BADGE.Pending;
+                return (
+                  <Link
+                    key={req.id}
+                    href="/civil-registry/requests"
+                    className="v22-glass-subtle v22-interactive p-3 flex items-center justify-between gap-3 block"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF]">
+                          {req.requestNumber}
+                        </span>
+                        <span className="text-xs font-bold text-[#163D42] dark:text-white truncate">
+                          {req.personFullName}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 truncate mt-0.5">
+                        {req.serviceName}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.cls}`}
+                    >
+                      {badge.label}
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        </BentoCard>
+      </div>
+
+      {/* Quick Navigation Bento Cards */}
+      <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <StaggerItem>
+          <Link href="/civil-registry/id-cards" className="block h-full">
+            <BentoCard interactive className="p-5 rounded-3xl h-full group flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-semibold">
+                  الهوية الوطنية والبطاقات الذكية
+                </div>
+                <h4 className="text-base font-extrabold text-[#163D42] dark:text-white mt-1">
+                  إدارة البطاقات الشخصية
+                </h4>
+                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
+                  إصدار، تجديد، ومعاينة رقمية للبطاقة
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
+                <CreditCard className="w-6 h-6" />
+              </div>
+            </BentoCard>
           </Link>
-        </div>
-      </div>
+        </StaggerItem>
 
-      {/* KPI Cards (Live from Backend) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Card 1: National ID Cards */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e0e3e5] shadow-xs hover:border-[#0C4A4E]/40 transition-all">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-[#E6F1EE]/40 flex items-center justify-center text-[#0C4A4E]">
-              <CreditCard className="w-6 h-6" />
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              سارية
-            </span>
-          </div>
-          <p className="text-xs text-[#41484d] mb-1 font-semibold">البطاقات الشخصية السارية</p>
-          <h3 className="text-3xl font-black text-[#191c1e] font-mono">
-            {totalActiveCards.toLocaleString("ar-YE")}
-          </h3>
-          <p className="text-[11px] text-slate-500 mt-2">من إجمالي {branchCards.length} مسجلة بالفرع</p>
-        </div>
+        <StaggerItem>
+          <Link href="/civil-registry/families" className="block h-full">
+            <BentoCard interactive className="p-5 rounded-3xl h-full group flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-semibold">
+                  السجل العائلي والزواج
+                </div>
+                <h4 className="text-base font-extrabold text-[#163D42] dark:text-white mt-1">
+                  القيود والبطاقات العائلية
+                </h4>
+                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
+                  إصدار بطاقة عائلية وشجرة الأسرة
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
+                <Users className="w-6 h-6" />
+              </div>
+            </BentoCard>
+          </Link>
+        </StaggerItem>
 
-        {/* Card 2: Family Cards */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e0e3e5] shadow-xs hover:border-[#0C4A4E]/40 transition-all">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-700">
-              <Users className="w-6 h-6" />
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
-              قيود معتمدة
-            </span>
-          </div>
-          <p className="text-xs text-[#41484d] mb-1 font-semibold">القيود والبطاقات العائلية</p>
-          <h3 className="text-3xl font-black text-purple-900 font-mono">
-            {totalFamilies.toLocaleString("ar-YE")}
-          </h3>
-          <p className="text-[11px] text-slate-500 mt-2">عقود زواج وسجلات أسر موثقة</p>
-        </div>
-
-        {/* Card 3: Birth Certificates */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e0e3e5] shadow-xs hover:border-[#0C4A4E]/40 transition-all">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700">
-              <Baby className="w-6 h-6" />
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">
-              مقيد
-            </span>
-          </div>
-          <p className="text-xs text-[#41484d] mb-1 font-semibold">شهادات الميلاد الصادرة</p>
-          <h3 className="text-3xl font-black text-sky-800 font-mono">
-            {totalBirths.toLocaleString("ar-YE")}
-          </h3>
-          <p className="text-[11px] text-slate-500 mt-2">أرقام وطنية ممنوحة للمواليد</p>
-        </div>
-
-        {/* Card 4: Death Certificates */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e0e3e5] shadow-xs hover:border-[#0C4A4E]/40 transition-all">
-          <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-700">
-              <HeartCrack className="w-6 h-6" />
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-              مثبت
-            </span>
-          </div>
-          <p className="text-xs text-[#41484d] mb-1 font-semibold">شهادات الوفاة المسجلة</p>
-          <h3 className="text-3xl font-black text-rose-800 font-mono">
-            {totalDeaths.toLocaleString("ar-YE")}
-          </h3>
-          <p className="text-[11px] text-slate-500 mt-2">إيقاف قيود وتحديث سجلات</p>
-        </div>
-      </div>
-
-      {/* Quick Navigation Action Grid (Only Real Backend Modules) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <Link
-          href="/civil-registry/id-cards"
-          className="p-5 bg-white border border-[#e0e3e5] rounded-2xl shadow-xs hover:shadow-md hover:border-[#0C4A4E]/40 transition-all group flex items-center justify-between"
-        >
-          <div>
-            <div className="text-xs text-slate-500 font-semibold">الهوية الوطنية والبطاقات الذكية</div>
-            <h4 className="text-base font-bold text-[#052F31] mt-1">إدارة البطاقات الشخصية</h4>
-            <p className="text-xs text-[#41484d] mt-1">إصدار، تجديد، ومعاينة رقمية للبطاقة</p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-[#E6F1EE]/40 text-[#0C4A4E] flex items-center justify-center group-hover:scale-110 transition-transform">
-            <CreditCard className="w-6 h-6" />
-          </div>
-        </Link>
-
-        <Link
-          href="/civil-registry/families"
-          className="p-5 bg-white border border-[#e0e3e5] rounded-2xl shadow-xs hover:shadow-md hover:border-[#0C4A4E]/40 transition-all group flex items-center justify-between"
-        >
-          <div>
-            <div className="text-xs text-slate-500 font-semibold">السجل العائلي والزواج</div>
-            <h4 className="text-base font-bold text-[#052F31] mt-1">القيود والبطاقات العائلية</h4>
-            <p className="text-xs text-[#41484d] mt-1">إصدار بطاقة عائلية وشجرة الأسرة</p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Users className="w-6 h-6" />
-          </div>
-        </Link>
-
-        <Link
-          href="/civil-registry/vital-events"
-          className="p-5 bg-white border border-[#e0e3e5] rounded-2xl shadow-xs hover:shadow-md hover:border-[#0C4A4E]/40 transition-all group flex items-center justify-between"
-        >
-          <div>
-            <div className="text-xs text-slate-500 font-semibold">السجل المدني المركزي</div>
-            <h4 className="text-base font-bold text-[#052F31] mt-1">الوقائع الحيوية الرسمية</h4>
-            <p className="text-xs text-[#41484d] mt-1">شهادات الميلاد والوفاة الحية</p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-        </Link>
-      </div>
+        <StaggerItem>
+          <Link href="/civil-registry/vital-events" className="block h-full">
+            <BentoCard variant="mint" interactive className="p-5 rounded-3xl h-full group flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold opacity-80">
+                  السجل المدني المركزي
+                </div>
+                <h4 className="text-base font-extrabold mt-1">
+                  الوقائع الحيوية الرسمية
+                </h4>
+                <p className="text-xs opacity-80 mt-1">
+                  شهادات الميلاد والوفاة الحية
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-white/70 dark:bg-[#052F31]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+            </BentoCard>
+          </Link>
+        </StaggerItem>
+      </StaggerGrid>
 
       {/* Live Recent Registered Documents Table */}
-      <div className="bg-white rounded-2xl border border-[#e0e3e5] shadow-xs p-6">
-        <div className="flex items-center justify-between mb-4">
+      <BentoCard className="p-6 rounded-3xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#052F31]">
+            <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
               آخر البطاقات الشخصية الصادرة عبر النظام
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 mt-0.5">
               بيانات حية ومسترجعة مباشرة من قاعدة بيانات الأحوال المدنية.
             </p>
           </div>
 
           <Link
             href="/civil-registry/id-cards"
-            className="text-xs font-bold text-[#0C4A4E] hover:underline flex items-center gap-1"
+            className="v22-pill-btn !px-4 !py-2 text-xs"
           >
             <span>عرض كافة البطاقات</span>
             <ArrowUpRight className="w-4 h-4" />
@@ -312,58 +554,62 @@ function CivilRegistryDashboardContent() {
         </div>
 
         {loading ? (
-          <div className="py-12 flex justify-center items-center gap-2 text-slate-400 text-xs">
-            <RefreshCw className="w-4 h-4 animate-spin text-[#0C4A4E]" />
+          <div className="py-12 flex justify-center items-center gap-2 text-[#6D898A] dark:text-[#BFE5DF]/70 text-xs">
+            <RefreshCw className="w-4 h-4 animate-spin text-[#147A77]" />
             <span>جاري استرجاع السجلات الحية...</span>
           </div>
         ) : branchCards.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400">
+          <div className="py-10 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
             {!isSuperAdmin
               ? "لا توجد بطاقات مسجلة لهذا الفرع حالياً."
               : "لا توجد بطاقات مسجلة حالياً."}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right border-collapse">
-              <thead className="bg-[#f7f9fb] border-b border-slate-200 text-xs font-bold text-slate-600">
+          <div className="v22-table-wrap">
+            <table className="w-full text-right">
+              <thead>
                 <tr>
-                  <th className="py-3 px-4">اسم المواطن</th>
-                  <th className="py-3 px-4">الرقم الوطني الدائم</th>
-                  <th className="py-3 px-4">فرع الإصدار</th>
-                  <th className="py-3 px-4">تاريخ الإصدار</th>
-                  <th className="py-3 px-4">تاريخ الانتهاء</th>
-                  <th className="py-3 px-4">الحالة</th>
-                  <th className="py-3 px-4 text-center">إجراء</th>
+                  <th className="py-3.5 px-4">اسم المواطن</th>
+                  <th className="py-3.5 px-4">الرقم الوطني الدائم</th>
+                  <th className="py-3.5 px-4">فرع الإصدار</th>
+                  <th className="py-3.5 px-4">تاريخ الإصدار</th>
+                  <th className="py-3.5 px-4">تاريخ الانتهاء</th>
+                  <th className="py-3.5 px-4">الحالة</th>
+                  <th className="py-3.5 px-4 text-center">إجراء</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="text-xs">
                 {branchCards.slice(0, 5).map((card) => (
-                  <tr key={card.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-4 font-bold text-slate-800">
+                  <tr key={card.id}>
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-white">
                       {card.fullName}
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-emerald-800">
+                    <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 dark:text-emerald-300">
                       {card.nationalNumber}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
                       {card.branchName || "مصلحة الأحوال المدنية"}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-600">
-                      <span dir="ltr" className="inline-block">{formatDate(card.issueDate)}</span>
+                    <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <span dir="ltr" className="inline-block">
+                        {formatDate(card.issueDate)}
+                      </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-600">
-                      <span dir="ltr" className="inline-block">{formatDate(card.expiryDate)}</span>
+                    <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <span dir="ltr" className="inline-block">
+                        {formatDate(card.expiryDate)}
+                      </span>
                     </td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold text-[10px] border border-emerald-200">
+                    <td className="py-3.5 px-4">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full font-bold text-[10px] border border-emerald-200 dark:border-emerald-700/40">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{card.status || "سارية"}</span>
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3.5 px-4 text-center">
                       <Link
                         href="/civil-registry/id-cards"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0C4A4E] hover:bg-[#052F31] text-white font-bold text-[11px] transition-all"
+                        className="v22-pill-btn !px-3 !py-1.5 text-[11px]"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>معاينة</span>
@@ -375,14 +621,20 @@ function CivilRegistryDashboardContent() {
             </table>
           </div>
         )}
-      </div>
+      </BentoCard>
     </div>
   );
 }
 
 export default function CivilRegistryDashboardPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500">جاري تحميل لوحة التحكم...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+          جاري تحميل لوحة التحكم...
+        </div>
+      }
+    >
       <CivilRegistryDashboardContent />
     </Suspense>
   );

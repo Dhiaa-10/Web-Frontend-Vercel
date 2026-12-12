@@ -1,23 +1,16 @@
 ﻿"use client";
 
 import React, { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3,
   Download,
-  Calendar,
-  Filter,
   CheckCircle2,
-  TrendingUp,
   FileCheck2,
   ScrollText,
-  UserCheck,
-  Building2,
-  Printer,
   RefreshCw,
   Users,
   CreditCard,
-  Baby,
-  HeartCrack,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
@@ -29,6 +22,14 @@ import {
   DeathCertificateDto,
 } from "@/types/civilRegistry";
 import { Employee } from "@/types/admin";
+import {
+  BentoCard,
+  StaggerGrid,
+  StaggerItem,
+  AnimatedCounter,
+  CapsuleBarChart,
+  type CapsuleBarItem,
+} from "@/components/motion";
 
 export default function CivilRegistryReportsPage() {
   const { user } = useAuth();
@@ -78,183 +79,268 @@ export default function CivilRegistryReportsPage() {
       service: "البطاقات الشخصية المعتمدة",
       count: cards.length,
       percentage: totalDocuments > 0 ? Math.round((cards.length / totalDocuments) * 100) : 0,
-      color: "bg-blue-600",
+      color: "bg-gradient-to-l from-[#FF6B35] to-[#F97316]",
     },
     {
       service: "القيود والسجلات العائلية",
       count: families.length,
       percentage: totalDocuments > 0 ? Math.round((families.length / totalDocuments) * 100) : 0,
-      color: "bg-purple-600",
+      color: "bg-gradient-to-l from-[#0C4A4E] to-[#178A86]",
     },
     {
       service: "شهادات الميلاد المسجلة",
       count: births.length,
       percentage: totalDocuments > 0 ? Math.round((births.length / totalDocuments) * 100) : 0,
-      color: "bg-amber-600",
+      color: "bg-gradient-to-l from-[#147A77] to-[#45B0A8]",
     },
     {
       service: "شهادات الوفاة المقيدة",
       count: deaths.length,
       percentage: totalDocuments > 0 ? Math.round((deaths.length / totalDocuments) * 100) : 0,
-      color: "bg-rose-600",
+      color: "bg-gradient-to-l from-rose-600 to-rose-400",
+    },
+  ];
+
+  const chartItems: CapsuleBarItem[] = [
+    {
+      label: "البطاقات الشخصية",
+      value: cards.length,
+      accent: "coral",
+      hint: `${serviceBreakdown[0].percentage}% من الإجمالي`,
+    },
+    {
+      label: "القيود العائلية",
+      value: families.length,
+      accent: "teal",
+      hint: `${serviceBreakdown[1].percentage}% من الإجمالي`,
+    },
+    {
+      label: "شهادات الميلاد",
+      value: births.length,
+      accent: "mint",
+      hint: `${serviceBreakdown[2].percentage}% من الإجمالي`,
+    },
+    {
+      label: "شهادات الوفاة",
+      value: deaths.length,
+      accent: "teal",
+      hint: `${serviceBreakdown[3].percentage}% من الإجمالي`,
     },
   ];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#0C4A4E] mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            تقارير ومؤشرات السجل المدني - {user?.branchName || "الفرع المركزي"}
+      {/* V22 Hero Header */}
+      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-[#FF6B35] animate-pulse" />
+              <span>تقارير ومؤشرات السجل المدني - {user?.branchName || "الفرع المركزي"}</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-white">
+              التقرير الإحصائي الفعلي للوثائق والمعاملات
+            </h1>
+            <p className="text-sm text-[#BFE5DF]/85">
+              مؤشرات مستخرجة مباشرة من قاعدة بيانات السجل المدني والوثائق الثبوتية الصادرة
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-[#052F31]">
-            التقرير الإحصائي الفعلي للوثائق والمعاملات
-          </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            مؤشرات مستخرجة مباشرة من قاعدة بيانات السجل المدني والوثائق الثبوتية الصادرة
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
-            title="تحديث البيانات"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#0C4A4E]" : ""}`} />
-          </button>
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#052F31] hover:bg-[#0C4A4E] text-white text-xs font-bold shadow-sm transition-all"
-          >
-            <Download className="w-4 h-4" />
-            <span>تصدير التقرير الفعلي</span>
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              title="تحديث البيانات"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExport}
+              className="v22-coral-btn !px-5 !py-2.5"
+            >
+              <Download className="w-4 h-4" />
+              <span>تصدير التقرير الفعلي</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </BentoCard>
 
-      {exportNotice && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>تم إعداد التقرير الإحصائي الرقمي المعتمد من الخادم بنجاح.</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {exportNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="p-3.5 bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-700/40 text-emerald-800 dark:text-emerald-200 rounded-2xl text-xs flex items-center gap-2 font-semibold"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>تم إعداد التقرير الإحصائي الرقمي المعتمد من الخادم بنجاح.</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Real Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs text-gray-500 font-semibold">إجمالي الوثائق المسجلة</span>
-            <div className="text-2xl font-black text-[#052F31] mt-1 font-mono">
-              {loading ? "..." : totalDocuments}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-blue-50 text-blue-700">
-            <FileCheck2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs text-gray-500 font-semibold">البطاقات الشخصية</span>
-            <div className="text-2xl font-black text-emerald-600 mt-1 font-mono">
-              {loading ? "..." : cards.length}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700">
-            <CreditCard className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs text-gray-500 font-semibold">القيود العائلية</span>
-            <div className="text-2xl font-black text-purple-600 mt-1 font-mono">
-              {loading ? "..." : families.length}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-purple-50 text-purple-700">
-            <ScrollText className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs text-gray-500 font-semibold">كادر وموظفو الفرع</span>
-            <div className="text-2xl font-black text-[#052F31] mt-1 font-mono">
-              {loading ? "..." : employees.length}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-slate-50 text-slate-700">
-            <Users className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Service Breakdown - 100% Backend Aligned */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
-        <h3 className="text-sm font-bold text-[#052F31] flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-[#0C4A4E]" />
-          توزيع الوثائق الثبوتية الصادرة حسب النوع (بيانات حية)
-        </h3>
-        <div className="space-y-3">
-          {serviceBreakdown.map((item, idx) => (
-            <div key={idx} className="space-y-1 text-xs">
-              <div className="flex justify-between font-semibold text-gray-700">
-                <span>{item.service}</span>
-                <span className="font-mono">{item.count} وثيقة ({item.percentage}%)</span>
-              </div>
-              <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${item.color}`}
-                  style={{ width: `${item.percentage}%` }}
-                />
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                إجمالي الوثائق المسجلة
+              </span>
+              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
+                {loading ? "..." : <AnimatedCounter value={totalDocuments} locale="ar-YE" />}
               </div>
             </div>
-          ))}
-        </div>
+            <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
+              <FileCheck2 className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                البطاقات الشخصية
+              </span>
+              <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
+                {loading ? "..." : <AnimatedCounter value={cards.length} locale="ar-YE" />}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+              <CreditCard className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                القيود العائلية
+              </span>
+              <div className="text-2xl font-black text-purple-700 dark:text-purple-300 mt-1">
+                {loading ? "..." : <AnimatedCounter value={families.length} locale="ar-YE" />}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
+              <ScrollText className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem>
+          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
+            <div>
+              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                كادر وموظفو الفرع
+              </span>
+              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
+                {loading ? "..." : <AnimatedCounter value={employees.length} locale="ar-YE" />}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">
+              <Users className="w-5 h-5" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+      </StaggerGrid>
+
+      {/* Bento Statistical Split Row: CapsuleBarChart + Service Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <BentoCard className="lg:col-span-6 p-6 rounded-3xl flex flex-col justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-[#FFF1E7] dark:bg-[#F97316]/15 border border-[#F97316]/25 flex items-center justify-center text-[#EA580C] dark:text-[#FDBA74]">
+              <BarChart3 className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white">
+                المؤشر البياني للوثائق الصادرة
+              </h3>
+              <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                مقارنة حية بين البطاقات الشخصية والقيود والوقائع الحيوية
+              </p>
+            </div>
+          </div>
+
+          <CapsuleBarChart items={chartItems} height={190} />
+        </BentoCard>
+
+        <BentoCard className="lg:col-span-6 p-6 rounded-3xl space-y-5">
+          <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+            توزيع الوثائق الثبوتية الصادرة حسب النوع (بيانات حية)
+          </h3>
+          <div className="space-y-4">
+            {serviceBreakdown.map((item, idx) => (
+              <div key={idx} className="v22-glass-subtle p-3.5 space-y-2 text-xs">
+                <div className="flex justify-between font-semibold text-[#163D42] dark:text-[#E6F1EE]">
+                  <span>{item.service}</span>
+                  <span className="font-mono font-bold">
+                    {item.count.toLocaleString("en-US")} وثيقة ({item.percentage}%)
+                  </span>
+                </div>
+                <div className="w-full h-2.5 bg-[#E7EEEB] dark:bg-[#031F21] rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${item.color}`}
+                    style={{ width: `${item.percentage}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </BentoCard>
       </div>
 
-      {/* Branch Active Staff (Live from /api/v1/Employees) */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
-        <h3 className="text-sm font-bold text-[#052F31] flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#0C4A4E]" />
+      {/* Branch Active Staff */}
+      <BentoCard className="p-6 rounded-3xl space-y-4">
+        <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white flex items-center gap-2">
+          <Users className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
           كادر الفرع المسؤول عن معالجة المعاملات
         </h3>
-        <div className="overflow-x-auto">
+        <div className="v22-table-wrap">
           <table className="w-full text-right text-xs">
             <thead>
-              <tr className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                <th className="py-3 px-4">اسم الموظف</th>
-                <th className="py-3 px-4">الرقم الوظيفي</th>
-                <th className="py-3 px-4">الرقم الوطني</th>
-                <th className="py-3 px-4">المسمى الوظيفي</th>
-                <th className="py-3 px-4 text-center">الحالة</th>
+              <tr>
+                <th className="py-3.5 px-4">اسم الموظف</th>
+                <th className="py-3.5 px-4">الرقم الوظيفي</th>
+                <th className="py-3.5 px-4">الرقم الوطني</th>
+                <th className="py-3.5 px-4">المسمى الوظيفي</th>
+                <th className="py-3.5 px-4 text-center">الحالة</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {employees.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-gray-400">
+                  <td colSpan={5} className="py-8 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
                     لا يوجد موظفون مقيدون في هذا الفرع حالياً.
                   </td>
                 </tr>
               ) : (
                 employees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-[#F1F6F4]">
-                    <td className="py-3 px-4 font-bold text-gray-900">{emp.fullName}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#052F31]">{emp.employeeNumber}</td>
-                    <td className="py-3 px-4 font-mono text-gray-600">{emp.nationalNumber}</td>
-                    <td className="py-3 px-4 text-gray-700">{emp.roleLabel}</td>
-                    <td className="py-3 px-4 text-center">
+                  <tr key={emp.id}>
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-white">
+                      {emp.fullName}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      {emp.employeeNumber}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      {emp.nationalNumber}
+                    </td>
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#E6F1EE]">
+                      {emp.roleLabel}
+                    </td>
+                    <td className="py-3.5 px-4 text-center">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           emp.isActive
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
+                            : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
                         }`}
                       >
                         {emp.isActive ? "نشط" : "موقوف"}
@@ -266,7 +352,7 @@ export default function CivilRegistryReportsPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </BentoCard>
     </div>
   );
 }

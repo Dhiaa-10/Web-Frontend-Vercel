@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   LayoutDashboard,
   Building2,
@@ -11,23 +12,22 @@ import {
   LogOut,
   Menu,
   X,
-  RotateCcw,
-  CheckCircle2,
   FileCheck2,
   UserCheck,
   ScrollText,
   Plane,
   BookOpenCheck,
   BarChart3,
-  ExternalLink,
-  Shield,
   Layers,
   Car,
-  HeartPulse,
   CreditCard,
   Clock,
+  Settings,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
+import { IntroSplash, PageTransition } from "@/components/motion";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useNotification } from "@/context/NotificationContext";
@@ -56,12 +56,29 @@ export interface UnifiedPortalLayoutProps {
 }
 
 const ADMIN_ONLY_SEGMENTS = ["/employees", "/reports"];
+const SIDEBAR_COLLAPSED_KEY = "hwyati_v22_sidebar_collapsed";
+const INTRO_SPLASH_SESSION_KEY = "hwyati_v22_intro_seen";
+const EASE_V22 = [0.22, 1, 0.36, 1] as const;
 
 function isAdminOnlyRoute(pathname: string, portalType: PortalType): boolean {
   if (portalType === "admin") return false;
   return ADMIN_ONLY_SEGMENTS.some(
     (seg) => pathname === `/${portalType}${seg}` || pathname.startsWith(`/${portalType}${seg}/`)
   );
+}
+
+function getUserInitials(fullName?: string): string {
+  const cleaned = (fullName || "")
+    .replace(
+      /^(م\.|د\.|العقيد\s+ركن|العقيد|العميد|المقدم|الرائد|النقيب|الملازم\s+أول|الملازم|المساعد|اللواء\s+د\.|اللواء|القاضي)\s+/,
+      ""
+    )
+    .trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}.${parts[parts.length - 1][0]}`;
+  }
+  return parts[0]?.[0] || "م";
 }
 
 export function UnifiedPortalLayout({
@@ -72,6 +89,8 @@ export function UnifiedPortalLayout({
 }: UnifiedPortalLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const prefersReduced = useReducedMotion();
+
   const {
     user,
     logout,
@@ -81,10 +100,33 @@ export function UnifiedPortalLayout({
     extendSession,
     updateSession,
   } = useAuth();
-  const { language } = useSettings();
+  const { language, openSettings } = useSettings();
   const { confirm } = useNotification();
   const isRtl = language === "ar";
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [hoveredNavHref, setHoveredNavHref] = useState<string | null>(null);
+  const [showWelcomeSplash, setShowWelcomeSplash] = useState(false);
+
+  // Restore sidebar rail state from localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    if (saved === "true") {
+      setSidebarCollapsed(true);
+    }
+  }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      }
+      return next;
+    });
+  };
 
   // Compute authoritative redirect target synchronously so unauthorized children never render.
   // Combines strict JWT role/organization/sub-route guards with real token & expiry checks (back-button guard).
@@ -153,6 +195,21 @@ export function UnifiedPortalLayout({
       router.replace(redirectTarget);
     }
   }, [isInitialized, redirectTarget, redirectExpired, logout, router]);
+
+  // Quick 650ms first-visit-per-session welcome splash once authorized
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!isInitialized || !isAuthenticated || redirectTarget) return;
+    if (window.sessionStorage.getItem(INTRO_SPLASH_SESSION_KEY) === "1") return;
+
+    window.sessionStorage.setItem(INTRO_SPLASH_SESSION_KEY, "1");
+    setShowWelcomeSplash(true);
+    const timer = window.setTimeout(() => {
+      setShowWelcomeSplash(false);
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [isInitialized, isAuthenticated, redirectTarget]);
 
   // Dynamically sync and verify live branch details from backend lookup when authorized
   useEffect(() => {
@@ -317,7 +374,6 @@ export function UnifiedPortalLayout({
           },
         ];
       }
-
 
       if (portalType === "traffic") {
         return [
@@ -586,14 +642,7 @@ export function UnifiedPortalLayout({
   const navItems = getNavItems();
 
   if (!isInitialized) {
-    return (
-      <div className="min-h-screen bg-[#052F31] flex items-center justify-center" dir="rtl">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#0C4A4E] border-t-[#147A77] rounded-full animate-spin"></div>
-          <span className="text-[#BFE5DF] text-xs font-semibold">جارٍ التحقق من صلاحيات الجلسة...</span>
-        </div>
-      </div>
-    );
+    return <IntroSplash message="جارٍ التحقق من صلاحيات الجلسة..." />;
   }
 
   const hasLiveToken = typeof window !== "undefined" && Boolean(getToken());
@@ -601,208 +650,394 @@ export function UnifiedPortalLayout({
     return null;
   }
 
+  const roleLabel =
+    user.role === "SUPER_ADMIN"
+      ? "سوبر أدمن"
+      : user.role === "ADMIN"
+      ? "أدمن المؤسسة"
+      : "موظف مختص";
+
+  const branchDisplay =
+    user.role === "SUPER_ADMIN"
+      ? "الإشراف والرقابة المركزية"
+      : user.branchName || user.agency || "الفرع الرئيسي المعتمد";
+
+  const userInitials = getUserInitials(user.fullName);
+
+  // Desktop main offset for floating sidebar (16px outer gap + sidebar width + 16px breathing room)
+  const desktopPaddingClass = sidebarCollapsed
+    ? isRtl
+      ? "md:pr-[114px]"
+      : "md:pl-[114px]"
+    : isRtl
+    ? "md:pr-[308px]"
+    : "md:pl-[308px]";
+
   return (
-    <div className="bg-[#FBFBF8] text-[#163D42] min-h-screen flex flex-col md:flex-row antialiased font-sans">
+    <div className="v22-canvas min-h-screen flex flex-col antialiased font-sans overflow-x-hidden">
+      {/* Quick 650ms first-visit-per-session welcome splash */}
+      <AnimatePresence>
+        {showWelcomeSplash && (
+          <motion.div
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReduced ? 0.1 : 0.25, ease: EASE_V22 }}
+            className="fixed inset-0 z-[200]"
+          >
+            <IntroSplash
+              compact
+              message={`مرحباً بك في ${portalTitle}`}
+              subtitle={portalSubtitle}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Mobile Header Bar */}
-      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-50 bg-[#052F31] text-white border-b border-[#0C4A4E] shadow-md">
-        <div className="flex items-center gap-3">
+      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-40 bg-[#052F31]/95 backdrop-blur-xl text-white border-b border-[#BFE5DF]/15 shadow-lg">
+        <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 rounded-lg text-white/80 hover:bg-white/10"
+            className="p-2 rounded-xl text-white/85 hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="فتح القائمة"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <HwyatiLogo size={28} showText={false} />
-            <span className="font-bold text-sm text-white">{portalTitle}</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <HwyatiLogo size={30} showText={false} />
+            <div className="min-w-0">
+              <span className="font-bold text-sm text-white block truncate">{portalTitle}</span>
+              <span className="text-[10px] text-[#BFE5DF]/80 block truncate">{user.fullName}</span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button onClick={handleLogout} className="p-2 text-rose-300 hover:text-rose-100">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={openSettings}
+            className="p-2 rounded-xl text-[#BFE5DF] hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="الإعدادات"
+            title="الإعدادات والتفضيلات"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="p-2 rounded-xl text-rose-300 hover:text-rose-100 hover:bg-rose-500/15 transition-colors cursor-pointer"
+            aria-label="تسجيل الخروج"
+            title="تسجيل الخروج"
+          >
             <LogOut className="w-5 h-5" />
           </button>
         </div>
       </header>
 
-      {/* Unified Side Navigation Bar (Desktop & Mobile Drawer) */}
-      <aside
-        className={`fixed ${isRtl ? "right-0 border-l" : "left-0 border-r"} top-0 h-full flex flex-col z-[60] border-[#E7EEEB]/15 bg-[#052F31] text-white w-72 shadow-2xl transition-transform duration-300 ${
-          mobileMenuOpen
-            ? "translate-x-0"
-            : isRtl
-            ? "translate-x-full md:translate-x-0"
-            : "-translate-x-full md:translate-x-0"
-        }`}
-      >
-        {/* Brand Header */}
-        <div className="p-6 flex flex-col items-center border-b border-[#BFE5DF]/10 relative text-center">
-          <button
+      {/* Mobile Drawer Backdrop */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={() => setMobileMenuOpen(false)}
-            className={`md:hidden absolute top-4 ${isRtl ? "left-4" : "right-4"} text-white/70 hover:text-white`}
+            className="md:hidden fixed inset-0 z-[55] bg-[#031F21]/65 backdrop-blur-sm"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Floating Collapsible Dark-Teal Sidebar (Desktop Floating Rail/Card + Mobile Drawer) */}
+      <aside
+        className={`v22-sidebar fixed z-[60] text-white flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+          top-0 bottom-0 w-72 ${isRtl ? "right-0" : "left-0"}
+          md:top-4 md:bottom-4 md:rounded-3xl ${isRtl ? "md:right-4" : "md:left-4"}
+          ${sidebarCollapsed ? "md:w-[82px]" : "md:w-[272px]"}
+          ${
+            mobileMenuOpen
+              ? "translate-x-0"
+              : isRtl
+              ? "translate-x-full md:translate-x-0"
+              : "-translate-x-full md:translate-x-0"
+          }`}
+      >
+        {/* Top Rim Highlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-6 h-px bg-gradient-to-r from-transparent via-[#BFE5DF]/60 to-transparent"
+        />
+
+        {/* Brand Header (Clean: Logo, Title & Collapse Toggle — NO user card) */}
+        <div
+          className={`relative flex items-center border-b border-[#BFE5DF]/12 transition-all duration-300 ${
+            sidebarCollapsed ? "md:flex-col md:gap-3 md:px-3 md:py-5 p-5" : "justify-between gap-3 p-5"
+          }`}
+        >
+          <div className={`flex items-center gap-3 min-w-0 ${sidebarCollapsed ? "md:justify-center" : ""}`}>
+            <div className="w-11 h-11 rounded-2xl bg-[#0C4A4E]/90 flex items-center justify-center border border-[#BFE5DF]/30 shadow-inner p-1.5 shrink-0">
+              <HwyatiLogo size={32} showText={false} />
+            </div>
+            <div className={`min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+              <h1 className="text-sm font-extrabold text-white tracking-tight truncate">
+                {portalTitle}
+              </h1>
+              <p className="text-[11px] text-[#BFE5DF]/80 font-medium truncate mt-0.5">
+                {portalSubtitle}
+              </p>
+            </div>
+          </div>
+
+          {/* Mobile Close Button */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden p-1.5 rounded-xl text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="إغلاق القائمة"
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="w-16 h-16 rounded-2xl bg-[#0C4A4E] flex items-center justify-center mb-3 border-2 border-[#BFE5DF]/30 shadow-inner p-2">
-            <HwyatiLogo size={46} showText={false} />
-          </div>
-          <h1 className="text-base font-extrabold text-white tracking-tight">
-            {portalTitle}
-          </h1>
-          <p className="text-xs text-[#BFE5DF] font-medium mt-1">
-            {portalSubtitle}
-          </p>
 
-          {/* Current Branch & Role Card */}
-          <div className="mt-3 w-full bg-[#031F21]/90 rounded-xl p-3 border border-[#BFE5DF]/15 text-right space-y-1.5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-[#BFE5DF]/80 font-medium flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#147A77]" />
-                <span>الفرع الحالي:</span>
-              </span>
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                  user.role === "SUPER_ADMIN"
-                    ? "bg-[#0C4A4E] text-[#BFE5DF] border border-[#BFE5DF]/30"
-                    : user.role === "ADMIN"
-                    ? "bg-[#103F43] text-[#BFE5DF] border border-[#147A77]/40"
-                    : "bg-[#147A77]/40 text-[#BFE5DF] border border-[#147A77]/50"
-                }`}
-              >
-                {user.role === "SUPER_ADMIN"
-                  ? "سوبر أدمن"
-                  : user.role === "ADMIN"
-                  ? "أدمن المؤسسة"
-                  : "موظف مختص"}
-              </span>
-            </div>
-            <div
-              title={user.branchName}
-              className="text-xs font-bold text-white leading-relaxed break-words"
-            >
-              {user.branchName || "الفرع الرئيسي المعتمد"}
-            </div>
-          </div>
+          {/* Desktop Collapse / Expand Toggle */}
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            title={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة إلى شريط أيقونات"}
+            aria-label={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة"}
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-xl bg-white/8 hover:bg-white/15 border border-[#BFE5DF]/15 text-[#BFE5DF] hover:text-white transition-all cursor-pointer shrink-0"
+          >
+            {sidebarCollapsed ? (
+              <PanelRightOpen className="w-4 h-4" />
+            ) : (
+              <PanelRightClose className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 py-4 flex flex-col gap-1 px-3 overflow-y-auto">
-          <div className="px-3 py-1.5 text-[11px] font-semibold text-white/40 uppercase tracking-wider">
-            القوائم التشغيلية والخدمات
-          </div>
+        <nav
+          className={`flex-1 py-4 flex flex-col gap-1.5 px-3 ${
+            sidebarCollapsed ? "md:overflow-visible overflow-y-auto" : "overflow-y-auto v22-no-scrollbar"
+          }`}
+        >
+          {!sidebarCollapsed && (
+            <div className="px-3 pb-1 text-[10px] font-bold text-[#BFE5DF]/45 uppercase tracking-wider">
+              القوائم التشغيلية والخدمات
+            </div>
+          )}
 
           {navItems.map((item) => {
             const Icon = item.icon;
+            const showTooltip = sidebarCollapsed && hoveredNavHref === item.href;
+
             return (
-              <Link
+              <div
                 key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  item.active
-                    ? "bg-[#0C4A4E] text-[#BFE5DF] shadow-md border-r-4 border-[#147A77] font-bold"
-                    : "text-white/75 hover:text-white hover:bg-white/10"
-                }`}
+                className="relative"
+                onMouseEnter={() => setHoveredNavHref(item.href)}
+                onMouseLeave={() => setHoveredNavHref(null)}
               >
-                <Icon
-                  className={`w-5 h-5 ${item.active ? "text-[#BFE5DF]" : "text-white/60"}`}
-                />
-                <span>{item.label}</span>
-              </Link>
+                <Link
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label={item.label}
+                  className={`relative flex items-center rounded-2xl text-sm font-medium transition-colors duration-200 ${
+                    sidebarCollapsed
+                      ? "md:justify-center md:px-0 md:py-3 px-3.5 py-2.5 gap-3"
+                      : "gap-3 px-3.5 py-2.5"
+                  } ${
+                    item.active
+                      ? "text-white font-bold"
+                      : "text-white/72 hover:text-white hover:bg-white/8"
+                  }`}
+                >
+                  {/* Animated Active Pill */}
+                  {item.active && (
+                    <motion.span
+                      layoutId="activePortalNav"
+                      transition={
+                        prefersReduced
+                          ? { duration: 0.01 }
+                          : { type: "spring", stiffness: 380, damping: 30 }
+                      }
+                      className="absolute inset-0 rounded-2xl bg-gradient-to-l from-[#178A86]/90 via-[#147A77]/80 to-[#0C4A4E]/95 border border-[#BFE5DF]/30 shadow-[0_8px_22px_-8px_rgba(23,138,134,0.85)]"
+                    />
+                  )}
+
+                  <Icon
+                    className={`relative z-10 w-5 h-5 shrink-0 transition-colors ${
+                      item.active ? "text-[#BFE5DF]" : "text-white/65"
+                    }`}
+                  />
+                  <span
+                    className={`relative z-10 truncate ${
+                      sidebarCollapsed ? "md:hidden" : ""
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+
+                {/* Floating Glass Tooltip in Slim Icon Rail Mode */}
+                <AnimatePresence>
+                  {showTooltip && (
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: isRtl ? 8 : -8, scale: 0.96 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: isRtl ? 6 : -6, scale: 0.96 }}
+                      transition={{ duration: 0.16, ease: EASE_V22 }}
+                      className={`hidden md:flex items-center gap-2 pointer-events-none absolute top-1/2 -translate-y-1/2 z-[80] whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xl border border-[#BFE5DF]/25 bg-[#052F31]/95 text-white backdrop-blur-xl ${
+                        isRtl ? "right-[calc(100%+14px)]" : "left-[calc(100%+14px)]"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             );
           })}
         </nav>
 
-        {/* User Card & Logout Button */}
-        <div className="p-4 border-t border-[#BFE5DF]/10 bg-[#031F21]/80 mt-auto">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-[#0C4A4E] border border-[#BFE5DF]/40 flex items-center justify-center font-bold text-white text-xs shrink-0">
-              {(() => {
-                const cleaned = (user.fullName || "")
-                  .replace(/^(م\.|د\.|العقيد\s+ركن|العقيد|العميد|المقدم|الرائد|النقيب|الملازم\s+أول|الملازم|المساعد|اللواء\s+د\.|اللواء|القاضي)\s+/, "")
-                  .trim();
-                const parts = cleaned.split(/\s+/);
-                return parts.length >= 2 ? `${parts[0][0]}.${parts[parts.length - 1][0]}` : (parts[0]?.[0] || "م");
-              })()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
-              <p className="text-[11px] text-[#BFE5DF] truncate">{user.jobTitle}</p>
-            </div>
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-rose-200 bg-rose-900/30 hover:bg-rose-900/50 border border-rose-800/40 transition-colors"
+        {/* Subtle Bottom Portal Pill (No user card — keeps sidebar ultra-clean) */}
+        <div className="p-3 border-t border-[#BFE5DF]/10">
+          <div
+            className={`flex items-center rounded-2xl bg-white/5 border border-[#BFE5DF]/10 px-3 py-2 text-[11px] text-[#BFE5DF]/80 ${
+              sidebarCollapsed ? "md:justify-center md:px-0" : "justify-between"
+            }`}
           >
-            <LogOut className="w-4 h-4" />
-            <span>تسجيل الخروج من البوابة</span>
-          </button>
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] shrink-0" />
+              <span className={sidebarCollapsed ? "md:hidden" : "font-semibold"}>
+                نظام هويتي متصل
+              </span>
+            </span>
+            {!sidebarCollapsed && (
+              <span className="text-[10px] font-mono text-[#BFE5DF]/60">V22</span>
+            )}
+          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className={`flex-1 ${isRtl ? "md:mr-72" : "md:ml-72"} min-h-screen flex flex-col overflow-x-hidden`}>
-        {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-[#E7EEEB] px-6 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-3">
-            <div className="bg-[#E6F1EE] text-[#0C4A4E] p-2 rounded-lg">
-              <Layers className="w-5 h-5" />
+      <main
+        className={`flex-1 min-h-screen flex flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${desktopPaddingClass}`}
+      >
+        {/* Top Floating Glassmorphic Header & User Profile Strip */}
+        <div className="sticky top-16 md:top-0 z-30 px-4 md:px-8 pt-3 md:pt-4">
+          <header className="v22-glass-card rounded-2xl px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            {/* Portal Context Identity (Left / Start) */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E6F1EE] to-[#BFE5DF]/65 dark:from-[#0C4A4E] dark:to-[#07383B] text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center shrink-0 shadow-xs">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-extrabold text-[#163D42] dark:text-[#F1F6F4] truncate">
+                  {portalTitle}
+                </h2>
+                <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 truncate">
+                  {portalSubtitle}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#163D42]">{portalTitle}</h2>
-              <p className="text-[11px] text-[#456A6D]">{portalSubtitle}</p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3">
-            {/* Authority level badge — read-only display */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#F1F6F4] rounded-xl border border-[#E7EEEB] text-xs">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  user.role === "SUPER_ADMIN"
-                    ? "bg-[#052F31]"
-                    : user.role === "ADMIN"
-                    ? "bg-[#0C4A4E]"
-                    : "bg-[#147A77]"
-                }`}
-              />
-              <span className="font-bold text-[#163D42]">
-                {user.role === "SUPER_ADMIN"
-                  ? "سوبر أدمن • الإشراف والرقابة المركزية"
-                  : user.role === "ADMIN"
-                  ? `أدمن المؤسسة • ${user.branchName || user.agency}`
-                  : `موظف مختص • ${user.branchName || user.agency}`}
-              </span>
+            {/* User Profile Strip + Settings & Logout Actions (Right / End) */}
+            <div className="flex items-center gap-2.5 sm:gap-3 ms-auto">
+              {/* Branch Pill */}
+              <div
+                title={branchDisplay}
+                className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F1F6F4]/90 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-xs max-w-[260px]"
+              >
+                <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+                <span className="font-semibold text-[#163D42] dark:text-[#E6F1EE] truncate">
+                  {branchDisplay}
+                </span>
+              </div>
+
+              {/* User Avatar, Name, Job Title & Role Badge */}
+              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-2xl bg-white/70 dark:bg-[#07383B]/70 border border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0C4A4E] to-[#052F31] dark:from-[#178A86] dark:to-[#0C4A4E] border border-[#BFE5DF]/40 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-xs">
+                  {userInitials}
+                </div>
+                <div className="hidden sm:block min-w-0 max-w-[180px]">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[#163D42] dark:text-white truncate">
+                      {user.fullName}
+                    </p>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                        user.role === "SUPER_ADMIN"
+                          ? "bg-[#052F31] text-[#BFE5DF] border border-[#BFE5DF]/25"
+                          : user.role === "ADMIN"
+                          ? "bg-[#E6F1EE] text-[#0C4A4E] border border-[#BFE5DF] dark:bg-[#0C4A4E] dark:text-[#BFE5DF] dark:border-[#BFE5DF]/25"
+                          : "bg-[#FFF1E7] text-[#EA580C] border border-[#F97316]/25 dark:bg-[#F97316]/15 dark:text-[#FDBA74]"
+                      }`}
+                    >
+                      {roleLabel}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 truncate">
+                    {user.jobTitle || branchDisplay}
+                  </p>
+                </div>
+              </div>
+
+              {/* Settings Button */}
+              <button
+                type="button"
+                onClick={openSettings}
+                title="الإعدادات والتفضيلات"
+                aria-label="الإعدادات والتفضيلات"
+                className="v22-pill-btn !px-3 !py-2 text-xs"
+              >
+                <Settings className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
+                <span className="hidden xl:inline">الإعدادات</span>
+              </button>
+
+              {/* Logout Button */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="تسجيل الخروج"
+                aria-label="تسجيل الخروج"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-700 dark:text-rose-200 bg-rose-50/90 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/80 dark:border-rose-800/50 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline">خروج</span>
+              </button>
             </div>
-          </div>
-        </header>
+          </header>
+        </div>
 
         {/* Inactivity Warning Banner (shown at 28 min before 30-min auto-logout) */}
         {inactivityWarning && (
-          <div
-            role="alert"
-            className="bg-amber-50 border-b border-amber-200 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900"
-          >
-            <div className="flex items-center gap-2 font-semibold">
-              <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                تنبيه أمني: سيتم تسجيل خروجك تلقائياً خلال دقيقتين بسبب عدم النشاط.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={extendSession}
-              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer"
+          <div className="px-4 md:px-8 pt-3">
+            <div
+              role="alert"
+              className="rounded-2xl bg-amber-50/95 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-700/50 backdrop-blur-md px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-100 shadow-sm"
             >
-              الاستمرار في الجلسة
-            </button>
+              <div className="flex items-center gap-2 font-semibold">
+                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>
+                  تنبيه أمني: سيتم تسجيل خروجك تلقائياً خلال دقيقتين بسبب عدم النشاط.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={extendSession}
+                className="px-3.5 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors cursor-pointer"
+              >
+                الاستمرار في الجلسة
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Portal Body Content */}
-        <div className="flex-1 p-4 md:p-8 bg-[#FBFBF8]">{children}</div>
+        {/* Portal Body Content wrapped in smooth PageTransition */}
+        <div className="flex-1 p-4 md:p-8">
+          <PageTransition key={pathname}>{children}</PageTransition>
+        </div>
       </main>
 
       {/* Central System & Appearance Settings Modal */}
@@ -810,4 +1045,3 @@ export function UnifiedPortalLayout({
     </div>
   );
 }
-

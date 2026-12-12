@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useState, useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   X,
   FilePlus2,
@@ -77,6 +78,7 @@ export function CreateRequestModal({
 }: CreateRequestModalProps) {
   const { user } = useAuth();
   const { toast } = useNotification();
+  const prefersReduced = useReducedMotion();
 
   // Loading & service type data
   const [loadingInitial, setLoadingInitial] = useState(false);
@@ -508,33 +510,51 @@ export function CreateRequestModal({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 sticky top-0 bg-white z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#052F31] text-white flex items-center justify-center shadow-sm">
-              <FilePlus2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#052F31]">
-                إنشاء طلب خدمة بالنيابة عن مواطن (Create Request on Behalf)
-              </h3>
-              <p className="text-xs text-slate-500">
-                تقديم وقيد معاملة جديدة مباشرة في النظام المركزي
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={handleClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#031F21]/60 backdrop-blur-md"
+        >
+          <div className="absolute inset-0" onClick={handleClose} />
+          <motion.div
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={
+              prefersReduced
+                ? { duration: 0.15 }
+                : { type: "spring", stiffness: 340, damping: 28, mass: 0.85 }
+            }
+            className="relative z-10 bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-2xl rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/18"
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 sticky top-0 bg-white/90 dark:bg-[#052F31]/90 backdrop-blur-xl z-10">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0C4A4E] to-[#052F31] dark:from-[#178A86] dark:to-[#0C4A4E] text-white flex items-center justify-center shadow-sm">
+                  <FilePlus2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    إنشاء طلب خدمة بالنيابة عن مواطن (Create Request on Behalf)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-[#BFE5DF]/70">
+                    تقديم وقيد معاملة جديدة مباشرة في النظام المركزي
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} autoComplete="off" className="p-6 space-y-6 text-xs">
@@ -546,7 +566,7 @@ export function CreateRequestModal({
           )}
 
           {/* Section 1: Citizen Lookup */}
-          <div className="space-y-3 p-4 bg-[#f7f9fb] border border-slate-200 rounded-xl">
+          <div className="space-y-3 p-4 bg-[#f7f9fb] dark:bg-[#07383B]/60 border border-slate-200 dark:border-[#BFE5DF]/15 rounded-2xl">
             <div className="flex items-center justify-between">
               <label className="font-bold text-[#052F31] flex items-center gap-1.5">
                 <User className="w-4 h-4 text-[#0C4A4E]" />
@@ -599,7 +619,7 @@ export function CreateRequestModal({
                   <User className="w-5 h-5 text-emerald-600" />
                 </div>
                 <div>
-                  <div className="font-bold text-slate-800 text-sm">
+                  <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm">
                     {foundCitizen.fullName}
                   </div>
                   <div className="text-[11px] text-slate-500 font-mono">
@@ -663,10 +683,10 @@ export function CreateRequestModal({
           </div>
 
           {/* Section 3: Dynamic Fields Based on Service */}
-          <div className="p-4 border border-slate-200 rounded-xl space-y-4 bg-white">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-              <Sparkles className="w-4 h-4 text-[#0C4A4E]" />
-              <h4 className="font-bold text-[#052F31]">
+          <div className="p-4 border border-slate-200 dark:border-[#BFE5DF]/15 rounded-2xl space-y-4 bg-white dark:bg-[#07383B]/45">
+            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#BFE5DF]/12 pb-2">
+              <Sparkles className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
+              <h4 className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
                 بيانات المعاملة الإضافية ({selectedService?.name || "تفاصيل الخدمة"})
               </h4>
             </div>
@@ -675,7 +695,7 @@ export function CreateRequestModal({
             {selectedService?.code === "NATIONAL_ID_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     الحالة الاجتماعية <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -693,7 +713,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">محافظة السكن الحالي</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">محافظة السكن الحالي</label>
                   <input
                     type="text"
                     value={governorate}
@@ -704,7 +724,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">المديرية (السكن الحالي)</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">المديرية (السكن الحالي)</label>
                   <input
                     type="text"
                     value={district}
@@ -715,7 +735,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">تفاصيل العنوان الحالي (الحي / الشارع)</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">تفاصيل العنوان الحالي (الحي / الشارع)</label>
                   <input
                     type="text"
                     value={addressDetails}
@@ -728,7 +748,7 @@ export function CreateRequestModal({
                 {/* Biometric Photo Upload */}
                 <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 mt-1">
                   <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 flex items-center gap-1.5 text-xs">
+                    <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
                       <Camera className="w-4 h-4 text-[#0C4A4E]" />
                       <span>الصورة الشخصية للمعاملة (Biometric Photo)</span>
                     </label>
@@ -757,7 +777,7 @@ export function CreateRequestModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 shadow-xs transition-all">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] shadow-xs transition-all">
                         <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
                         <span>{uploadingPhoto ? "جاري الرفع..." : "رفع صورة حديثة"}</span>
                         <input
@@ -790,7 +810,7 @@ export function CreateRequestModal({
             {selectedService?.code === "PASSPORT_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     نوع جواز السفر <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -807,7 +827,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     رقم الجواز السابق (إن وجد)
                   </label>
                   <input
@@ -822,7 +842,7 @@ export function CreateRequestModal({
                 {/* Biometric Photo Upload for Passport */}
                 <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 mt-1">
                   <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 flex items-center gap-1.5 text-xs">
+                    <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
                       <Camera className="w-4 h-4 text-[#0C4A4E]" />
                       <span>الصورة الشخصية للجواز (Biometric Passport Photo)</span>
                     </label>
@@ -851,7 +871,7 @@ export function CreateRequestModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 shadow-xs transition-all">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] shadow-xs transition-all">
                         <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
                         <span>{uploadingPhoto ? "جاري الرفع..." : "رفع صورة جواز حديثة"}</span>
                         <input
@@ -898,7 +918,7 @@ export function CreateRequestModal({
             {selectedService?.code === "FAMILY_CARD_RENEWAL" && (
               <div className="space-y-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     رقم البطاقة العائلية السابقة
                     <span className="text-rose-500">*</span>
                   </label>
@@ -917,7 +937,7 @@ export function CreateRequestModal({
             {selectedService?.code === "BIRTH_CERTIFICATE_REGISTRATION" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     الرقم الوطني للأب <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -931,7 +951,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     الرقم الوطني للأم <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -945,7 +965,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     اسم المولود <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -958,7 +978,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     تاريخ الميلاد <span className="text-rose-500">*</span>
                   </label>
                   <DateInput
@@ -969,7 +989,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     جنس المولود <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -985,7 +1005,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     فصيلة الدم <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -1007,7 +1027,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     محل الميلاد (المدينة / المحافظة التي وُلد فيها)
                   </label>
                   <input
@@ -1020,7 +1040,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     مستشفى الولادة <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -1050,7 +1070,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">محافظة السكن الحالي</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">محافظة السكن الحالي</label>
                   <input
                     type="text"
                     value={governorate}
@@ -1061,7 +1081,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">المديرية (السكن الحالي)</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">المديرية (السكن الحالي)</label>
                   <input
                     type="text"
                     value={district}
@@ -1072,7 +1092,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1 md:col-span-2">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     تفاصيل العنوان الحالي (الحي / الشارع)
                   </label>
                   <input
@@ -1090,7 +1110,7 @@ export function CreateRequestModal({
             {selectedService?.code === "DEATH_CERTIFICATE_REGISTRATION" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     الرقم الوطني للمتوفى <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1104,7 +1124,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
                     تاريخ الوفاة <span className="text-rose-500">*</span>
                   </label>
                   <DateInput
@@ -1115,7 +1135,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">مكان الوفاة</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">مكان الوفاة</label>
                   <input
                     type="text"
                     value={placeOfDeath}
@@ -1126,7 +1146,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">سبب الوفاة</label>
+                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">سبب الوفاة</label>
                   <input
                     type="text"
                     value={causeOfDeath}
@@ -1140,7 +1160,7 @@ export function CreateRequestModal({
 
             {/* Shared Document Attachment Upload */}
             <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#BFE5DF]/80">
                 <FileText className="w-4 h-4 text-[#0C4A4E]" />
                 <span>مرفق داعم للمعاملة (اختياري):</span>
                 {documentUrl && (
@@ -1148,7 +1168,7 @@ export function CreateRequestModal({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 shadow-xs">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] shadow-xs">
                   <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
                   <span>{uploadingDoc ? "جاري الرفع..." : documentUrl ? "تغيير المرفق" : "رفع مستند / PDF"}</span>
                   <input
@@ -1173,12 +1193,12 @@ export function CreateRequestModal({
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          <div className="pt-4 border-t border-slate-100 dark:border-[#BFE5DF]/12 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 border border-slate-300 dark:border-[#BFE5DF]/20 text-slate-600 dark:text-[#BFE5DF] rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-[#07383B] transition-colors cursor-pointer"
             >
               إلغاء
             </button>
@@ -1186,7 +1206,7 @@ export function CreateRequestModal({
             <button
               type="submit"
               disabled={submitting || loadingInitial}
-              className="px-6 py-2.5 bg-[#052F31] hover:bg-[#0C4A4E] text-white rounded-xl font-bold shadow-md flex items-center gap-2 transition-all active:scale-98 disabled:opacity-50"
+              className="px-6 py-2.5 bg-[#052F31] hover:bg-[#0C4A4E] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white rounded-xl font-bold shadow-md flex items-center gap-2 transition-all active:scale-98 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>
@@ -1202,7 +1222,9 @@ export function CreateRequestModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

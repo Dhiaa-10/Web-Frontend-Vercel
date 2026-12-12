@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   X,
   Settings,
@@ -56,6 +57,7 @@ export function SettingsModal() {
   const [backupProgress, setBackupProgress] = useState<number | null>(null);
   const [backupSuccess, setBackupSuccess] = useState(false);
   const [saveBanner, setSaveBanner] = useState(false);
+  const prefersReduced = useReducedMotion();
 
   // Close on Escape key
   useEffect(() => {
@@ -67,8 +69,6 @@ export function SettingsModal() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isSettingsOpen, closeSettings]);
-
-  if (!isSettingsOpen) return null;
 
   const showSavedFeedback = () => {
     setSaveBanner(true);
@@ -97,17 +97,33 @@ export function SettingsModal() {
     }, 180);
   };
 
-  const isRtl = language === "ar";
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-6 bg-black/65 backdrop-blur-md animate-in fade-in duration-200">
-      {/* Click outside to close backdrop */}
-      <div className="absolute inset-0" onClick={closeSettings} />
+    <AnimatePresence>
+      {isSettingsOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 md:p-6 bg-[#031F21]/60 backdrop-blur-md"
+        >
+          {/* Click outside to close backdrop */}
+          <div className="absolute inset-0" onClick={closeSettings} />
 
-      {/* Main Modal Card */}
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#052F31] rounded-3xl shadow-2xl border border-[#E7EEEB] dark:border-[#0C4A4E] overflow-hidden flex flex-col max-h-[90vh] z-10 transition-colors">
-        {/* Modal Top Bar */}
-        <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#0C4A4E]/60 flex items-center justify-between bg-[#F1F6F4] dark:bg-[#031F21]">
+          {/* Main Modal Card */}
+          <motion.div
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={
+              prefersReduced
+                ? { duration: 0.15 }
+                : { type: "spring", stiffness: 340, damping: 28, mass: 0.85 }
+            }
+            className="relative w-full max-w-4xl bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-2xl rounded-3xl shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/18 overflow-hidden flex flex-col max-h-[90vh] z-10 transition-colors"
+          >
+            {/* Modal Top Bar */}
+            <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4]/85 dark:bg-[#031F21]/85">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#0C4A4E] dark:bg-[#052F31] text-white flex items-center justify-center shadow-sm">
               <Settings className="w-5 h-5 animate-spin-slow" />
@@ -772,7 +788,7 @@ export function SettingsModal() {
         </div>
 
         {/* Modal Bottom Footer */}
-        <div className="px-6 py-3 border-t border-[#E7EEEB] dark:border-[#0C4A4E]/40 flex items-center justify-between bg-[#F1F6F4] dark:bg-[#031F21] text-xs text-[#456A6D] dark:text-[#BFE5DF]/70">
+        <div className="px-6 py-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4]/85 dark:bg-[#031F21]/85 text-xs text-[#456A6D] dark:text-[#BFE5DF]/70">
           <span>يتم تطبيق التغييرات فورياً وحفظها تلقائياً.</span>
           <button
             onClick={closeSettings}
@@ -781,7 +797,9 @@ export function SettingsModal() {
             {t("close")}
           </button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

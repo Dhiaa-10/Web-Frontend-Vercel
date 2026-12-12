@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { NotificationProvider } from "@/context/NotificationContext";
+import { MotionProvider } from "@/components/motion";
 
 export const metadata: Metadata = {
   title: "Hawiyati | منظومة هويتي الموحدة",
@@ -25,13 +26,15 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[#FBFBF8] text-[#163D42] antialiased">
-        <AuthProvider>
-          <SettingsProvider>
-            <NotificationProvider>
-              {children}
-            </NotificationProvider>
-          </SettingsProvider>
-        </AuthProvider>
+        <MotionProvider>
+          <AuthProvider>
+            <SettingsProvider>
+              <NotificationProvider>
+                {children}
+              </NotificationProvider>
+            </SettingsProvider>
+          </AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export interface DateInputProps {
@@ -108,6 +109,7 @@ export function DateInput({
 }: DateInputProps) {
   const generatedId = useId();
   const baseId = id || generatedId;
+  const prefersReduced = useReducedMotion();
 
   const initialParts = parseIsoParts(value);
   const [year, setYear] = useState(initialParts.year);
@@ -442,7 +444,7 @@ export function DateInput({
       {label && (
         <label
           htmlFor={`${baseId}-year`}
-          className="block text-sm font-medium text-[#163D42] select-none"
+          className="block text-sm font-medium text-[#163D42] dark:text-[#E6F1EE] select-none"
         >
           {label}
           {required && <span className="text-[#B76648] ms-1">*</span>}
@@ -455,13 +457,13 @@ export function DateInput({
       <div
         dir="ltr"
         className={cn(
-          "flex items-center justify-between gap-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-[#163D42] transition-colors",
-          "focus-within:outline-none focus-within:ring-2 focus-within:ring-[#178A86]/20 focus-within:border-[#178A86]",
+          "flex items-center justify-between gap-1 w-full rounded-xl border bg-white/85 dark:bg-[#07383B]/80 backdrop-blur-md px-3 py-2 text-sm text-[#163D42] dark:text-[#F1F6F4] transition-all duration-200",
+          "focus-within:outline-none focus-within:ring-3 focus-within:ring-[#178A86]/20 focus-within:border-[#178A86] dark:focus-within:border-[#BFE5DF]/50 dark:focus-within:ring-[#BFE5DF]/15",
           disabled
-            ? "bg-[#F1F6F4] text-[#6D898A] cursor-not-allowed border-[#E7EEEB]"
+            ? "bg-[#F1F6F4] dark:bg-[#042426] text-[#6D898A] cursor-not-allowed border-[#E7EEEB] dark:border-[#BFE5DF]/10"
             : error
-            ? "border-[#B76648] focus-within:border-[#B76648] focus-within:ring-[#B76648]/20 bg-[#FFF0E7]/20"
-            : "border-[#E7EEEB] hover:border-[#147A77]/50"
+            ? "border-[#B76648] focus-within:border-[#B76648] focus-within:ring-[#B76648]/20 bg-[#FFF0E7]/30 dark:bg-rose-950/25"
+            : "border-[#E7EEEB] dark:border-[#BFE5DF]/18 hover:border-[#147A77]/50 dark:hover:border-[#BFE5DF]/30"
         )}
       >
         {/* Strictly LTR segments: YYYY - MM - DD */}
@@ -481,7 +483,7 @@ export function DateInput({
             placeholder="YYYY"
             aria-label="السنة (YYYY)"
             maxLength={4}
-            className="w-[3.2rem] bg-transparent text-center text-sm text-[#163D42] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[3.2rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
           <span className="text-[#6D898A] select-none font-bold">-</span>
           <input
@@ -500,7 +502,7 @@ export function DateInput({
             placeholder="MM"
             aria-label="الشهر (MM)"
             maxLength={2}
-            className="w-[2.1rem] bg-transparent text-center text-sm text-[#163D42] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
           <span className="text-[#6D898A] select-none font-bold">-</span>
           <input
@@ -519,7 +521,7 @@ export function DateInput({
             placeholder="DD"
             aria-label="اليوم (DD)"
             maxLength={2}
-            className="w-[2.1rem] bg-transparent text-center text-sm text-[#163D42] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
         </div>
 
@@ -531,7 +533,7 @@ export function DateInput({
               onClick={handleClear}
               title="مسح التاريخ"
               aria-label="مسح التاريخ"
-              className="p-1 rounded hover:bg-[#F1F6F4] text-[#6D898A] hover:text-[#163D42] transition-colors"
+              className="p-1 rounded-lg hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E] text-[#6D898A] hover:text-[#163D42] dark:hover:text-white transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -543,10 +545,10 @@ export function DateInput({
             title="اختر من التقويم"
             aria-label="فتح التقويم"
             className={cn(
-              "p-1 rounded transition-colors",
+              "p-1.5 rounded-lg transition-colors",
               open
-                ? "bg-[#178A86]/15 text-[#178A86]"
-                : "text-[#6D898A] hover:bg-[#F1F6F4] hover:text-[#163D42]",
+                ? "bg-[#178A86]/15 text-[#178A86] dark:bg-[#178A86]/30 dark:text-[#BFE5DF]"
+                : "text-[#6D898A] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E] hover:text-[#163D42] dark:hover:text-white",
               disabled && "pointer-events-none opacity-50"
             )}
           >
@@ -556,144 +558,150 @@ export function DateInput({
       </div>
 
       {/* Calendar Popover */}
-      {open && !disabled && (
-        <div
-          dir="rtl"
-          className="absolute z-50 mt-1 right-0 w-72 rounded-xl border border-[#E7EEEB] bg-white p-3 shadow-xl"
-        >
-          {/* Header: Year + Month dropdowns + Prev/Next arrows */}
-          <div className="flex items-center justify-between gap-1.5 mb-2.5">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              aria-label="الشهر السابق"
-              className="p-1.5 rounded-lg border border-[#E7EEEB] text-[#456A6D] hover:bg-[#F1F6F4]"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-1 flex-1 min-w-0">
-              <select
-                value={viewYear}
-                onChange={(e) => setViewYear(Number(e.target.value))}
-                dir="ltr"
-                aria-label="اختيار السنة"
-                className="w-[4.6rem] rounded-lg border border-[#E7EEEB] bg-white px-1.5 py-1 text-xs font-mono font-semibold text-[#163D42] focus:outline-none focus:border-[#178A86]"
-              >
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={viewMonth}
-                onChange={(e) => setViewMonth(Number(e.target.value))}
-                aria-label="اختيار الشهر"
-                className="flex-1 min-w-0 rounded-lg border border-[#E7EEEB] bg-white px-1.5 py-1 text-xs font-medium text-[#163D42] focus:outline-none focus:border-[#178A86]"
-              >
-                {ARABIC_MONTHS.map((labelText, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    {labelText}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              aria-label="الشهر التالي"
-              className="p-1.5 rounded-lg border border-[#E7EEEB] text-[#456A6D] hover:bg-[#F1F6F4]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Weekday headers */}
-          <div className="grid grid-cols-7 gap-1 mb-1 text-center">
-            {WEEKDAYS_AR.map((wd) => (
-              <div key={wd} className="text-[11px] font-semibold text-[#6D898A] py-0.5">
-                {wd}
-              </div>
-            ))}
-          </div>
-
-          {/* Day grid */}
-          <div className="grid grid-cols-7 gap-1 text-center font-mono">
-            {calendarCells.map((d, idx) => {
-              if (d === null) return <div key={`empty-${idx}`} />;
-              const cellIso = `${pad4(viewYear)}-${pad2(viewMonth)}-${pad2(d)}`;
-              const isSelected = cellIso === currentIso;
-              const isToday = cellIso === todayIso;
-              const isDisabled =
-                (min !== undefined && cellIso < min) ||
-                (max !== undefined && cellIso > max);
-
-              return (
-                <button
-                  key={cellIso}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => selectCalendarDate(viewYear, viewMonth, d)}
-                  className={cn(
-                    "h-8 w-full rounded-lg text-xs font-medium transition-colors",
-                    isSelected
-                      ? "bg-[#178A86] text-white font-bold shadow-sm"
-                      : isToday
-                      ? "border border-[#178A86] text-[#178A86] hover:bg-[#178A86]/10"
-                      : "text-[#163D42] hover:bg-[#F1F6F4]",
-                    isDisabled && "opacity-30 cursor-not-allowed hover:bg-transparent"
-                  )}
-                >
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Footer: Today, Clear, and YYYY-MM-DD preview */}
-          <div className="mt-2.5 pt-2 border-t border-[#E7EEEB] flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
+      <AnimatePresence>
+        {open && !disabled && (
+          <motion.div
+            dir="rtl"
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] as const }}
+            className="absolute z-50 mt-1.5 right-0 w-72 rounded-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl p-3.5 shadow-2xl"
+          >
+            {/* Header: Year + Month dropdowns + Prev/Next arrows */}
+            <div className="flex items-center justify-between gap-1.5 mb-2.5">
               <button
                 type="button"
-                disabled={
-                  (min !== undefined && todayIso < min) ||
-                  (max !== undefined && todayIso > max)
-                }
-                onClick={() => {
-                  const t = new Date();
-                  selectCalendarDate(t.getFullYear(), t.getMonth() + 1, t.getDate());
-                }}
-                className="font-semibold text-[#178A86] hover:underline disabled:opacity-40 disabled:no-underline"
+                onClick={handlePrevMonth}
+                aria-label="الشهر السابق"
+                className="p-1.5 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-[#456A6D] dark:text-[#BFE5DF] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]"
               >
-                اليوم
+                <ChevronRight className="w-4 h-4" />
               </button>
-              {clearable && hasAnyText && (
+
+              <div className="flex items-center gap-1 flex-1 min-w-0">
+                <select
+                  value={viewYear}
+                  onChange={(e) => setViewYear(Number(e.target.value))}
+                  dir="ltr"
+                  aria-label="اختيار السنة"
+                  className="w-[4.6rem] rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#07383B] px-1.5 py-1 text-xs font-mono font-semibold text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#178A86]"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={viewMonth}
+                  onChange={(e) => setViewMonth(Number(e.target.value))}
+                  aria-label="اختيار الشهر"
+                  className="flex-1 min-w-0 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#07383B] px-1.5 py-1 text-xs font-medium text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#178A86]"
+                >
+                  {ARABIC_MONTHS.map((labelText, idx) => (
+                    <option key={idx + 1} value={idx + 1}>
+                      {labelText}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                aria-label="الشهر التالي"
+                className="p-1.5 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-[#456A6D] dark:text-[#BFE5DF] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Weekday headers */}
+            <div className="grid grid-cols-7 gap-1 mb-1 text-center">
+              {WEEKDAYS_AR.map((wd) => (
+                <div key={wd} className="text-[11px] font-semibold text-[#6D898A] dark:text-[#BFE5DF]/70 py-0.5">
+                  {wd}
+                </div>
+              ))}
+            </div>
+
+            {/* Day grid */}
+            <div className="grid grid-cols-7 gap-1 text-center font-mono">
+              {calendarCells.map((d, idx) => {
+                if (d === null) return <div key={`empty-${idx}`} />;
+                const cellIso = `${pad4(viewYear)}-${pad2(viewMonth)}-${pad2(d)}`;
+                const isSelected = cellIso === currentIso;
+                const isToday = cellIso === todayIso;
+                const isDisabled =
+                  (min !== undefined && cellIso < min) ||
+                  (max !== undefined && cellIso > max);
+
+                return (
+                  <button
+                    key={cellIso}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => selectCalendarDate(viewYear, viewMonth, d)}
+                    className={cn(
+                      "h-8 w-full rounded-lg text-xs font-medium transition-colors",
+                      isSelected
+                        ? "bg-[#178A86] text-white font-bold shadow-sm"
+                        : isToday
+                        ? "border border-[#178A86] text-[#178A86] dark:text-[#BFE5DF] hover:bg-[#178A86]/10"
+                        : "text-[#163D42] dark:text-[#F1F6F4] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]",
+                      isDisabled && "opacity-30 cursor-not-allowed hover:bg-transparent"
+                    )}
+                  >
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Footer: Today, Clear, and YYYY-MM-DD preview */}
+            <div className="mt-2.5 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={
+                    (min !== undefined && todayIso < min) ||
+                    (max !== undefined && todayIso > max)
+                  }
                   onClick={() => {
-                    handleClear();
-                    setOpen(false);
+                    const t = new Date();
+                    selectCalendarDate(t.getFullYear(), t.getMonth() + 1, t.getDate());
                   }}
-                  className="text-[#6D898A] hover:text-[#B76648]"
+                  className="font-semibold text-[#178A86] dark:text-[#BFE5DF] hover:underline disabled:opacity-40 disabled:no-underline"
                 >
-                  مسح
+                  اليوم
                 </button>
-              )}
+                {clearable && hasAnyText && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClear();
+                      setOpen(false);
+                    }}
+                    className="text-[#6D898A] hover:text-[#B76648] dark:hover:text-rose-300"
+                  >
+                    مسح
+                  </button>
+                )}
+              </div>
+              <span dir="ltr" className="font-mono text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                {currentIso || "YYYY-MM-DD"}
+              </span>
             </div>
-            <span dir="ltr" className="font-mono text-[11px] text-[#6D898A]">
-              {currentIso || "YYYY-MM-DD"}
-            </span>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {error ? (
-        <p className="text-xs text-[#B76648] font-medium">{error}</p>
+        <p className="text-xs text-[#B76648] dark:text-rose-300 font-medium">{error}</p>
       ) : helperText ? (
-        <p className="text-xs text-[#456A6D]">{helperText}</p>
+        <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70">{helperText}</p>
       ) : null}
     </div>
   );
