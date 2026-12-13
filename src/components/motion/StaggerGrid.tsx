@@ -11,9 +11,6 @@ export interface StaggerGridProps {
   delay?: number;
 }
 
-/**
- * Stagger container for Bento grids and KPI card rows (0.045s step by default).
- */
 export function StaggerGrid({
   children,
   className,

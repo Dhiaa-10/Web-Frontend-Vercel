@@ -12,10 +12,6 @@ const SMOOTH_TRANSITION = {
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
-/**
- * Global Framer Motion configuration respecting system `prefers-reduced-motion`
- * and establishing the snappy easing curve across the entire application.
- */
 export function MotionProvider({ children }: MotionProviderProps) {
   return (
     <MotionConfig reducedMotion="user" transition={SMOOTH_TRANSITION}>

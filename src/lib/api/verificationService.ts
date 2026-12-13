@@ -20,9 +20,6 @@ class VerificationService {
     return getApiBaseUrl();
   }
 
-  /**
-   * استخراج رمز الـ Payload النظيف حتى لو تم تمرير رابط كامل
-   */
   public extractPayloadToken(input: string): string {
     const trimmed = input.trim();
     if (trimmed.includes("/verify/")) {
@@ -31,10 +28,6 @@ class VerificationService {
     return trimmed;
   }
 
-  /**
-   * التحقق من وثيقة عبر الـ QR Payload أو التوكن
-   * GET /api/v1/verification/{payload}
-   */
   public async verifyDocument(payload: string): Promise<DocumentVerificationResultDto> {
     const cleanToken = this.extractPayloadToken(payload);
     if (!cleanToken) {

@@ -11,9 +11,6 @@ export interface PageTransitionProps {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
-/**
- * Smooth fade + subtle upward slide (y: 10 -> 0, 260ms) for portal page switches.
- */
 export function PageTransition({ children, className }: PageTransitionProps) {
   const prefersReduced = useReducedMotion();
 

@@ -8,19 +8,16 @@ export type FamilyMemberStatus = "Active" | "Divorced" | "Deceased" | "Separated
 export type PersonStatus = "Active" | "Deceased";
 export type AccountStatus = "Active" | "PendingActivation" | "Suspended";
 
-/**
- * Represents Person entity joined with ApplicationUser and NationalIdCard
- */
 export interface CitizenCivilRecord {
-  id: string; // Guid
-  nationalNumber: string; // 11 digits
+  id: string;
+  nationalNumber: string;
   firstName: string;
   fatherName: string;
   grandfatherName: string;
   familyName: string;
   fullName: string;
   motherName: string;
-  dateOfBirth: string; // YYYY-MM-DD
+  dateOfBirth: string;
   placeOfBirth: string;
   gender: Gender;
   nationality: string;
@@ -43,12 +40,9 @@ export interface CitizenCivilRecord {
   activatedAt?: string;
 }
 
-/**
- * Represents ServiceRequest entity for Civil Registry
- */
 export interface CivilServiceRequest {
-  id: string; // Guid
-  requestNumber: string; // e.g. "REQ-CIV-2026-0045"
+  id: string;
+  requestNumber: string;
   personId: string;
   personFullName: string;
   personNationalNumber: string;
@@ -75,13 +69,10 @@ export interface CivilServiceRequest {
 
 export type VitalEventType = "Birth" | "Death" | "Marriage";
 
-/**
- * Represents BirthCertificate, DeathCertificate, MarriageContract
- */
 export interface VitalEvent {
-  id: string; // Guid
+  id: string;
   eventType: VitalEventType;
-  certificateNumber: string; // e.g. "BC-2026-9901"
+  certificateNumber: string;
   registrationDate: string;
   eventDate: string;
   subjectName: string;
@@ -110,8 +101,6 @@ export interface CivilRegistryMetrics {
   activeCivilOfficersCount: number;
   biometricAccuracyPercentage: number;
 }
-
-// ======================== DTOs ========================
 
 export interface CitizenFilterParams extends PaginationParams {
   governorate?: string;
@@ -181,9 +170,6 @@ export interface RegisterMarriageContractDto {
   governorate: string;
 }
 
-// ======================== Live Backend Models & Commands ========================
-
-// 1. Birth Certificate Models
 export interface BirthCertificateDto {
   id: string;
   certificateNumber: string;
@@ -232,7 +218,6 @@ export interface UpdateChildDataCommand {
   addressDetails?: string;
 }
 
-// 2. Death Certificate Models
 export interface DeathCertificateDto {
   id: string;
   certificateNumber: string;
@@ -268,7 +253,6 @@ export interface UpdateDeathCertificateCommand {
   causeOfDeath?: string;
 }
 
-// 3. National ID Card Models
 export interface NationalIdCardDto {
   id: string;
   personId: string;
@@ -339,7 +323,6 @@ export interface UpdatePersonDataCommand {
   bloodGroup: string;
 }
 
-// 4. Family & Marriage Models
 export interface FamilySummaryDto {
   id: string;
   familyNumber: string;
@@ -408,7 +391,7 @@ export interface AddWifeCommand {
 }
 
 export interface UpdateFamilyMemberStatusCommand {
-  familyMemberId: string; // Guid
+  familyMemberId: string;
   newStatus: FamilyMemberStatus;
-  leftAt?: string; // ISO DateTime string (اختياري)
+  leftAt?: string;
 }

@@ -1,8 +1,9 @@
 <div align="center">
 
-# 🏛️ منظومة هويتي | Huwiyati Digital Identity & Portals
+# منظومة هويتي | Huwiyati Digital Identity & Portals
+
 ### الواجهة الأمامية للمنظومة الوطنية الموحدة لإدارة الهوية الرقمية والخدمات الحكومية
-**Frontend for the Centralized National Digital Identity & E-Government Services Platform**
+**Frontend for the National Digital Identity & E-Government Services Platform**
 
 <br/>
 
@@ -15,43 +16,43 @@
 
 ---
 
-## 📖 نبذة عن المشروع | Overview
+## نبذة عن المشروع | Overview
 
-### 🇸🇦 بالعربية
-**منظومة "هويتي"** هي منصة ويب موحدة ومتكاملة تقدم واجهات متقدمة للجهات الحكومية والمؤسسات الوطنية لإدارة الهوية الرقمية، السجلات المدنية، بيانات المرور، الجوازات، والمنظومة الصحية (السجل الطبي الموحد). تم بناء الواجهة لتوفر تجربة مستخدم آمنة، سريعة، ومتجاوبة بالكامل مع دعم مخصص للغة العربية ونظام صلاحيات متقدم متعدد الأدوار (Super Admin, Organization Admin, Officers).
+### بالعربية
+**منظومة "هويتي"** هي واجهة ويب موحدة للجهات الحكومية لإدارة الهوية الرقمية، السجل المدني، المرور، الهجرة والجوازات، والمنظومة الصحية (السجل الطبي الإلكتروني الموحد)، إضافة إلى التحقق من الوثائق عبر رمز الاستجابة السريعة (QR Code). تدعم الواجهة اللغة العربية (RTL) ونظام صلاحيات متعدد الأدوار (المشرف العام، مدراء الجهات والفروع، والموظفين).
 
-### 🇬🇧 In English
-**Huwiyati** is a centralized digital identity and e-government web platform providing specialized multi-portal interfaces for governmental entities. It integrates Civil Registry, Traffic & Vehicle Licensing, Passports & Immigration, and Healthcare Systems (Unified Electronic Health Records - EHR). Built with modern web technologies, it offers a secure, responsive, and role-based operational experience.
+### English
+**Huwiyati** is a unified e-government web interface for managing digital identity and departmental workflows across Civil Registry, Traffic & Vehicle Licensing, Passports & Immigration, and Healthcare (Unified Electronic Health Records - EHR), along with QR-based document verification. It supports Arabic RTL and role-based access control (`SuperAdmin`, `Admin`, `Employee`).
 
 ---
 
-## 📸 معـاينة الواجهات | Screenshots & UI Preview
+## معاينة الواجهات | Screenshots & UI Preview
 
 <div align="center">
 
-### 1️⃣ بوابة تسجيل الدخول الموحدة | Single Sign-On (SSO) Portal
-واجهة تسجيل دخول آمنة تدعم المصادقة الموحدة للجهات والموظفين مع تحديد مستوى الصلاحية والجهة التابع لها.
+### 1. بوابة تسجيل الدخول الموحدة | Single Sign-On (SSO) Portal
+واجهة تسجيل دخول موحدة للجهات والموظفين مع التحقق من الصلاحية والجهة التابع لها المستخدم.
 
 ![SSO Login Portal](docs/screenshots/01-login.png)
 
 <br/>
 
-### 2️⃣ بوابة الرقابة المركزية (Super Admin) | Central Oversight & Agency Management
-لوحة تحكم للمشرف العام لإدارة الجهات الحكومية، الفروع في المحافظات، صلاحيات الربط البيني، وسجلات التدقيق والأمان الموحد.
+### 2. بوابة الرقابة المركزية (المشرف العام) | Central Oversight & Agency Management
+لوحة تحكم للمشرف العام لإدارة الجهات الحكومية، الفروع في المحافظات، المدراء، وسجلات التدقيق.
 
 ![Super Admin Portal](docs/screenshots/02-super-admin-portal.png)
 
 <br/>
 
-### 3️⃣ بوابة الإدارة العامة للمرور | Traffic & Vehicle Registration Portal
-إدارة المركبات والمخالفات، رخص القيادة الذكية، وعرض وطباعة كروت رخص السير والملكيات الإلكترونية المزودة بـ QR Code للتحقق الفوري.
+### 3. بوابة الإدارة العامة للمرور | Traffic & Vehicle Registration Portal
+إدارة المركبات والمخالفات، رخص القيادة، وعرض وطباعة بطاقات رخص السير والملكيات المزودة برمز QR للتحقق.
 
 ![Traffic Portal](docs/screenshots/03-traffic-portal.png)
 
 <br/>
 
-### 4️⃣ بوابة هيئة المستشفيات والمنظومة الصحية | Healthcare & Unified EHR Portal
-إدارة السجل الطبي الإلكتروني الموحد للمواطنين (EHR)، فرز الطوارئ، فصائل الدم والحساسيات، ومعاينة التقارير الطبية المعتمدة رقمياً.
+### 4. بوابة هيئة المستشفيات والمنظومة الصحية | Healthcare & Unified EHR Portal
+إدارة السجل الطبي الإلكتروني الموحد للمواطنين (EHR)، فرز الطوارئ، فصائل الدم والحساسيات، ومعاينة التقارير الطبية.
 
 ![Hospital EHR Portal](docs/screenshots/04-hospital-ehr-portal.png)
 
@@ -59,71 +60,78 @@
 
 ---
 
-## 🌟 البوابات والأنظمة الفرعية | Integrated Portals
+## البوابات والأنظمة الفرعية | Integrated Portals
 
 | البوابة / النظام | الوصف |
 | :--- | :--- |
-| **🛡️ الرقابة المركزية (Super Admin)** | إدارة كافة الهيئات الحكومية، صلاحيات الربط، ومراقبة تدقيق العمليات (Audit Logs). |
-| **📑 مصلحة الأحوال المدنية** | إدارة طلبات الهوية، تفعيل البطاقات الذكية، وتسجيل الوقائع الحيوية (المواليد والوفيات). |
-| **🚗 الإدارة العامة للمرور** | إصدار وتجديد رخص السير والقيادة، نقل الملكيات، وطباعة الكروت الذكية. |
-| **✈️ مصلحة الهجرة والجوازات** | معالجة طلبات الجوازات، تتبع حركة السفر والمنافذ الحدودية، وإدارة السجلات. |
-| **🏥 هيئة المستشفيات والمنشآت الصحية** | السجل الطبي الإلكتروني الموحد (EHR)، قسم الطوارئ والفرز، والتقارير الطبية المعتمدة. |
+| **الرقابة المركزية (المشرف العام)** | إدارة الهيئات الحكومية والفروع، صلاحيات المدراء والمستخدمين، وسجلات التدقيق (Audit Logs). |
+| **مصلحة الأحوال المدنية** | إدارة طلبات الهوية، إصدار وتجديد البطاقات الشخصية، تفعيل حسابات المواطنين، القيود العائلية، والوقائع الحيوية (المواليد والوفيات). |
+| **الإدارة العامة للمرور** | إصدار وتجديد رخص السير والقيادة، تسجيل المركبات والمخالفات، وطباعة بطاقات الملكية. |
+| **مصلحة الهجرة والجوازات** | معالجة طلبات الجوازات، إدارة الجوازات الصادرة، وتتبع حركة السفر والمنافذ الحدودية. |
+| **هيئة المستشفيات والمنشآت الصحية** | السجل الطبي الإلكتروني الموحد (EHR)، قسم الطوارئ والفرز، وتسجيل الوقائع الحيوية. |
+| **التحقق من الوثائق (`/verify`)** | التحقق الفوري من صحة الوثائق الرسمية الصادرة عبر مسح رمز QR. |
 
 ---
 
-## 🛠️ التقنيات المستخدمة | Tech Stack
+## التقنيات المستخدمة | Tech Stack
 
 - **Framework:** [Next.js 15](https://nextjs.org/) (App Router)
 - **Library:** [React 19](https://react.dev/)
-- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Language:** [TypeScript 5](https://www.typescriptlang.org/)
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
+- **Animations:** [Framer Motion](https://www.framer.com/motion/)
 - **Icons:** [Lucide React](https://lucide.dev/)
+- **QR Code:** `qrcode.react`
 - **Utilities:** `clsx`, `tailwind-merge`
 
 ---
 
-## 🚀 تشغيل المشروع محلياً | Getting Started
+## تشغيل المشروع محلياً | Getting Started
 
 ### المتطلبات الأساسية
-- تثبيت [Node.js](https://nodejs.org/) (الإصدار 18 أو أحدث)
+- تثبيت [Node.js](https://nodejs.org/) (الإصدار 18.18 أو أحدث، ويُفضل الإصدار 20+)
 - مدير الحزم `npm` أو `yarn` أو `pnpm`
 
-### خطوات التثبيت والتشغيل:
+### متغيرات البيئة (اختياري)
+يُعيد التطبيق توجيه طلبات `/api/*` و`/uploads/*` إلى الخادم الخلفي باستخدام المتغير `BACKEND_API_URL` (أو `NEXT_PUBLIC_API_BASE_URL`)، ويستخدم العنوان الافتراضي المهيأ في `next.config.ts` عند عدم تحديدهما.
+
+### خطوات التثبيت والتشغيل
 
 ```bash
-# 1. استنساخ المستودع
-git clone https://github.com/YOUR_USERNAME/Huwiyati-Frontend.git
-
-# 2. الدخول إلى مجلد المشروع
+git clone https://github.com/Dhiaa-10/Huwiyati-Frontend.git
 cd Huwiyati-Frontend
-
-# 3. تثبيت الاعتماديات
 npm install
-
-# 4. تشغيل خادم التطوير
 npm run dev
 ```
 
-افتح المتصفح على الرابط [http://localhost:3000](http://localhost:3000) لاستعراض التطبيق.
+افتح المتصفح على الرابط [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 📂 هيكل المجلدات | Project Structure
+## هيكل المجلدات | Project Structure
 
 ```
 ├── docs/
-│   └── screenshots/          # صور ومعاينات واجهات النظام
+│   └── screenshots/              # صور ومعاينات واجهات النظام
+├── public/
+│   └── templates/                # قوالب الوثائق
+├── scripts/
+│   └── seed-demo-users.mjs       # أداة تهيئة حسابات تجريبية للخادم المحلي
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/login/     # بوابة تسجيل الدخول
-│   │   └── (portals)/        # بوابات الأنظمة الحكومية المختلفة
-│   │       ├── admin/        # لوحة الرقابة المركزية
-│   │       ├── civil-registry/# بوابة الأحوال المدنية
-│   │       ├── hospitals/    # بوابة المستشفيات والملف الطبي
-│   │       ├── passports/    # بوابة الجوازات والهجرة
-│   │       └── traffic/      # بوابة الإدارة العامة للمرور
-│   ├── components/           # المكونات والعناصر المشتركة
-│   └── lib/                  # دوال المساعدة والإعدادات
+│   │   ├── (auth)/login/         # بوابة تسجيل الدخول
+│   │   ├── (portals)/            # بوابات الجهات الحكومية
+│   │   │   ├── admin/            # لوحة الرقابة المركزية
+│   │   │   ├── civil-registry/   # بوابة الأحوال المدنية
+│   │   │   ├── hospitals/        # بوابة المستشفيات والملف الطبي
+│   │   │   ├── passports/        # بوابة الهجرة والجوازات
+│   │   │   └── traffic/          # بوابة الإدارة العامة للمرور
+│   │   └── verify/               # التحقق من الوثائق عبر رمز QR
+│   ├── components/               # المكونات المشتركة
+│   ├── context/                  # سياقات المصادقة والتفضيلات
+│   ├── lib/                      # خدمات API ودوال المساعدة
+│   └── types/                    # تعريفات TypeScript
+├── next.config.ts
 └── package.json
 ```
 

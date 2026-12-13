@@ -55,12 +55,11 @@ export function SettingsModal() {
                 ? { duration: 0.15 }
                 : { type: "spring", stiffness: 340, damping: 28, mass: 0.85 }
             }
-            className="relative w-full max-w-xl bg-[#FBFBF8] dark:bg-[#052F31] rounded-3xl shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/18 overflow-hidden flex flex-col z-10 transition-colors"
+            className="relative w-full max-w-xl bg-[#FBFBF8] dark:bg-[#052F31] rounded-xl shadow-2xl border border-[#E2EAE7] dark:border-[#BFE5DF]/18 overflow-hidden flex flex-col z-10 transition-colors"
           >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4]/85 dark:bg-[#031F21]/85">
+            <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4] dark:bg-[#031F21]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#0C4A4E] dark:bg-[#147A77] text-white flex items-center justify-center shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-[#0C4A4E] dark:bg-[#147A77] text-white flex items-center justify-center">
                   <Settings className="w-5 h-5" />
                 </div>
                 <div>
@@ -92,9 +91,7 @@ export function SettingsModal() {
               </div>
             </div>
 
-            {/* Body */}
             <div className="p-6 space-y-6 bg-[#FBFBF8] dark:bg-[#052F31] text-[#163D42] dark:text-[#FBFBF8]">
-              {/* 1. Appearance: Light / Dark Mode */}
               <div>
                 <label className="block text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-3">
                   مظهر الواجهة
@@ -106,10 +103,10 @@ export function SettingsModal() {
                       setTheme("light");
                       showSavedFeedback();
                     }}
-                    className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-4 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between ${
                       theme === "light"
-                        ? "border-[#0C4A4E] ring-2 ring-[#0C4A4E]/20 bg-[#E6F1EE]/60 shadow-sm"
-                        : "border-[#E7EEEB] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
+                        ? "border-[#0C4A4E] ring-2 ring-[#0C4A4E]/20 bg-[#E6F1EE]/60"
+                        : "border-[#E2EAE7] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -126,9 +123,6 @@ export function SettingsModal() {
                       <h4 className="font-bold text-sm text-[#163D42] dark:text-[#BFE5DF]">
                         الوضع الفاتح
                       </h4>
-                      <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
-                        خلفية عاجية دافئة مع درجات البترولي المعتمدة.
-                      </p>
                     </div>
                   </button>
 
@@ -138,10 +132,10 @@ export function SettingsModal() {
                       setTheme("dark");
                       showSavedFeedback();
                     }}
-                    className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-4 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between ${
                       theme === "dark"
-                        ? "border-[#147A77] ring-2 ring-[#147A77]/30 bg-[#07383B] shadow-sm text-white"
-                        : "border-[#E7EEEB] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
+                        ? "border-[#147A77] ring-2 ring-[#147A77]/30 bg-[#07383B] text-white"
+                        : "border-[#E2EAE7] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -158,17 +152,13 @@ export function SettingsModal() {
                       <h4 className="font-bold text-sm text-[#163D42] dark:text-[#FBFBF8]">
                         الوضع الداكن
                       </h4>
-                      <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
-                        سمة ليلية بترولية مريحة للعين في الإضاءة المنخفضة.
-                      </p>
                     </div>
                   </button>
                 </div>
               </div>
 
-              {/* 2. Auto-Refresh for request pages (5 seconds) */}
               <div className="pt-4 border-t border-[#E7EEEB] dark:border-[#0C4A4E]/40">
-                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-[#E7EEEB] dark:border-[#0C4A4E]/45 bg-white dark:bg-[#031F21]">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-[#E2EAE7] dark:border-[#0C4A4E]/45 bg-white dark:bg-[#031F21]">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#07383B] text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0">
                       <RefreshCw
@@ -182,8 +172,7 @@ export function SettingsModal() {
                       </h4>
                       <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
                         تحديث قوائم الطلبات والسجلات تلقائياً كل{" "}
-                        <span className="font-bold font-numbers">{autoRefreshInterval}</span> ثوانٍ
-                        عند التفعيل.
+                        <span className="font-bold font-numbers tabular-nums">{autoRefreshInterval}</span> ثوانٍ.
                       </p>
                     </div>
                   </div>
@@ -204,13 +193,11 @@ export function SettingsModal() {
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="px-6 py-3.5 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4]/85 dark:bg-[#031F21]/85 text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
-              <span>يتم حفظ التغييرات وتطبيقها فوراً.</span>
+            <div className="px-6 py-3.5 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-end bg-[#F1F6F4]/85 dark:bg-[#031F21]/85 text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
               <button
                 type="button"
                 onClick={closeSettings}
-                className="px-5 py-2 rounded-xl bg-[#0C4A4E] hover:bg-[#147A77] dark:bg-[#147A77] dark:hover:bg-[#178A86] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[#0C4A4E] hover:bg-[#147A77] dark:bg-[#147A77] dark:hover:bg-[#178A86] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 إغلاق
               </button>

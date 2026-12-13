@@ -14,7 +14,7 @@ export default function AuditLogsRedirectPage() {
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-6">
-      <BentoCard className="rounded-3xl px-8 py-7 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#BFE5DF]">
+      <BentoCard className="rounded-xl px-8 py-7 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#BFE5DF]">
         <Loader2 className="w-7 h-7 animate-spin text-[#147A77]" />
         <p className="text-xs font-semibold">جاري التحويل إلى لوحة القيادة المركزية...</p>
       </BentoCard>

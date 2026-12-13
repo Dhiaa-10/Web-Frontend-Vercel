@@ -64,21 +64,18 @@ export default function TravelRecordsAndPortsPage() {
   const [availablePassports, setAvailablePassports] = useState<PassportRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Table Filters
   const [search, setSearch] = useState("");
   const [movementFilter, setMovementFilter] = useState<"all" | TravelMovementType>("all");
   const [portFilter, setPortFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
 
-  // Modal & Scanner state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [scannedPassportNumber, setScannedPassportNumber] = useState("");
   const [activePassport, setActivePassport] = useState<PassportRecord | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
 
-  // Travel Movement Form state
   const [movementType, setMovementType] = useState<TravelMovementType | "">("");
   const [selectedPort, setSelectedPort] = useState("");
   const [country, setCountry] = useState("");
@@ -86,7 +83,6 @@ export default function TravelRecordsAndPortsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Page-level feedback banner
   const [movementAlert, setMovementAlert] = useState<{
     type: "success" | "danger";
     text: string;
@@ -129,7 +125,7 @@ export default function TravelRecordsAndPortsPage() {
   const handleScanPassport = async (passNum: string) => {
     if (!passNum.trim()) return;
     setIsScanning(true);
-    setScanMessage("جاري فحص قاعدة البيانات والشريحة الإلكترونية...");
+    setScanMessage("جاري التحقق من بيانات الجواز...");
     setModalError(null);
     try {
       const p = await passportsService.getPassportByNumber(passNum.trim());
@@ -143,12 +139,12 @@ export default function TravelRecordsAndPortsPage() {
           setScanMessage(null);
         } else {
           setActivePassport(null);
-          setScanMessage("لم يتم العثور على جواز سفر مطابق في قاعدة البيانات الحية.");
+          setScanMessage("لم يتم العثور على جواز سفر مطابق.");
         }
       }
     } catch {
       setActivePassport(null);
-      setScanMessage("فشل قراءة بيانات الجواز من الخادم.");
+      setScanMessage("تعذر التحقق من بيانات الجواز.");
     } finally {
       setIsScanning(false);
     }
@@ -224,7 +220,7 @@ export default function TravelRecordsAndPortsPage() {
     } catch (err: unknown) {
       console.error(err);
       const message =
-        err instanceof Error ? err.message : "حدث خطأ أثناء تسجيل حركة العبور في الخادم.";
+        err instanceof Error ? err.message : "حدث خطأ أثناء تسجيل حركة العبور.";
       setModalError(message);
     } finally {
       setSubmitting(false);
@@ -281,18 +277,17 @@ export default function TravelRecordsAndPortsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <BentoCard className="p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/25 text-xs font-bold text-amber-800 dark:text-amber-300 mb-2">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-            <span>نظام الرقابة بالمنافذ الحدودية والجوازات - صلاحيات ضابط المنفذ (مستوى 3)</span>
+            <span>نظام الرقابة بالمنافذ الحدودية والجوازات</span>
           </div>
           <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
             سجلات السفر والمنافذ البرية والجوية
           </h1>
           <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
-            متابعة حركات الدخول والمغادرة عبر المنافذ، التحقق من صلاحية الجواز، وكشف التنبيهات الأمنية لحظياً
+            متابعة حركات الدخول والمغادرة عبر المنافذ والتحقق من صلاحية الجوازات والتنبيهات الأمنية
           </p>
         </div>
 
@@ -323,74 +318,64 @@ export default function TravelRecordsAndPortsPage() {
         </div>
       </BentoCard>
 
-      {/* KPI Bento Strip */}
-      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                إجمالي حركات العبور
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5 tabular-nums">
-                <AnimatedCounter value={records.length} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <Compass className="w-5 h-5" />
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="p-5 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              إجمالي حركات العبور
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white mt-1.5 tabular-nums">
+              <AnimatedCounter value={records.length} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                حركات القدوم (دخول)
-              </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 mt-0.5 tabular-nums">
-                <AnimatedCounter value={entryCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
-              <ArrowDownLeft className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              حركات القدوم (دخول)
+            </span>
+            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-300 mt-1.5 tabular-nums">
+              <AnimatedCounter value={entryCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                حركات المغادرة (خروج)
-              </span>
-              <div className="text-2xl font-black text-[#0C4A4E] dark:text-[#BFE5DF] mt-0.5 tabular-nums">
-                <AnimatedCounter value={exitCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <ArrowUpRight className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              حركات المغادرة (خروج)
+            </span>
+            <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mt-1.5 tabular-nums">
+              <AnimatedCounter value={exitCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                تنبيهات أمنية مرصودة
-              </span>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-300 mt-0.5 tabular-nums">
-                <AnimatedCounter value={flaggedCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-300">
-              <ShieldAlert className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              تنبيهات أمنية مرصودة
+            </span>
+            <div className="text-2xl font-bold text-rose-600 dark:text-rose-300 mt-1.5 tabular-nums">
+              <AnimatedCounter value={flaggedCount} />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Movement Result Banner */}
       <AnimatePresence>
         {movementAlert && (
           <motion.div
@@ -398,7 +383,7 @@ export default function TravelRecordsAndPortsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl border text-xs flex items-center justify-between backdrop-blur-md ${
+            className={`p-4 rounded-xl border shadow-lg text-xs flex items-center justify-between backdrop-blur-md ${
               movementAlert.type === "success"
                 ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
                 : "bg-rose-500/15 border-rose-500/35 text-rose-950 dark:text-rose-200 font-bold"
@@ -423,16 +408,15 @@ export default function TravelRecordsAndPortsPage() {
         )}
       </AnimatePresence>
 
-      {/* Primary View: Search, Filters & Live Travel Records Table */}
-      <BentoCard className="rounded-3xl overflow-hidden">
+      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none overflow-hidden">
         <div className="p-5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
                 <Compass className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                <span>سجل العبور اللحظي عبر المنافذ</span>
+                <span>سجل العبور عبر المنافذ</span>
               </h2>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
+              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5 tabular-nums">
                 عرض <span className="font-mono font-bold">{filteredRecords.length}</span> من أصل{" "}
                 <span className="font-mono font-bold">{records.length}</span> حركة عبور مسجلة
               </p>
@@ -450,9 +434,7 @@ export default function TravelRecordsAndPortsPage() {
             )}
           </div>
 
-          {/* Search & Filters Bar */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            {/* Search Input */}
             <div className="relative md:col-span-4">
               <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
               <input
@@ -464,7 +446,6 @@ export default function TravelRecordsAndPortsPage() {
               />
             </div>
 
-            {/* Port Filter */}
             <div className="relative md:col-span-3">
               <MapPin className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[#6D898A] pointer-events-none" />
               <select
@@ -482,7 +463,6 @@ export default function TravelRecordsAndPortsPage() {
               </select>
             </div>
 
-            {/* Date Filter */}
             <div className="relative md:col-span-2">
               <Calendar className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[#6D898A] pointer-events-none" />
               <input
@@ -495,7 +475,6 @@ export default function TravelRecordsAndPortsPage() {
               />
             </div>
 
-            {/* Movement Type & Flagged Only */}
             <div className="md:col-span-3 flex flex-wrap items-center justify-start md:justify-end gap-2">
               <div className="flex items-center gap-1 bg-white/60 dark:bg-[#052F31]/70 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1 rounded-full">
                 {(
@@ -532,7 +511,6 @@ export default function TravelRecordsAndPortsPage() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="hw-table-wrap rounded-none border-0 shadow-none">
           <table className="w-full text-right text-xs">
             <thead>
@@ -571,12 +549,12 @@ export default function TravelRecordsAndPortsPage() {
                     <td className="py-3.5 px-5 font-semibold text-[#163D42] dark:text-white">
                       <div>{r.fullName}</div>
                       {r.nationalNumber && (
-                        <div className="text-[10px] font-mono text-[#6D898A] dark:text-[#BFE5DF]/65" dir="ltr">
+                        <div className="text-[10px] font-mono tabular-nums text-[#6D898A] dark:text-[#BFE5DF]/65" dir="ltr">
                           {r.nationalNumber}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-5 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                       <span dir="ltr">{r.passportNumber}</span>
                     </td>
                     <td className="py-3.5 px-5">
@@ -636,7 +614,6 @@ export default function TravelRecordsAndPortsPage() {
         </div>
       </BentoCard>
 
-      {/* Modal: Record New Travel Movement & Passport Scanner */}
       <AnimatePresence>
         {isModalOpen && (
           <motion.div
@@ -651,12 +628,11 @@ export default function TravelRecordsAndPortsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-2xl w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 my-auto max-h-[90vh] overflow-y-auto"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-2xl w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 my-auto max-h-[90vh] overflow-y-auto"
             >
-              {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
+                  <div className="p-2.5 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
                     <Plane className="w-5 h-5" />
                   </div>
                   <div>
@@ -664,7 +640,7 @@ export default function TravelRecordsAndPortsPage() {
                       تسجيل حركة سفر جديدة
                     </h3>
                     <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
-                      مسح جواز السفر، التحقق الأمني، وتوثيق حركة الدخول أو المغادرة
+                      فحص جواز السفر والتحقق الأمني وتوثيق حركة الدخول أو المغادرة
                     </p>
                   </div>
                 </div>
@@ -677,7 +653,6 @@ export default function TravelRecordsAndPortsPage() {
                 </button>
               </div>
 
-              {/* Step 1: Passport Lookup OR Single Selected Passport Summary Card */}
               {!activePassport ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -685,12 +660,8 @@ export default function TravelRecordsAndPortsPage() {
                       <QrCode className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
                       <span>1. فحص وثيقة السفر</span>
                     </span>
-                    <span className="text-[10px] bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                      e-MRZ / QR
-                    </span>
                   </div>
 
-                  {/* Manual Passport Number / National Number Input */}
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -703,7 +674,7 @@ export default function TravelRecordsAndPortsPage() {
                           handleScanPassport(scannedPassportNumber);
                         }
                       }}
-                      placeholder="أدخل رقم الجواز أو الرقم الوطني (مثال: 05001000001)"
+                      placeholder="أدخل رقم الجواز أو الرقم الوطني"
                       className="w-full px-4 py-2.5 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-full text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
                     />
                     <button
@@ -722,7 +693,6 @@ export default function TravelRecordsAndPortsPage() {
                     </p>
                   )}
 
-                  {/* Quick Select Dropdown for Active Passports */}
                   {availablePassports.length > 0 && (
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80 block">
@@ -744,7 +714,7 @@ export default function TravelRecordsAndPortsPage() {
                         </option>
                         {availablePassports.map((p) => (
                           <option key={p.id} value={p.passportNumber}>
-                            {p.fullName} — {p.passportNumber}
+                            {p.fullName} - {p.passportNumber}
                           </option>
                         ))}
                       </select>
@@ -752,8 +722,7 @@ export default function TravelRecordsAndPortsPage() {
                   )}
                 </div>
               ) : (
-                /* ONE Clean Selected Passport Summary Card */
-                <div className="hw-glass-subtle rounded-2xl p-4 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 space-y-3">
+                <div className="hw-glass-subtle rounded-xl p-4 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-2.5">
                     <div className="flex items-center gap-2">
                       {activePassport.isWatchlistBanned ? (
@@ -811,7 +780,7 @@ export default function TravelRecordsAndPortsPage() {
                         <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
                           رقم الجواز:
                         </span>
-                        <p className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]" dir="ltr">
                           {activePassport.passportNumber}
                         </p>
                       </div>
@@ -819,7 +788,7 @@ export default function TravelRecordsAndPortsPage() {
                         <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
                           الرقم الوطني:
                         </span>
-                        <p className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
                           {activePassport.nationalNumber}
                         </p>
                       </div>
@@ -827,7 +796,7 @@ export default function TravelRecordsAndPortsPage() {
                         <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
                           تاريخ الانتهاء:
                         </span>
-                        <p className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
                           {formatDate(activePassport.expiryDate)}
                         </p>
                       </div>
@@ -836,10 +805,8 @@ export default function TravelRecordsAndPortsPage() {
                 </div>
               )}
 
-              {/* Step 2: Movement Details Form */}
               <form onSubmit={handleRecordMovement} autoComplete="off" className="space-y-4 pt-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Movement Type Toggle */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
                       نوع الحركة *
@@ -863,7 +830,7 @@ export default function TravelRecordsAndPortsPage() {
                         aria-pressed={movementType === "Entry"}
                         className={`py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
                           movementType === "Entry"
-                            ? "bg-emerald-600 text-white shadow-sm"
+                            ? "bg-emerald-600 text-white"
                             : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#163D42] dark:hover:text-white"
                         }`}
                       >
@@ -873,7 +840,6 @@ export default function TravelRecordsAndPortsPage() {
                     </div>
                   </div>
 
-                  {/* Port Selection */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
                       المنفذ الحدودي *
@@ -895,7 +861,6 @@ export default function TravelRecordsAndPortsPage() {
                     </select>
                   </div>
 
-                  {/* Country */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
                       {movementType === "Entry" ? "بلد القدوم *" : "وجهة السفر (المقصد) *"}
@@ -917,7 +882,6 @@ export default function TravelRecordsAndPortsPage() {
                     </select>
                   </div>
 
-                  {/* Flight / Vehicle number */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
                       رقم الرحلة / المركبة (اختياري)
@@ -961,7 +925,7 @@ export default function TravelRecordsAndPortsPage() {
                       disabled={submitting || !activePassport || !movementType || !selectedPort || !country}
                       className={
                         activePassport?.isWatchlistBanned
-                          ? "px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 cursor-pointer"
+                          ? "px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 cursor-pointer"
                           : "hw-coral-btn text-xs disabled:opacity-50"
                       }
                     >

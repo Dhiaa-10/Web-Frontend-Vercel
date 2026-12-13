@@ -18,10 +18,7 @@ const DATE_ONLY_OR_MIDNIGHT_RE =
 
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 
-/**
- * Formats any date input strictly as `YYYY-MM-DD` using ASCII Latin digits (0-9).
- * Returns "—" for null, undefined, empty, or invalid dates.
- */
+/** Formats a date as YYYY-MM-DD using ASCII Latin digits (0-9). */
 export function formatDate(dateStr: string | Date | null | undefined): string {
   if (dateStr === null || dateStr === undefined || dateStr === "") return "—";
 
@@ -64,10 +61,7 @@ export function formatDate(dateStr: string | Date | null | undefined): string {
   }
 }
 
-/**
- * Formats any date/time input strictly as `YYYY-MM-DD HH:mm` (24-hour, ASCII Latin digits 0-9).
- * Returns "—" for null, undefined, empty, or invalid dates.
- */
+/** Formats a date/time as YYYY-MM-DD HH:mm (24-hour, ASCII Latin digits 0-9). */
 export function formatDateTime(dateStr: string | Date | null | undefined): string {
   if (dateStr === null || dateStr === undefined || dateStr === "") return "—";
 
@@ -76,7 +70,6 @@ export function formatDateTime(dateStr: string | Date | null | undefined): strin
       const trimmed = dateStr.trim();
       if (!trimmed) return "—";
 
-      // Date-only string without time component
       if (/^(\d{4})-(\d{2})-(\d{2})$/.test(trimmed)) {
         return `${trimmed} 00:00`;
       }
@@ -98,9 +91,7 @@ export function formatDateTime(dateStr: string | Date | null | undefined): strin
   }
 }
 
-/**
- * Formats a number using ASCII Latin digits (0-9) regardless of Arabic/English UI locale.
- */
+/** Formats a number using ASCII Latin digits (0-9). */
 export function formatNumber(
   value: number | null | undefined,
   options?: Intl.NumberFormatOptions

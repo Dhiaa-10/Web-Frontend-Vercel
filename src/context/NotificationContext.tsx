@@ -55,7 +55,6 @@ const NotificationContext = createContext<NotificationContextType | undefined>(
   undefined
 );
 
-// Global dispatcher reference for non-React call sites if needed
 export let globalNotification: NotificationContextType = {
   confirm: async () => false,
   alert: async () => {},
@@ -73,12 +72,10 @@ export function NotificationProvider({
 }: {
   children: React.ReactNode;
 }) {
-  // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogOptions, setDialogOptions] = useState<DialogOptions | null>(null);
   const resolverRef = useRef<((value: boolean) => void) | null>(null);
 
-  // Toasts state
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismissToast = useCallback((id: string) => {
@@ -180,7 +177,6 @@ export function NotificationProvider({
     }
   }, []);
 
-  // Update global reference
   globalNotification = {
     confirm,
     alert,
@@ -192,15 +188,14 @@ export function NotificationProvider({
     if (typeof window !== "undefined") {
       const originalAlert = window.alert;
 
-      // Safe non-blocking replacement
-      window.alert = (message?: any) => {
+      window.alert = (message?: unknown) => {
         const text =
           typeof message === "string" ? message : JSON.stringify(message);
         alert({
-          title: "تنبيه المنظومة",
+          title: "تنبيه",
           message: text,
           type: "warning",
-          confirmText: "حسناً، فهمت",
+          confirmText: "حسناً",
         });
       };
 
@@ -214,7 +209,6 @@ export function NotificationProvider({
     <NotificationContext.Provider value={{ confirm, alert, toast: toastMethods }}>
       {children}
 
-      {/* Global Dialog Modal */}
       <UnifiedDialog
         isOpen={dialogOpen}
         options={dialogOptions}
@@ -222,7 +216,6 @@ export function NotificationProvider({
         onCancel={handleDialogCancel}
       />
 
-      {/* Global Toasts */}
       <UnifiedToastContainer toasts={toasts} onDismiss={dismissToast} />
     </NotificationContext.Provider>
   );

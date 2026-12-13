@@ -18,10 +18,6 @@ export interface GetBranchRequestsParams {
 }
 
 class ServiceRequestsService {
-  /**
-   * Fetch all requests for the currently logged-in employee's branch.
-   * Endpoint: GET /api/v1/employee/service-requests
-   */
   public async getBranchServiceRequests(
     params?: GetBranchRequestsParams
   ): Promise<PaginatedList<ServiceRequestDto>> {
@@ -68,10 +64,6 @@ class ServiceRequestsService {
     }
   }
 
-  /**
-   * Fetch a single request by its UUID.
-   * Endpoint: GET /api/v1/employee/service-requests/{id}
-   */
   public async getServiceRequestById(id: string): Promise<ServiceRequestDto | null> {
     try {
       const res = await apiClient.get<ServiceRequestDto>(
@@ -84,10 +76,6 @@ class ServiceRequestsService {
     }
   }
 
-  /**
-   * Change request state (Pending -> UnderReview -> Approved / Rejected -> Issued).
-   * Endpoint: POST /api/v1/employee/service-requests/change-status
-   */
   public async changeRequestStatus(
     command: ChangeServiceRequestStatusCommand
   ): Promise<ServiceRequestDto> {
@@ -110,10 +98,6 @@ class ServiceRequestsService {
     }
   }
 
-  /**
-   * Create a new request on behalf of a citizen.
-   * Endpoint: POST /api/v1/employee/service-requests
-   */
   public async createRequestOnBehalf(
     command: CreateServiceRequestCommand
   ): Promise<ServiceRequestDto> {
@@ -136,10 +120,6 @@ class ServiceRequestsService {
     }
   }
 
-  /**
-   * Cancel a request on behalf of citizen.
-   * Endpoint: POST /api/v1/employee/service-requests/cancel
-   */
   public async cancelRequestOnBehalf(
     command: CancelServiceRequestCommand
   ): Promise<ServiceRequestDto> {
@@ -166,10 +146,6 @@ class ServiceRequestsService {
     }
   }
 
-  /**
-   * Fetch available ServiceTypes.
-   * Endpoint: GET /api/v1/employee/service-requests/service-types
-   */
   public async getServiceTypes(organizationId?: string): Promise<ServiceTypeDto[]> {
     try {
       const params = organizationId ? { organizationId } : undefined;
@@ -183,10 +159,6 @@ class ServiceRequestsService {
       return [];
     }
   }
-
-  // ─────────────────────────────────────────────────────────────
-  // Citizen Endpoints (api/v1/citizen/service-requests)
-  // ─────────────────────────────────────────────────────────────
 
   public async getCitizenRequests(params?: {
     status?: RequestStatus | string;

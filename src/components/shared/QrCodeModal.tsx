@@ -97,9 +97,8 @@ export function QrCodeModal({
                 ? { duration: 0.15 }
                 : { type: "spring", stiffness: 360, damping: 28, mass: 0.85 }
             }
-            className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-2xl rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/18 space-y-4 sm:space-y-5"
+            className="bg-white dark:bg-[#052F31] rounded-xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-[#E2EAE7] dark:border-[#BFE5DF]/18 space-y-4 sm:space-y-5"
           >
-            {/* Modal Header */}
             <div className="flex justify-between items-center pb-3 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 shrink-0 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center border border-[#BFE5DF] dark:border-[#BFE5DF]/25">
@@ -110,7 +109,7 @@ export function QrCodeModal({
                     {title}
                   </h3>
                   <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-                    رمز الاستجابة السريعة المعتمد رسمياً
+                    رمز التحقق الرسمي
                   </p>
                 </div>
               </div>
@@ -124,8 +123,7 @@ export function QrCodeModal({
               </button>
             </div>
 
-            {/* Document Info Card */}
-            <div className="p-3.5 rounded-2xl bg-[#F1F6F4]/85 dark:bg-[#07383B]/70 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-xs space-y-2">
+            <div className="p-3.5 rounded-xl bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/15 text-xs space-y-2">
               <div className="flex justify-between items-center gap-3">
                 <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 shrink-0">صاحب الوثيقة:</span>
                 <span className="font-bold text-[#052F31] dark:text-white text-left truncate">
@@ -142,16 +140,15 @@ export function QrCodeModal({
                 <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 shrink-0">رقم الوثيقة:</span>
                 <span
                   dir="ltr"
-                  className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tracking-wide"
+                  className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tracking-wide"
                 >
                   {documentNumber}
                 </span>
               </div>
             </div>
 
-            {/* QR Code Container */}
-            <div className="flex flex-col items-center justify-center p-4 sm:p-5 bg-gradient-to-b from-[#F4F8F7] to-white dark:from-[#07383B] dark:to-[#042426] rounded-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/15 shadow-inner">
-              <div className="p-3 bg-white rounded-2xl shadow-md border border-[#E7EEEB]">
+            <div className="flex flex-col items-center justify-center p-4 sm:p-5 bg-[#F1F6F4] dark:bg-[#07383B] rounded-xl border border-[#E2EAE7] dark:border-[#BFE5DF]/15">
+              <div className="p-3 bg-white rounded-xl border border-[#E2EAE7]">
                 <QRCodeSVG
                   value={verificationUrl}
                   size={180}
@@ -160,11 +157,10 @@ export function QrCodeModal({
                 />
               </div>
               <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 mt-3 text-center leading-relaxed">
-                امسح الرمز بكاميرا الهاتف للتحقق الفوري من صحة وسريان الوثيقة
+                رمز التحقق من صحة الوثيقة
               </p>
             </div>
 
-            {/* Direct Verification Link Box */}
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold text-[#6D898A] dark:text-[#BFE5DF]/75 px-1">
                 رابط التحقق المباشر
@@ -201,13 +197,12 @@ export function QrCodeModal({
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12">
               <Link
                 href={verifyPath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 py-2.5 px-4 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-sm"
+                className="flex-1 py-2.5 px-4 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors"
               >
                 <ShieldCheck className="w-4 h-4 text-[#BFE5DF] shrink-0" />
                 <span>فتح صفحة التحقق</span>

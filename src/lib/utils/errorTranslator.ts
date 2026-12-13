@@ -1,13 +1,9 @@
 /**
- * Comprehensive Backend Error Translator for Hwyati (هويتي)
- * Translates 100% of ASP.NET Core backend error messages, FluentValidation rules,
- * domain exceptions, Identity errors, RFC 9457 ProblemDetails, and HTTP/network
- * failure responses into authoritative, formal Arabic.
- * Strictly no backend modification required.
+ * Translates ASP.NET Core backend validation, domain, Identity, and HTTP errors into Arabic.
  */
 
 const ROLE_LABELS: Record<string, string> = {
-  superadmin: "المدير العام للنظام",
+  superadmin: "المشرف العام",
   admin: "مدير الفرع",
   employee: "موظف",
   citizen: "مواطن",
@@ -64,15 +60,14 @@ function translateHttpStatus(statusCode: number): string {
 }
 
 export const EXACT_TRANSLATIONS: Record<string, string> = {
-  // ── A ────────────────────────────────────────────────────────────────────────
   "A death certificate has already been issued for this person.":
     "تم إصدار شهادة وفاة لهذا الشخص مسبقاً في السجل المدني.",
   "A non-empty request body is required.":
     "بيانات الطلب مطلوبة ولا يمكن أن تكون فارغة.",
   "A valid email address format is required.":
-    "يرجى إدخال صيغة بريد إلكتروني صحيحة ومعتمدة.",
+    "يرجى إدخال صيغة بريد إلكتروني صحيحة.",
   "A valid email address is required.":
-    "يرجى إدخال بريد إلكتروني صالح ومعتمد.",
+    "يرجى إدخال بريد إلكتروني صالح.",
   "A valid phone number format is required.":
     "يرجى إدخال صيغة رقم هاتف صحيحة.",
   "Access Denied: The specified branch is inactive or does not exist.":
@@ -88,19 +83,19 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Active Family record for the husband was not found.":
     "لم يتم العثور على قيد عائلي نشط للزوج في مصلحة الأحوال المدنية.",
   "Active National ID Card for this citizen was not found.":
-    "لم يتم العثور على بطاقة شخصية نشطة ومفعلة لهذا المواطن.",
+    "لم يتم العثور على بطاقة شخصية نشطة لهذا المواطن.",
   "Active National ID Card with the specified ID was not found.":
     "لم يتم العثور على بطاقة شخصية نشطة بالمعرّف المحدد.",
   "Active Passport for this citizen was not found.":
-    "لم يتم العثور على جواز سفر نشط وساري المفعول لهذا المواطن.",
+    "لم يتم العثور على جواز سفر نشط لهذا المواطن.",
   "Active Passport with the specified ID was not found.":
     "لم يتم العثور على جواز سفر نشط بالمعرّف المحدد.",
   "Active service center or branch was not found.":
     "لم يتم العثور على مركز خدمة أو فرع نشط بالمعرّف المحدد.",
   "Address details are required when creating a new person.":
-    "تفاصيل العنوان مطلوبة وإلزامية عند إنشاء قيد مدني جديد.",
+    "تفاصيل العنوان مطلوبة عند إنشاء قيد مدني جديد.",
   "Address details are required.":
-    "تفاصيل العنوان مطلوبة وإلزامية.",
+    "تفاصيل العنوان مطلوبة.",
   "Address details must not exceed 200 characters.":
     "تفاصيل العنوان يجب ألا تتجاوز 200 حرف.",
   "Admin / Employee record was not found.":
@@ -124,7 +119,6 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Associated user account was not found.":
     "لم يتم العثور على حساب المستخدم المرتبط.",
 
-  // ── B ────────────────────────────────────────────────────────────────────────
   "Bad Request":
     "طلب غير صالح؛ يرجى مراجعة البيانات المدخلة.",
   "Birth certificate ID is required.":
@@ -132,9 +126,9 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Birth certificate with the specified ID was not found.":
     "لم يتم العثور على شهادة ميلاد بالمعرّف المحدد.",
   "Blood group is required when creating a new person.":
-    "فصيلة الدم مطلوبة وإلزامية عند إنشاء قيد مدني جديد.",
+    "فصيلة الدم مطلوبة عند إنشاء قيد مدني جديد.",
   "Blood group is required.":
-    "فصيلة الدم مطلوبة وإلزامية.",
+    "فصيلة الدم مطلوبة.",
   "Branch ID is required for staff authentication.":
     "معرّف الفرع مطلوب لتسجيل دخول كوادر الدولة.",
   "Branch ID is required.":
@@ -146,7 +140,6 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Branch name must not exceed 150 characters.":
     "اسم الفرع يجب ألا يتجاوز 150 حرفاً.",
 
-  // ── C ────────────────────────────────────────────────────────────────────────
   "Cannot activate a deceased employee.":
     "لا يمكن تنشيط حساب موظف مسجل كمتوفى في السجل المدني.",
   "Cannot activate an account for a citizen registered as deceased in Civil Registry.":
@@ -194,7 +187,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Cannot transfer an inactive employee.":
     "لا يمكن نقل موظف غير نشط أو معطل.",
   "Cannot transfer SuperAdmin role to a deceased citizen.":
-    "لا يمكن نقل صلاحية المدير العام للنظام إلى مواطن متوفى.",
+    "لا يمكن نقل صلاحية المشرف العام إلى مواطن متوفى.",
   "Cannot update a deceased administrator record.":
     "لا يمكن تعديل سجل مدير فرع مسجل كمتوفى.",
   "Cannot update an inactive administrator record.":
@@ -204,11 +197,11 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Cause of death cannot exceed 500 characters.":
     "سبب الوفاة يجب ألا يتجاوز 500 حرف.",
   "Cause of death is required.":
-    "سبب الوفاة مطلوب وإلزامي لتوثيق واقعة الوفاة.",
+    "سبب الوفاة مطلوب.",
   "Child person record associated with this birth certificate was not found.":
     "لم يتم العثور على قيد الطفل المرتبط بشهادة الميلاد هذه.",
   "Citizen account is already active.":
-    "حساب المواطن نشط ومفعل مسبقاً في النظام.",
+    "حساب المواطن نشط مسبقاً في النظام.",
   "Citizen Civil Registry record not found.":
     "سجل قيد المواطن غير موجود في مصلحة الأحوال المدنية.",
   "Citizen does not have an active user account in the system.":
@@ -234,25 +227,24 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Current password is incorrect.":
     "كلمة المرور الحالية غير صحيحة.",
   "Current password is required.":
-    "كلمة المرور الحالية مطلوبة وإلزامية.",
+    "كلمة المرور الحالية مطلوبة.",
 
-  // ── D ────────────────────────────────────────────────────────────────────────
   "Date of Birth is required.":
-    "تاريخ الميلاد مطلوب وإلزامي.",
+    "تاريخ الميلاد مطلوب.",
   "Date of birth is required.":
-    "تاريخ الميلاد مطلوب وإلزامي.",
+    "تاريخ الميلاد مطلوب.",
   "Date of Birth must be in the past.":
     "تاريخ الميلاد يجب أن يكون تاريخاً سابقاً لتاريخ اليوم.",
   "Date of birth cannot be in the future.":
     "تاريخ الميلاد لا يمكن أن يكون في المستقبل.",
   "Date of birth is required when creating a new person.":
-    "تاريخ الميلاد مطلوب وإلزامي عند إنشاء قيد مدني جديد.",
+    "تاريخ الميلاد مطلوب عند إنشاء قيد مدني جديد.",
   "Date of birth must be in the past.":
     "تاريخ الميلاد يجب أن يكون تاريخاً سابقاً لتاريخ اليوم.",
   "Date of death cannot be in the future.":
     "تاريخ الوفاة لا يمكن أن يكون في المستقبل.",
   "Date of death is required.":
-    "تاريخ الوفاة مطلوب وإلزامي لتوثيق الواقعة.",
+    "تاريخ الوفاة مطلوب.",
   "Death Certificate ID is required.":
     "معرّف شهادة الوفاة مطلوب.",
   "Death certificate record was not found.":
@@ -260,7 +252,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Death certificate with the specified ID was not found.":
     "لم يتم العثور على شهادة وفاة بالمعرّف المحدد.",
   "Deceased person national number is required.":
-    "الرقم الوطني للمتوفى مطلوب وإلزامي.",
+    "الرقم الوطني للمتوفى مطلوب.",
   "Deceased person national number must be exactly 11 digits.":
     "الرقم الوطني للمتوفى يجب أن يتكون من 11 رقماً بدقة.",
   "Deceased person record with the provided national number was not found.":
@@ -268,15 +260,15 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Departure date (LeftAt) cannot be in the future.":
     "تاريخ مغادرة الأسرة لا يمكن أن يكون في المستقبل.",
   "Device Identifier is required.":
-    "معرّف الجهاز مطلوب وإلزامي للمصادقة الأمنية.",
+    "معرّف الجهاز مطلوب للمصادقة الأمنية.",
   "Device identifier is required.":
-    "معرّف الجهاز مطلوب وإلزامي للمصادقة الأمنية.",
+    "معرّف الجهاز مطلوب للمصادقة الأمنية.",
   "Device record not found.":
     "لم يتم العثور على سجل الجهاز المعتمد.",
   "District is required when creating a new person.":
     "حقل المديرية مطلوب عند إنشاء قيد مدني جديد.",
   "District is required.":
-    "حقل المديرية مطلوب وإلزامي.",
+    "حقل المديرية مطلوب.",
   "District must not exceed 100 characters.":
     "اسم المديرية يجب ألا يتجاوز 100 حرف.",
   "District must not exceed 50 characters.":
@@ -286,19 +278,18 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Document operations can only be processed by Civil Registry branches.":
     "عمليات الوثائق المدنية لا يمكن تنفيذها إلا عبر فروع مصلحة الأحوال المدنية.",
 
-  // ── E ────────────────────────────────────────────────────────────────────────
   "Email address is required.":
-    "البريد الإلكتروني مطلوب وإلزامي.",
+    "البريد الإلكتروني مطلوب.",
   "Employee assigned branch is currently inactive.":
     "الفرع المسند إليه الموظف غير نشط حالياً.",
   "Employee ID is required.":
     "معرّف الموظف مطلوب لإتمام العملية.",
   "Employee is already active.":
-    "الموظف نشط ومفعل بالفعل في النظام.",
+    "الموظف نشط بالفعل في النظام.",
   "Employee is already assigned to this branch.":
     "الموظف مسند بالفعل إلى هذا الفرع.",
   "Employee is already deactivated.":
-    "حساب الموظف معطل بالفعل مسبقاً.",
+    "حساب الموظف معطّل مسبقاً.",
   "Employee record or assigned branch was not found.":
     "لم يتم العثور على سجل الموظف أو الفرع المسند إليه.",
   "Employee record was not found.":
@@ -310,7 +301,6 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Exit date must be equal to or after entry date.":
     "تاريخ المغادرة يجب أن يكون مماثلاً أو لاحقاً لتاريخ الدخول.",
 
-  // ── F ────────────────────────────────────────────────────────────────────────
   "Failed to create user account.":
     "فشل إنشاء حساب المستخدم في النظام، يرجى المحاولة لاحقاً.",
   "Failed to fetch":
@@ -344,7 +334,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Family name is required when creating a new person.":
     "اسم اللقب / العائلة مطلوب عند إنشاء قيد مدني جديد.",
   "Family name is required.":
-    "اسم اللقب / العائلة مطلوب وإلزامي.",
+    "اسم اللقب / العائلة مطلوب.",
   "Family name must not exceed 50 characters.":
     "اسم اللقب / العائلة يجب ألا يتجاوز 50 حرفاً.",
   "Family number is required.":
@@ -354,11 +344,11 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Father name is required when creating a new person.":
     "اسم الأب مطلوب عند إنشاء قيد مدني جديد.",
   "Father name is required.":
-    "اسم الأب مطلوب وإلزامي.",
+    "اسم الأب مطلوب.",
   "Father name must not exceed 50 characters.":
     "اسم الأب يجب ألا يتجاوز 50 حرفاً.",
   "Father national number is required.":
-    "الرقم الوطني للأب مطلوب وإلزامي.",
+    "الرقم الوطني للأب مطلوب.",
   "Father national number must be exactly 11 digits.":
     "الرقم الوطني للأب يجب أن يتكون من 11 رقماً بدقة.",
   "Father person record with the provided national number was not found.":
@@ -368,19 +358,18 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "First name is required when creating a new person.":
     "الاسم الأول مطلوب عند إنشاء قيد مدني جديد.",
   "First name is required.":
-    "الاسم الأول مطلوب وإلزامي.",
+    "الاسم الأول مطلوب.",
   "First name must not exceed 50 characters.":
     "الاسم الأول يجب ألا يتجاوز 50 حرفاً.",
 
-  // ── G ────────────────────────────────────────────────────────────────────────
   "Gemini API key is not configured for embedding generation.":
     "خدمة المساعد الذكي غير مهيأة حالياً، يرجى التواصل مع إدارة النظام.",
   "Gender is required when creating a new person.":
-    "الجنس مطلوب وإلزامي عند إنشاء قيد مدني جديد.",
+    "الجنس مطلوب عند إنشاء قيد مدني جديد.",
   "Governorate is required when creating a new person.":
     "المحافظة مطلوبة عند إنشاء قيد مدني جديد.",
   "Governorate is required.":
-    "حقل المحافظة مطلوب وإلزامي.",
+    "حقل المحافظة مطلوب.",
   "Governorate must not exceed 100 characters.":
     "اسم المحافظة يجب ألا يتجاوز 100 حرف.",
   "Governorate must not exceed 50 characters.":
@@ -388,15 +377,14 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Grandfather name is required when creating a new person.":
     "اسم الجد مطلوب عند إنشاء قيد مدني جديد.",
   "Grandfather name is required.":
-    "اسم الجد مطلوب وإلزامي.",
+    "اسم الجد مطلوب.",
   "Grandfather name must not exceed 50 characters.":
     "اسم الجد يجب ألا يتجاوز 50 حرفاً.",
 
-  // ── H ────────────────────────────────────────────────────────────────────────
   "Head of family member status cannot be modified directly.":
     "لا يمكن تعديل حالة رب الأسرة مباشرة من هذه الواجهة.",
   "Hospital branch ID is required.":
-    "معرّف فرع المستشفى مطلوب وإلزامي.",
+    "معرّف فرع المستشفى مطلوب.",
   "Hospital branch was not found.":
     "فرع المستشفى المحدد غير مسجل في النظام.",
   "Husband already possesses an active Family Record. Use Add Wife service to register additional wives.":
@@ -406,11 +394,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Husband citizen record was not found in Civil Registry.":
     "لم يتم العثور على قيد مدني للزوج في سجلات الأحوال المدنية.",
   "Husband National Number is required.":
-    "الرقم الوطني للزوج مطلوب وإلزامي.",
+    "الرقم الوطني للزوج مطلوب.",
   "Husband National Number must be exactly 11 digits.":
     "الرقم الوطني للزوج يجب أن يتكون من 11 رقماً بدقة.",
 
-  // ── I ────────────────────────────────────────────────────────────────────────
   "Incorrect password.":
     "كلمة المرور غير صحيحة.",
   "Internal Server Error":
@@ -440,7 +427,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Invalid or expired verification code.":
     "رمز التحقق منتهي الصلاحية أو غير صالح.",
   "Invalid or missing User ID claim in token.":
-    "رمز الدخول يفتقر لمعرّف مستخدم صالح وموثق.",
+    "رمز الدخول يفتقر لمعرّف مستخدم صالح.",
   "Invalid or missing User ID in token.":
     "رمز التحقق لا يحتوي على معرّف مستخدم صالح.",
   "Invalid or unassociated citizen identity.":
@@ -496,29 +483,27 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Issue date cannot be in the past.":
     "تاريخ الإصدار لا يمكن أن يكون في الماضي.",
   "Issuing branch ID is required.":
-    "معرّف الفرع المصدر مطلوب وإلزامي.",
+    "معرّف الفرع المصدر مطلوب.",
   "Issuing branch identifier is required.":
     "معرّف الفرع المصدر للوثيقة مطلوب.",
   "Issuing civil registry branch ID is required.":
     "معرّف فرع السجل المدني المصدر مطلوب.",
 
-  // ── L ────────────────────────────────────────────────────────────────────────
   "Load failed":
     "تعذر تحميل البيانات من الخادم، يرجى التحقق من الاتصال والمحاولة مجدداً.",
 
-  // ── M ────────────────────────────────────────────────────────────────────────
   "Marital status is required when creating a new person.":
     "الحالة الاجتماعية مطلوبة عند إنشاء قيد مدني جديد.",
   "Marital status is required.":
-    "الحالة الاجتماعية مطلوبة وإلزامية.",
+    "الحالة الاجتماعية مطلوبة.",
   "Marriage contract number is required.":
-    "رقم وثيقة عقد الزواج مطلوب وإلزامي.",
+    "رقم وثيقة عقد الزواج مطلوب.",
   "Marriage contract number must not exceed 30 characters.":
     "رقم وثيقة عقد الزواج يجب ألا يتجاوز 30 حرفاً.",
   "Marriage date cannot be in the future.":
     "تاريخ عقد الزواج لا يمكن أن يكون في المستقبل.",
   "Marriage date is required.":
-    "تاريخ عقد الزواج مطلوب وإلزامي.",
+    "تاريخ عقد الزواج مطلوب.",
   "Maximum verification attempts exceeded. Code has been invalidated. Please request a new code.":
     "تم تجاوز الحد الأقصى لمحاولات التحقق وتم إبطال الرمز. يرجى طلب رمز تحقق جديد.",
   "Message is required.":
@@ -528,17 +513,16 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Mother national number cannot be the same as father national number.":
     "الرقم الوطني للأم لا يمكن أن يتطابق مع الرقم الوطني للأب.",
   "Mother national number is required.":
-    "الرقم الوطني للأم مطلوب وإلزامي.",
+    "الرقم الوطني للأم مطلوب.",
   "Mother national number must be exactly 11 digits.":
     "الرقم الوطني للأم يجب أن يتكون من 11 رقماً بدقة.",
   "Mother person record with the provided national number was not found.":
     "لم يتم العثور على قيد مدني للأم بالرقم الوطني المدخل.",
 
-  // ── N ────────────────────────────────────────────────────────────────────────
   "National number is required.":
-    "الرقم الوطني مطلوب وإلزامي.",
+    "الرقم الوطني مطلوب.",
   "National Number is required.":
-    "الرقم الوطني مطلوب وإلزامي.",
+    "الرقم الوطني مطلوب.",
   "National number must be 10 digits.":
     "الرقم الوطني يجب أن يتكون من 11 رقماً رسمياً.",
   "National number must be 11 digits.":
@@ -550,7 +534,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "National number must not exceed 20 characters.":
     "الرقم الوطني يجب ألا يتجاوز الحد الأقصى للمدخلات.",
   "Nationality is required when creating a new person.":
-    "الجنسية مطلوبة وإلزامية عند إنشاء قيد مدني جديد.",
+    "الجنسية مطلوبة عند إنشاء قيد مدني جديد.",
   "Nationality must not exceed 50 characters.":
     "اسم الجنسية يجب ألا يتجاوز 50 حرفاً.",
   "NetworkError when attempting to fetch resource.":
@@ -564,7 +548,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "New phone number is required.":
     "رقم الهاتف الجديد مطلوب.",
   "No active National ID Card found for this citizen.":
-    "لا توجد بطاقة شخصية نشطة وسارية لهذا المواطن.",
+    "لا توجد بطاقة شخصية نشطة لهذا المواطن.",
   "No citizen record found with the provided National Number in Civil Registry.":
     "لم يتم العثور على قيد مدني للمواطن بالرقم الوطني المدخل في السجل المدني.",
   "No citizen record found with the provided National Number.":
@@ -590,15 +574,14 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "No person record found with the provided national number.":
     "لا يوجد قيد مدني مسجل بالرقم الوطني المدخل.",
   "No registered email address found for this account.":
-    "لا يوجد بريد إلكتروني مسجل ومرتبط بهذا الحساب.",
+    "لا يوجد بريد إلكتروني مسجل لهذا الحساب.",
 
-  // ── O ────────────────────────────────────────────────────────────────────────
   "One or more validation errors occurred.":
     "فشل التحقق من صحة البيانات المدخلة؛ يرجى مراجعة الحقول المطلوبة.",
   "Only an active SuperAdmin can confirm role transfer.":
-    "يُسمح فقط للمدير العام النشط للنظام (السوبر أدمن) بتأكيد نقل الصلاحية.",
+    "يُسمح فقط للمشرف العام النشط بتأكيد نقل الصلاحية.",
   "Only an active SuperAdmin can initiate role transfer.":
-    "يُسمح فقط للمدير العام النشط للنظام (السوبر أدمن) ببدء إجراءات نقل الصلاحية.",
+    "يُسمح فقط للمشرف العام النشط ببدء إجراءات نقل الصلاحية.",
   "Only pending requests can be cancelled.":
     "يمكن فقط إلغاء المعاملات التي لا تزال في حالة الانتظار (قيد المعالجة).",
   "Organization branch was not found.":
@@ -610,15 +593,14 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "OTP Verification Code is required.":
     "رمز التحقق الأمني مطلوب لإتمام التفعيل.",
 
-  // ── P ────────────────────────────────────────────────────────────────────────
   "Passport Number is required.":
-    "رقم جواز السفر مطلوب وإلزامي.",
+    "رقم جواز السفر مطلوب.",
   "Passport numbers can only be issued by Immigration and Passports branches.":
     "أرقام الجوازات تصدر حصراً من فروع مصلحة الهجرة والجوازات والجنسية.",
   "Passport operations can only be processed by Immigration and Passports branches.":
     "عمليات جوازات السفر لا يمكن تنفيذها إلا عبر فروع مصلحة الهجرة والجوازات.",
   "Password is required.":
-    "كلمة المرور مطلوبة وإلزامية.",
+    "كلمة المرور مطلوبة.",
   "Password must be at least 8 characters long.":
     "كلمة المرور يجب أن تتكون من 8 خانات على الأقل.",
   "Password must be at least 8 characters.":
@@ -640,7 +622,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Person with the provided ID was not found.":
     "لم يتم العثور على سجل المواطن المحدد.",
   "Phone Number is required.":
-    "رقم الهاتف مطلوب وإلزامي.",
+    "رقم الهاتف مطلوب.",
   "Phone number must not exceed 20 characters.":
     "رقم الهاتف يجب ألا يتجاوز 20 رقماً.",
   "Photo URL must not exceed 500 characters.":
@@ -648,29 +630,27 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Place of birth is required when creating a new person.":
     "محل الميلاد مطلوب عند إنشاء قيد مدني جديد.",
   "Place of birth is required.":
-    "محل الميلاد مطلوب وإلزامي.",
+    "محل الميلاد مطلوب.",
   "Place of birth must not exceed 100 characters.":
     "محل الميلاد يجب ألا يتجاوز 100 حرف.",
   "Place of death cannot exceed 200 characters.":
     "مكان الوفاة يجب ألا يتجاوز 200 حرف.",
   "Place of death is required.":
-    "مكان الوفاة مطلوب وإلزامي لتوثيق الواقعة.",
+    "مكان الوفاة مطلوب.",
   "Provided Date of Birth does not match official Civil Registry records.":
     "تاريخ الميلاد المدخل غير مطابق لقيود السجل المدني الرسمية.",
 
-  // ── R ────────────────────────────────────────────────────────────────────────
   "Refresh token has expired. Please log in again.":
     "انتهت جلسة تسجيل الدخول الممتدة، يرجى الدخول مجدداً للمنظومة.",
   "Rejection reason is strictly required when rejecting a request.":
-    "سبب الرفض إلزامي ومطلوب قانونياً عند رفض أي معاملة أو طلب رسمي.",
+    "سبب الرفض مطلوب عند رفض الطلب.",
   "Request payload data is missing. Cannot fulfill document issuance.":
-    "بيانات حمولة الطلب مفقودة، لا يمكن استكمال إصدار الوثيقة الرسمية.",
+    "بيانات الطلب مفقودة، لا يمكن استكمال إصدار الوثيقة.",
   "Requested Role is required.":
-    "نوع الصلاحية المطلوبة محدد ومطلوب للدخول.",
+    "نوع الصلاحية مطلوب للدخول.",
   "Resource Not Found":
     "المورد أو السجل المطلوب غير موجود.",
 
-  // ── S ────────────────────────────────────────────────────────────────────────
   "Service Request ID is required.":
     "معرّف المعاملة / طلب الخدمة مطلوب.",
   "Service request not found.":
@@ -702,11 +682,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Specified service type does not exist or is currently inactive.":
     "نوع الخدمة الحكومية المحدد غير متوفر أو غير نشط حالياً.",
   "SuperAdmin account does not have a registered email address for verification.":
-    "حساب المدير العام للنظام لا يحتوي على بريد إلكتروني مسجل لإرسال رمز التحقق.",
+    "حساب المشرف العام لا يحتوي على بريد إلكتروني مسجل لإرسال رمز التحقق.",
   "SuperAdmin national number is required.":
-    "الرقم الوطني للمدير العام للنظام مطلوب وإلزامي.",
+    "الرقم الوطني للمشرف العام مطلوب.",
 
-  // ── T ────────────────────────────────────────────────────────────────────────
   "Target citizen does not have an active user account in the system.":
     "المواطن المستهدف لا يمتلك حساب مستخدم نشط في النظام.",
   "Target citizen is currently assigned as an active employee or administrator in an organization branch. Please relieve them first.":
@@ -716,15 +695,15 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Target family record was not found.":
     "القيد العائلي المستهدف غير موجود في السجل المدني.",
   "Target national number is required.":
-    "الرقم الوطني للمواطن المستهدف مطلوب وإلزامي.",
+    "الرقم الوطني للمواطن المستهدف مطلوب.",
   "Target organization branch was not found or is inactive.":
     "الفرع الحكومي المستهدف غير موجود أو غير مفعل.",
   "Target Person record associated with the request was not found.":
     "لم يتم العثور على القيد المدني للمواطن صاحب المعاملة.",
   "Target user cannot be the current SuperAdmin.":
-    "لا يمكن نقل صلاحية السوبر أدمن إلى نفس الحساب الحالي.",
+    "لا يمكن نقل صلاحية المشرف العام إلى نفس الحساب الحالي.",
   "The admin is already assigned to this branch.":
-    "المدير معين بالفعل مسبقاً في هذا الفرع.",
+    "المدير معين مسبقاً في هذا الفرع.",
   "The citizen has not registered an online account in Huwiyati app yet.":
     "المواطن لم يقم بإنشاء حساب رقمي في تطبيق هويتي حتى الآن.",
   "The ContractNumber is currently used with another Marriage contranct record.":
@@ -732,7 +711,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "The input was not valid.":
     "القيمة المدخلة غير صالحة.",
   "The provided national number does not match the authenticated SuperAdmin.":
-    "الرقم الوطني المدخل لا يطابق الرقم الوطني للمدير العام المسجل دخوله حالياً.",
+    "الرقم الوطني المدخل لا يطابق الرقم الوطني للمشرف العام المسجل دخوله حالياً.",
   "The requested resource was not found.":
     "لم يتم العثور على المورد أو البيانات المطلوبة.",
   "The specified employee is not an Admin.":
@@ -772,9 +751,9 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "This email address is already in use by another account.":
     "عنوان البريد الإلكتروني المدخل مستخدم بالفعل في حساب آخر.",
   "This person already possesses an active National ID Card.":
-    "المواطن يمتلك بالفعل بطاقة شخصية ذكية نشطة وسارية الصلاحية.",
+    "المواطن يمتلك بالفعل بطاقة شخصية نشطة وسارية.",
   "This person already possesses an active Passport.":
-    "المواطن يمتلك بالفعل جواز سفر نشط وساري المفعول.",
+    "المواطن يمتلك بالفعل جواز سفر نشط وسارٍ.",
   "This person is already registered as deceased in the system.":
     "هذا الشخص مسجل كمتوفى رسمياً في قواعد بيانات السجل المدني.",
   "This user is already an active Admin in another branch. Use Update Admin to transfer the admin to this branch.":
@@ -782,11 +761,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "This user is already an Admin in another branch. Use Update Admin to transfer the admin to this branch.":
     "هذا المستخدم معين كمدير في فرع آخر. يرجى استخدام خدمة نقل المدير لنقله لهذا الفرع.",
   "Travel record can only be added to an active Passport.":
-    "يمكن فقط تسجيل حركة سفر لجواز سفر نشط وساري المفعول.",
+    "يمكن فقط تسجيل حركة سفر لجواز سفر نشط وسارٍ.",
   "Travel record with the specified ID was not found.":
     "لم يتم العثور على سجل حركة السفر بالمعرّف المحدد.",
 
-  // ── U ────────────────────────────────────────────────────────────────────────
   "Unauthorized":
     "غير مصرح لك بالوصول؛ يرجى تسجيل الدخول مجدداً.",
   "Unauthorized user.":
@@ -812,11 +790,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "User security context is invalid or missing.":
     "السياق الأمني للمستخدم مفقود أو غير صالح.",
   "Users with SuperAdmin role cannot be assigned as branch administrators.":
-    "لا يمكن تعيين مستخدم يحمل صلاحية المدير العام للنظام (السوبر أدمن) كمدير فرع.",
+    "لا يمكن تعيين المشرف العام كمدير فرع.",
   "Users with SuperAdmin role cannot be assigned as branch employees.":
-    "لا يمكن تعيين مستخدم يحمل صلاحية المدير العام للنظام (السوبر أدمن) كموظف في فرع.",
+    "لا يمكن تعيين المشرف العام كموظف في فرع.",
 
-  // ── V ────────────────────────────────────────────────────────────────────────
   "Validation failed. Please correct the highlighted errors.":
     "فشل التحقق من صحة البيانات المدخلة؛ يرجى مراجعة الحقول المطلوبة واستيفائها.",
   "Verification code has expired.":
@@ -824,7 +801,7 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Verification code has expired. Please request a new one.":
     "رمز التحقق منتهي الصلاحية، يرجى طلب رمز تحقق أمني جديد.",
   "Verification code is required.":
-    "رمز التحقق مطلوب وإلزامي.",
+    "رمز التحقق مطلوب.",
   "Verification code must be exactly 6 digits.":
     "رمز التحقق يجب أن يتكون من 6 أرقام بدقة.",
   "Verification code must contain only numbers.":
@@ -834,15 +811,13 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Verification payload cannot be empty.":
     "بيانات التحقق من صحة الوثيقة لا يمكن أن تكون فارغة.",
 
-  // ── W ────────────────────────────────────────────────────────────────────────
   "Wife citizen record was not found in Civil Registry.":
     "لم يتم العثور على قيد مدني للزوجة في سجلات الأحوال المدنية.",
   "Wife National Number is required.":
-    "الرقم الوطني للزوجة مطلوب وإلزامي.",
+    "الرقم الوطني للزوجة مطلوب.",
   "Wife National Number must be exactly 11 digits.":
     "الرقم الوطني للزوجة يجب أن يتكون من 11 رقماً بدقة.",
 
-  // ── Y ────────────────────────────────────────────────────────────────────────
   "You are not authorized to access this resource.":
     "غير مصرح لك بالوصول إلى هذا المورد.",
   "You are not authorized to cancel requests outside your assigned branch.":
@@ -850,16 +825,13 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "You are not authorized to process requests outside your assigned branch.":
     "غير مصرح لك بمعالجة معاملات خارج اختصاص الفرع المسند إليك.",
   "You do not have permission to cancel this request.":
-    "ليس لديك الصلاحية القانونية لإلغاء هذا الطلب.",
+    "ليس لديك الصلاحية لإلغاء هذا الطلب.",
   "Your account has been suspended by administration. Please visit a service center to reactivate your account.":
     "تم تعليق حسابك من قِبل إدارة المنظومة. يرجى مراجعة أقرب مركز خدمة لتحديث بياناتك وتفعيل الحساب.",
   "Your account is currently deactivated. Please request a reactivation code via /api/v1/account/request-otp.":
     "حسابك معطل حالياً. يرجى طلب رمز إعادة التفعيل لتنشيط الحساب.",
 };
 
-/**
- * Dynamic / Parametric Regex Translations
- */
 export const PATTERN_TRANSLATIONS: Array<{
   regex: RegExp;
   replace: (...args: string[]) => string;
@@ -984,19 +956,14 @@ export const PATTERN_TRANSLATIONS: Array<{
 const DEFAULT_ARABIC_FALLBACK =
   "تعذر إتمام الإجراء المطلوب في الخادم، يرجى التحقق من البيانات المدخلة أو المحاولة مرة أخرى لاحقاً.";
 
-/**
- * Translates an individual atomic error message
- */
 function translateSingle(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return "";
 
-  // 1. Direct exact match
   if (EXACT_TRANSLATIONS[trimmed]) {
     return EXACT_TRANSLATIONS[trimmed];
   }
 
-  // With / without trailing period
   const withDot = trimmed.endsWith(".") ? trimmed : trimmed + ".";
   if (EXACT_TRANSLATIONS[withDot]) {
     return EXACT_TRANSLATIONS[withDot];
@@ -1006,7 +973,6 @@ function translateSingle(text: string): string {
     return EXACT_TRANSLATIONS[withoutDot];
   }
 
-  // Case-insensitive exact match
   const lower = trimmed.toLowerCase();
   const lowerNoDot = lower.replace(/\.$/, "");
   for (const [key, val] of Object.entries(EXACT_TRANSLATIONS)) {
@@ -1016,7 +982,6 @@ function translateSingle(text: string): string {
     }
   }
 
-  // 2. Regex pattern match
   for (const { regex, replace } of PATTERN_TRANSLATIONS) {
     const match = trimmed.match(regex);
     if (match) {
@@ -1024,22 +989,20 @@ function translateSingle(text: string): string {
     }
   }
 
-  // 3. Common specific field phrases
-  if (/^district is required/i.test(trimmed)) return "حقل المديرية مطلوب وإلزامي.";
-  if (/^address details are required/i.test(trimmed)) return "تفاصيل العنوان مطلوبة وإلزامية.";
+  if (/^district is required/i.test(trimmed)) return "حقل المديرية مطلوب.";
+  if (/^address details are required/i.test(trimmed)) return "تفاصيل العنوان مطلوبة.";
   if (/^family id is required/i.test(trimmed)) return "معرّف القيد العائلي مطلوب (يشترط بطاقة عائلية سارية).";
-  if (/^hospital branch id is required/i.test(trimmed)) return "معرّف فرع المستشفى مطلوب وإلزامي.";
-  if (/^father national number is required/i.test(trimmed)) return "الرقم الوطني للأب مطلوب وإلزامي.";
-  if (/^mother national number is required/i.test(trimmed)) return "الرقم الوطني للأم مطلوب وإلزامي.";
-  if (/^first name is required/i.test(trimmed)) return "الاسم الأول مطلوب وإلزامي.";
-  if (/^date of birth is required/i.test(trimmed)) return "تاريخ الميلاد مطلوب وإلزامي.";
-  if (/^place of birth is required/i.test(trimmed)) return "محل الميلاد مطلوب وإلزامي.";
-  if (/^governorate is required/i.test(trimmed)) return "حقل المحافظة مطلوب وإلزامي.";
-  if (/^national number is required/i.test(trimmed)) return "الرقم الوطني مطلوب وإلزامي.";
-  if (/^blood group is required/i.test(trimmed)) return "فصيلة الدم مطلوبة وإلزامية.";
-  if (/^marital status is required/i.test(trimmed)) return "الحالة الاجتماعية مطلوبة وإلزامية.";
+  if (/^hospital branch id is required/i.test(trimmed)) return "معرّف فرع المستشفى مطلوب.";
+  if (/^father national number is required/i.test(trimmed)) return "الرقم الوطني للأب مطلوب.";
+  if (/^mother national number is required/i.test(trimmed)) return "الرقم الوطني للأم مطلوب.";
+  if (/^first name is required/i.test(trimmed)) return "الاسم الأول مطلوب.";
+  if (/^date of birth is required/i.test(trimmed)) return "تاريخ الميلاد مطلوب.";
+  if (/^place of birth is required/i.test(trimmed)) return "محل الميلاد مطلوب.";
+  if (/^governorate is required/i.test(trimmed)) return "حقل المحافظة مطلوب.";
+  if (/^national number is required/i.test(trimmed)) return "الرقم الوطني مطلوب.";
+  if (/^blood group is required/i.test(trimmed)) return "فصيلة الدم مطلوبة.";
+  if (/^marital status is required/i.test(trimmed)) return "الحالة الاجتماعية مطلوبة.";
 
-  // 4. Keyword fallbacks for unexpected English errors
   if (/not found in civil registry/i.test(trimmed)) {
     return "لم يتم العثور على القيد في السجل المدني.";
   }
@@ -1071,7 +1034,7 @@ function translateSingle(text: string): string {
     return "التاريخ المدخل غير صالح بالنسبة للنطاق الزمني المسموح.";
   }
   if (/is required|are required|cannot be empty/i.test(trimmed)) {
-    return "يرجى استيفاء جميع الحقول الإلزامية المطلوبة.";
+    return "يرجى استيفاء جميع الحقول المطلوبة.";
   }
   if (/invalid|malformed/i.test(trimmed)) {
     return "البيانات المدخلة غير صحيحة أو غير صالحة.";
@@ -1081,9 +1044,7 @@ function translateSingle(text: string): string {
 }
 
 /**
- * Main translation function.
- * Converts any raw backend error message (atomic or composite validation list)
- * into clear, formal sovereign Arabic without leaking raw English HTTP or exception strings.
+ * Translates a raw backend error message (single or composite validation list) into Arabic.
  */
 export function translateBackendError(rawMessage?: string | null): string {
   if (!rawMessage || typeof rawMessage !== "string") {

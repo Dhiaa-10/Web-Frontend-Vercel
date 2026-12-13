@@ -24,7 +24,6 @@ export interface DateInputProps {
   id?: string;
   name?: string;
   className?: string;
-  /** Show clear button when a value is present (default: true) */
   clearable?: boolean;
 }
 
@@ -123,7 +122,6 @@ export function DateInput({
   const monthRef = useRef<HTMLInputElement>(null);
   const dayRef = useRef<HTMLInputElement>(null);
 
-  // Calendar view state (year & 1-indexed month)
   const now = useMemo(() => new Date(), []);
   const [viewYear, setViewYear] = useState<number>(() =>
     initialParts.year ? Number(initialParts.year) : now.getFullYear()
@@ -147,7 +145,6 @@ export function DateInput({
     }
   }, [value]);
 
-  // Close calendar popover on outside click or Escape
   useEffect(() => {
     if (!open) return;
     const handlePointerDown = (e: MouseEvent) => {
@@ -187,7 +184,6 @@ export function DateInput({
   }, [effectiveMinYear, effectiveMaxYear, viewYear]);
 
   const emitChange = (nextY: string, nextM: string, nextD: string) => {
-    // Clamp day if year & month are known and day exceeds daysInMonth
     let clampedD = nextD;
     if (nextY.length === 4 && nextM.length >= 1 && nextD.length >= 1) {
       const yNum = Number(nextY);
@@ -427,7 +423,7 @@ export function DateInput({
   };
 
   const calendarCells = useMemo(() => {
-    const firstDow = new Date(viewYear, viewMonth - 1, 1).getDay(); // 0=Sun..6=Sat
+    const firstDow = new Date(viewYear, viewMonth - 1, 1).getDay();
     const totalDays = daysInMonth(viewYear, viewMonth);
     const cells: Array<number | null> = [];
     for (let i = 0; i < firstDow; i++) cells.push(null);
@@ -451,7 +447,6 @@ export function DateInput({
         </label>
       )}
 
-      {/* Hidden input for standard FormData submission if `name` is provided */}
       {name && <input type="hidden" name={name} value={currentIso} />}
 
       <div
@@ -466,8 +461,7 @@ export function DateInput({
             : "border-[#E7EEEB] dark:border-[#BFE5DF]/18 hover:border-[#147A77]/50 dark:hover:border-[#BFE5DF]/30"
         )}
       >
-        {/* Strictly LTR segments: YYYY - MM - DD */}
-        <div className="flex items-center gap-0.5 font-mono">
+        <div className="flex items-center gap-0.5 font-mono tabular-nums">
           <input
             ref={yearRef}
             id={`${baseId}-year`}
@@ -525,7 +519,6 @@ export function DateInput({
           />
         </div>
 
-        {/* Action buttons: Clear + Calendar toggle */}
         <div className="flex items-center gap-1 shrink-0">
           {clearable && hasAnyText && !disabled && (
             <button
@@ -557,7 +550,6 @@ export function DateInput({
         </div>
       </div>
 
-      {/* Calendar Popover */}
       <AnimatePresence>
         {open && !disabled && (
           <motion.div
@@ -566,9 +558,8 @@ export function DateInput({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] as const }}
-            className="absolute z-50 mt-1.5 right-0 w-72 rounded-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl p-3.5 shadow-2xl"
+            className="absolute z-50 mt-1.5 right-0 w-72 rounded-xl border border-[#E2EAE7] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#052F31] p-3.5 shadow-xl"
           >
-            {/* Header: Year + Month dropdowns + Prev/Next arrows */}
             <div className="flex items-center justify-between gap-1.5 mb-2.5">
               <button
                 type="button"
@@ -618,7 +609,6 @@ export function DateInput({
               </button>
             </div>
 
-            {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-1 mb-1 text-center">
               {WEEKDAYS_AR.map((wd) => (
                 <div key={wd} className="text-[11px] font-semibold text-[#6D898A] dark:text-[#BFE5DF]/70 py-0.5">
@@ -627,8 +617,7 @@ export function DateInput({
               ))}
             </div>
 
-            {/* Day grid */}
-            <div className="grid grid-cols-7 gap-1 text-center font-mono">
+            <div className="grid grid-cols-7 gap-1 text-center font-mono tabular-nums">
               {calendarCells.map((d, idx) => {
                 if (d === null) return <div key={`empty-${idx}`} />;
                 const cellIso = `${pad4(viewYear)}-${pad2(viewMonth)}-${pad2(d)}`;
@@ -647,7 +636,7 @@ export function DateInput({
                     className={cn(
                       "h-8 w-full rounded-lg text-xs font-medium transition-colors",
                       isSelected
-                        ? "bg-[#178A86] text-white font-bold shadow-sm"
+                        ? "bg-[#178A86] text-white font-bold"
                         : isToday
                         ? "border border-[#178A86] text-[#178A86] dark:text-[#BFE5DF] hover:bg-[#178A86]/10"
                         : "text-[#163D42] dark:text-[#F1F6F4] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]",
@@ -660,7 +649,6 @@ export function DateInput({
               })}
             </div>
 
-            {/* Footer: Today, Clear, and YYYY-MM-DD preview */}
             <div className="mt-2.5 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <button
@@ -690,7 +678,7 @@ export function DateInput({
                   </button>
                 )}
               </div>
-              <span dir="ltr" className="font-mono text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <span dir="ltr" className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                 {currentIso || "YYYY-MM-DD"}
               </span>
             </div>

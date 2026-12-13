@@ -54,13 +54,10 @@ import {
   getPortalPathForUser,
 } from "@/lib/constants/portal-config";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 type ActiveRoleType = Exclude<RoleType, "NONE">;
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
-/** Map frontend role type to backend role string expected by FluentValidation */
 function toBackendRole(role: ActiveRoleType): string {
   if (role === "SUPER_ADMIN") return "SuperAdmin";
   if (role === "ADMIN") return "Admin";
@@ -69,7 +66,7 @@ function toBackendRole(role: ActiveRoleType): string {
 
 function getJobTitleForRoleAndAgency(role: ActiveRoleType, agency: AgencyType): string {
   if (role === "SUPER_ADMIN") {
-    return "مشرف عام المنظومة الوطنية (سوبر أدمن)";
+    return "المشرف العام للمنظومة الوطنية";
   }
   if (role === "ADMIN") {
     switch (agency) {
@@ -135,8 +132,6 @@ const AGENCY_ITEMS: ReadonlyArray<{
   },
 ];
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 type LoginStep = "credentials" | "device_otp";
 
 export default function LoginPage() {
@@ -146,22 +141,18 @@ export default function LoginPage() {
   const { alert } = useNotification();
   const prefersReduced = useReducedMotion();
 
-  // UI State
   const [role, setRole] = useState<ActiveRoleType>("SUPER_ADMIN");
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState(false);
   const [agency, setAgency] = useState<AgencyType>("وزارة الداخلية");
   const [isAgencyOverlayOpen, setIsAgencyOverlayOpen] = useState(false);
 
-  // Step: "credentials" or "device_otp"
   const [step, setStep] = useState<LoginStep>("credentials");
 
-  // Form fields — strictly empty by default (no unwanted auto-fill)
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState("");
 
-  // Pending device verification data
   const [pendingCredentials, setPendingCredentials] = useState<{
     nationalNumber: string;
     password: string;
@@ -170,12 +161,10 @@ export default function LoginPage() {
     organizationId?: string;
   } | null>(null);
 
-  // Loading / error
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Close overlays cleanly with Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -187,14 +176,12 @@ export default function LoginPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // ── Helpers ─────────────────────────────────────────────────────────────────
-
   const roleConfig: Record<
     ActiveRoleType,
     { label: string; shortDesc: string; indicatorColor: string }
   > = {
     SUPER_ADMIN: {
-      label: "سوبر أدمن",
+      label: "المشرف العام",
       shortDesc: "القيادة المركزية وإدارة المنظومة الوطنية",
       indicatorColor: "bg-[#0C4A4E] dark:bg-[#BFE5DF]",
     },
@@ -214,7 +201,6 @@ export default function LoginPage() {
     setRole(newRole);
     setIsRoleMenuOpen(false);
     setErrorMessage("");
-    // Keep identifier and password intact without auto-fill
     if (newRole === "SUPER_ADMIN") {
       setAgency("وزارة الداخلية");
     } else if (agency === "وزارة الداخلية") {
@@ -227,36 +213,32 @@ export default function LoginPage() {
     setIsAgencyOverlayOpen(false);
   };
 
-  /** Complete the session after a successful authentication */
   const completeSession = async (
     result: LoginResult,
     expectedRole?: ActiveRoleType,
     expectedAgency?: AgencyType
   ) => {
-    // Persist JWT and Refresh Token (and clear any stale refresh token if omitted)
     saveAuthTokens(result.accessToken, result.refreshToken, {
       clearMissingRefreshToken: true,
     });
     updateLastActivity();
 
-    // Decode actual backend roles from token
     const backendRoles = decodeRolesFromToken(result.accessToken);
     const tokenIsSuperAdmin = backendRoles.some((r) => r.toLowerCase() === "superadmin");
     const tokenIsAdmin = backendRoles.some((r) => r.toLowerCase() === "admin");
     const tokenIsEmployee = backendRoles.some((r) => r.toLowerCase() === "employee");
 
-    // ── STRICT ROLE CHECK ──────────────────────────────────────────────────────
     const selectedRole = expectedRole ?? role;
     const selectedAgency = expectedAgency ?? agency;
 
     if (selectedRole === "SUPER_ADMIN" && !tokenIsSuperAdmin) {
       clearAuthStorage();
-      setErrorMessage("هذا الحساب ليس سوبر أدمن. يرجى اختيار الرتبة الصحيحة من القائمة.");
+      setErrorMessage("هذا الحساب ليس حساب مشرف عام. يرجى اختيار الرتبة الصحيحة من القائمة.");
       return;
     }
     if (selectedRole === "ADMIN" && !tokenIsAdmin) {
       clearAuthStorage();
-      setErrorMessage("هذا الحساب ليس أدمناً. يرجى اختيار الرتبة الصحيحة (موظف / سوبر أدمن).");
+      setErrorMessage("هذا الحساب ليس أدمناً. يرجى اختيار الرتبة الصحيحة (موظف / المشرف العام).");
       return;
     }
     if (selectedRole === "EMPLOYEE" && !tokenIsEmployee) {
@@ -277,7 +259,6 @@ export default function LoginPage() {
       actualBranchName = "المركز الوطني لتقنية المعلومات - ديوان الوزارة";
       actualBranchId = "22222222-bbbb-cccc-dddd-000000000001";
     } else {
-      // ── 1. EXTRACT AUTHORITATIVE CLAIMS FROM JWT ─────────────────────────────
       actualBranchId = decodeBranchIdFromToken(result.accessToken) || "";
       actualOrgId = decodeOrganizationIdFromToken(result.accessToken) || "";
 
@@ -310,7 +291,6 @@ export default function LoginPage() {
         }
       }
 
-      // ── 2. FETCH LIVE BRANCH & ORGANIZATION FROM SERVICE-CENTERS-LOOKUP ──────
       if (actualBranchId) {
         try {
           const branchRes = await apiGetActiveBranchById(actualBranchId);
@@ -324,7 +304,6 @@ export default function LoginPage() {
         }
       }
 
-      // ── 3. STRICT ORGANIZATION & AGENCY VERIFICATION ─────────────────────────
       const detectedAgency = resolveAgencyFromOrganization(actualOrgId, actualOrgName);
       const expectedOrgId = getOrganizationIdForAgency(selectedAgency);
 
@@ -348,7 +327,6 @@ export default function LoginPage() {
 
     const actualJobTitle = getJobTitleForRoleAndAgency(selectedRole, resolvedAgency);
 
-    // Update AuthContext session with verified live data
     updateSession({
       fullName: result.fullName || result.nationalNumber,
       nationalNumber: result.nationalNumber,
@@ -365,8 +343,6 @@ export default function LoginPage() {
     const targetUrl = getPortalPathForUser(resolvedRole, resolvedAgency);
     router.replace(targetUrl);
   };
-
-  // ── Step 1: Login with credentials ──────────────────────────────────────────
 
   const handleLoginSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -415,7 +391,6 @@ export default function LoginPage() {
       });
 
       if (!res.isSuccess) {
-        // Ensure ALL backend messages and validation errors are translated to formal Arabic
         const rawMessage = res.message ?? "";
         const translatedErrors = (res.errors ?? [])
           .map((item) => translateBackendError(item))
@@ -445,13 +420,11 @@ export default function LoginPage() {
 
       const loginData = res.data!;
 
-      // Case A: trusted device → direct login
       if (!loginData.requiresDeviceVerification) {
         await completeSession(loginData, role, agency);
         return;
       }
 
-      // Case B: new device → show OTP step
       setPendingCredentials({
         nationalNumber: currentIdentifier,
         password: currentPassword,
@@ -461,7 +434,7 @@ export default function LoginPage() {
       });
       setStep("device_otp");
       setSuccessMessage(
-        "جهاز جديد! تم إرسال رمز التحقق إلى بريدك الإلكتروني المسجّل. أدخله أدناه خلال 5 دقائق."
+        "تم إرسال رمز التحقق إلى بريدك الإلكتروني المسجّل (صالح لمدة 5 دقائق)."
       );
     } catch (err) {
       setErrorMessage("تعذّر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت أو توفر الخدمة.");
@@ -470,8 +443,6 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   };
-
-  // ── Step 2: Verify device OTP ────────────────────────────────────────────────
 
   const handleDeviceVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -546,24 +517,17 @@ export default function LoginPage() {
     }
   };
 
-  // ── Render ───────────────────────────────────────────────────────────────────
-
   return (
     <div className="hw-canvas min-h-screen flex flex-col items-center justify-center font-arabic p-4 sm:p-6 md:p-10 relative overflow-x-hidden">
-      {/* Top Floating Bar: System Badge + Theme Toggle + Role Selector */}
       <div className="w-full max-w-5xl flex items-center justify-between gap-3 mb-5 z-20">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/75 dark:bg-[#052F31]/80 backdrop-blur-md border border-[#E7EEEB] dark:border-[#BFE5DF]/18 shadow-xs">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#052F31] border border-[#E2EAE7] dark:border-[#BFE5DF]/18">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span className="text-[11px] sm:text-xs font-bold text-[#163D42] dark:text-[#F1F6F4]">
             بوابة هويتي الموحدة
           </span>
-          <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#0C4A4E] dark:text-[#BFE5DF]">
-            آمن ومشفّر
-          </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -578,7 +542,6 @@ export default function LoginPage() {
             )}
           </button>
 
-          {/* Role Quick-Switcher Dropdown */}
           {step === "credentials" && (
             <div className="relative">
               <button
@@ -603,7 +566,7 @@ export default function LoginPage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
                     transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                    className="absolute top-full mt-2 left-0 w-48 hw-glass-card !rounded-2xl shadow-xl overflow-hidden py-1.5 z-30 bg-white/95 dark:bg-[#052F31]/95"
+                    className="absolute top-full mt-2 left-0 w-48 hw-glass-card !rounded-xl shadow-xl overflow-hidden py-1.5 z-30 bg-white dark:bg-[#052F31]"
                   >
                     {(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"] as const).map((rKey) => {
                       const active = role === rKey;
@@ -636,16 +599,13 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Main Split Bento Glassmorphic Shell */}
       <main className="w-full max-w-5xl z-10 relative">
         <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Deep Dark-Teal Luxury Branding Showcase Panel */}
           <StaggerItem className="hidden lg:block lg:col-span-5">
             <BentoCard
               variant="hero"
-              className="h-full rounded-3xl p-8 flex flex-col justify-between gap-6"
+              className="h-full rounded-xl p-8 flex flex-col justify-between gap-6"
             >
-              {/* Brand Emblem */}
               <div>
                 <div className="flex items-center gap-3.5 mb-6">
                   <HwyatiLogo size={54} showText={false} iconClassName="text-[#BFE5DF]" />
@@ -654,20 +614,19 @@ export default function LoginPage() {
                       منظومة هويتي
                     </h2>
                     <p className="text-xs text-[#BFE5DF]/85 font-latin font-medium mt-0.5">
-                      Hawiyati Unified Sovereign Portal
+                      Hawiyati National Portal
                     </p>
                   </div>
                 </div>
 
                 <h3 className="text-2xl font-black text-white leading-snug">
-                  بوابة الدخول الموحّدة للقطاعات الحكومية
+                  بوابة القطاعات الحكومية
                 </h3>
                 <p className="text-xs text-[#BFE5DF]/80 leading-relaxed mt-2.5">
-                  وصول موثّق ومراقب مركزياً لإدارة الهويات، السجل المدني، الجوازات، المرور، والسجلات الصحية.
+                  إدارة السجل المدني، الجوازات، المرور، والسجلات الصحية.
                 </p>
               </div>
 
-              {/* Dynamic Selected Context Card */}
               <div className="space-y-3">
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -676,13 +635,13 @@ export default function LoginPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                    className="rounded-2xl bg-white/8 border border-[#BFE5DF]/18 p-4 backdrop-blur-md"
+                    className="rounded-xl bg-white/8 border border-[#BFE5DF]/18 p-4"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="text-[11px] font-semibold text-[#BFE5DF]/75">
                         الجلسة المحددة حالياً
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#BFE5DF]/15 text-[#BFE5DF] border border-[#BFE5DF]/20">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#BFE5DF]/15 text-[#BFE5DF] border border-[#BFE5DF]/20">
                         <span className={`w-1.5 h-1.5 rounded-full ${roleConfig[role].indicatorColor}`} />
                         {roleConfig[role].label}
                       </span>
@@ -695,12 +654,12 @@ export default function LoginPage() {
                 </AnimatePresence>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl bg-white/6 border border-[#BFE5DF]/12 p-3">
+                  <div className="rounded-xl bg-white/6 border border-[#BFE5DF]/12 p-3">
                     <Fingerprint className="w-4 h-4 text-[#BFE5DF] mb-1.5" />
                     <p className="text-[11px] font-bold text-white">تحقق الأجهزة</p>
                     <p className="text-[10px] text-[#BFE5DF]/70 mt-0.5">رمز OTP للأجهزة الجديدة</p>
                   </div>
-                  <div className="rounded-2xl bg-white/6 border border-[#BFE5DF]/12 p-3">
+                  <div className="rounded-xl bg-white/6 border border-[#BFE5DF]/12 p-3">
                     <Shield className="w-4 h-4 text-[#BFE5DF] mb-1.5" />
                     <p className="text-[11px] font-bold text-white">حماية الصلاحيات</p>
                     <p className="text-[10px] text-[#BFE5DF]/70 mt-0.5">تطابق الرتبة والجهة</p>
@@ -708,7 +667,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Hero Footer */}
               <div className="pt-4 border-t border-[#BFE5DF]/14 flex items-center gap-2 text-[11px] text-[#BFE5DF]/80">
                 <ShieldCheck className="w-4 h-4 text-[#BFE5DF] shrink-0" />
                 <span>الجمهورية اليمنية • مركز الرقابة والتوثيق الوطني</span>
@@ -716,17 +674,14 @@ export default function LoginPage() {
             </BentoCard>
           </StaggerItem>
 
-          {/* Frosted Glass Sign-In Bento Card */}
           <StaggerItem className="lg:col-span-7">
             <BentoCard
               variant="glass"
-              className="h-full rounded-3xl overflow-hidden flex flex-col justify-between"
+              className="h-full rounded-xl overflow-hidden flex flex-col justify-between"
             >
-              {/* Subtle top accent gradient */}
-              <div className="h-1.5 w-full bg-gradient-to-l from-[#052F31] via-[#147A77] to-[#BFE5DF]" />
+              <div className="h-1 w-full bg-[#0C4A4E] dark:bg-[#178A86]" />
 
               <div className="p-6 sm:p-8 md:p-10 flex-1 flex flex-col justify-center">
-                {/* Header */}
                 <div className="flex flex-col items-center text-center mb-6">
                   <div className="lg:hidden mb-3.5">
                     <HwyatiLogo size={58} showText={false} />
@@ -741,12 +696,11 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                {/* Inline Animated Role Segmented Switcher (Credentials step) */}
                 {step === "credentials" && (
                   <div
                     role="tablist"
                     aria-label="اختيار الرتبة الوظيفية"
-                    className="hw-glass-subtle p-1.5 rounded-2xl grid grid-cols-3 gap-1.5 mb-5"
+                    className="hw-glass-subtle p-1.5 rounded-xl grid grid-cols-3 gap-1.5 mb-5"
                   >
                     {(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"] as const).map((rKey) => {
                       const active = role === rKey;
@@ -757,7 +711,7 @@ export default function LoginPage() {
                           role="tab"
                           aria-selected={active}
                           onClick={() => handleRoleSelect(rKey)}
-                          className={`relative py-2 px-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer z-10 ${
+                          className={`relative py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer z-10 ${
                             active
                               ? "text-white"
                               : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#052F31] dark:hover:text-white"
@@ -767,7 +721,7 @@ export default function LoginPage() {
                             <motion.span
                               layoutId="loginRolePill"
                               transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                              className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#0C4A4E] to-[#147A77] shadow-sm -z-10"
+                              className="absolute inset-0 rounded-lg bg-[#0C4A4E] dark:bg-[#147A77] -z-10"
                             />
                           )}
                           <span className="inline-flex items-center justify-center gap-1.5">
@@ -784,7 +738,6 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                {/* Animated Error / Success Banners */}
                 <AnimatePresence mode="sync">
                   {errorMessage && (
                     <motion.div
@@ -793,7 +746,7 @@ export default function LoginPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
                       transition={{ duration: 0.2 }}
-                      className="mb-4 p-3.5 rounded-2xl bg-[#FFF0E7] dark:bg-rose-950/45 border border-[#FACDC0] dark:border-rose-700/50 text-xs font-medium text-[#B76648] dark:text-rose-200 leading-relaxed"
+                      className="mb-4 p-3.5 rounded-xl bg-[#FFF0E7] dark:bg-rose-950/45 border border-[#FACDC0] dark:border-rose-700/50 text-xs font-medium text-[#B76648] dark:text-rose-200 leading-relaxed"
                     >
                       {errorMessage}
                     </motion.div>
@@ -806,7 +759,7 @@ export default function LoginPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
                       transition={{ duration: 0.2 }}
-                      className="mb-4 p-3.5 rounded-2xl bg-[#E5F7EE] dark:bg-[#126B58]/30 border border-[#A8E2C7] dark:border-[#126B58]/70 text-xs font-medium text-[#126B58] dark:text-[#BFE5DF] flex items-start gap-2 leading-relaxed"
+                      className="mb-4 p-3.5 rounded-xl bg-[#E5F7EE] dark:bg-[#126B58]/30 border border-[#A8E2C7] dark:border-[#126B58]/70 text-xs font-medium text-[#126B58] dark:text-[#BFE5DF] flex items-start gap-2 leading-relaxed"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#126B58] dark:text-[#BFE5DF]" />
                       <span>{successMessage}</span>
@@ -815,7 +768,6 @@ export default function LoginPage() {
                 </AnimatePresence>
 
                 <AnimatePresence mode="wait">
-                  {/* ── STEP 1: Credentials Form ── */}
                   {step === "credentials" && (
                     <motion.form
                       key="credentials-form"
@@ -827,20 +779,19 @@ export default function LoginPage() {
                       autoComplete="off"
                       className="space-y-4"
                     >
-                      {/* Agency Selector */}
                       {role === "SUPER_ADMIN" ? (
                         <div>
                           <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5">
                             الجهة الحكومية
                           </label>
-                          <div className="w-full bg-[#F1F6F4]/90 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/18 rounded-2xl py-3 px-4 flex items-center justify-between gap-2.5 text-[#163D42] dark:text-[#F1F6F4]">
+                          <div className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/18 rounded-xl py-3 px-4 flex items-center justify-between gap-2.5 text-[#163D42] dark:text-[#F1F6F4]">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E] flex items-center justify-center">
+                              <div className="w-8 h-8 rounded-lg bg-[#E6F1EE] dark:bg-[#0C4A4E] flex items-center justify-center">
                                 <Shield className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
                               </div>
-                              <span className="text-sm font-bold">وزارة الداخلية (نظام شامل)</span>
+                              <span className="text-sm font-bold">وزارة الداخلية</span>
                             </div>
-                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#147A77] dark:text-[#BFE5DF]">
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#147A77] dark:text-[#BFE5DF]">
                               إشراف عام
                             </span>
                           </div>
@@ -853,7 +804,7 @@ export default function LoginPage() {
                           <button
                             type="button"
                             onClick={() => setIsAgencyOverlayOpen(true)}
-                            className="w-full relative cursor-pointer group text-right bg-[#F1F6F4]/90 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-2xl py-3 px-4 pe-12 ps-10 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] hover:border-[#147A77] dark:hover:border-[#BFE5DF]/40 flex items-center"
+                            className="w-full relative cursor-pointer group text-right bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 px-4 pe-12 ps-10 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] hover:border-[#147A77] dark:hover:border-[#BFE5DF]/40 flex items-center"
                           >
                             <span className="truncate">{agency || "اختر الجهة"}</span>
                             <Building2 className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none" />
@@ -862,7 +813,6 @@ export default function LoginPage() {
                         </div>
                       )}
 
-                      {/* National Number */}
                       <div>
                         <label
                           htmlFor="nationalNumber"
@@ -880,13 +830,12 @@ export default function LoginPage() {
                             value={identifier}
                             onChange={(e) => setIdentifier(e.target.value)}
                             placeholder="أدخل رقم الهوية"
-                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-2xl py-3 px-4 pe-12 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
+                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 px-4 pe-12 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm tabular-nums text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
                           />
                           <User className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none" />
                         </div>
                       </div>
 
-                      {/* Password */}
                       <div>
                         <label
                           htmlFor="password"
@@ -904,7 +853,7 @@ export default function LoginPage() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-2xl py-3 ps-4 pe-20 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
+                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 ps-4 pe-20 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
                           />
                           <div className="absolute end-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                             <button
@@ -937,11 +886,11 @@ export default function LoginPage() {
                             onClick={async (e) => {
                               e.preventDefault();
                               await alert({
-                                title: "إرشادات استعادة كلمة المرور",
+                                title: "استعادة كلمة المرور",
                                 message:
-                                  "لأسباب تتعلق بالسياسات الأمنية للرقابة المركزية، يرجى مراجعة المشرف الإداري في قطاعك أو مسؤول النظام المركزي لتحديث بيانات المرور.",
+                                  "لإعادة تعيين كلمة المرور، يرجى التواصل مع مدير الفرع أو مسؤول النظام.",
                                 type: "info",
-                                confirmText: "حسناً، فهمت",
+                                confirmText: "حسناً",
                               });
                             }}
                             className="text-xs font-medium text-[#147A77] dark:text-[#BFE5DF] hover:text-[#0C4A4E] dark:hover:text-white transition-colors"
@@ -971,7 +920,6 @@ export default function LoginPage() {
                     </motion.form>
                   )}
 
-                  {/* ── STEP 2: Device OTP Verification ── */}
                   {step === "device_otp" && (
                     <motion.form
                       key="device-otp-form"
@@ -984,15 +932,14 @@ export default function LoginPage() {
                       className="space-y-5"
                     >
                       <div className="text-center">
-                        <div className="w-16 h-16 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E] border border-[#BFE5DF] dark:border-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] mx-auto flex items-center justify-center mb-3 shadow-xs">
+                        <div className="w-14 h-14 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E] border border-[#BFE5DF] dark:border-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] mx-auto flex items-center justify-center mb-3">
                           <KeyRound className="w-7 h-7" />
                         </div>
                         <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#BFE5DF]/80 leading-relaxed max-w-sm mx-auto">
-                          تم اكتشاف جهاز جديد. أدخل الرمز المُرسل إلى بريدك الإلكتروني المسجّل.
+                          أدخل رمز التحقق المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.
                         </p>
                       </div>
 
-                      {/* OTP input */}
                       <div>
                         <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5">
                           رمز التحقق (6 أرقام)
@@ -1006,9 +953,8 @@ export default function LoginPage() {
                           value={otpCode}
                           onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                           placeholder="000000"
-                          className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/25 rounded-2xl py-3.5 px-4 text-center text-2xl font-mono font-bold tracking-[0.45em] focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-[#163D42] dark:text-[#F1F6F4]"
+                          className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/25 rounded-xl py-3.5 px-4 text-center text-2xl font-mono tabular-nums font-bold tracking-[0.45em] focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-[#163D42] dark:text-[#F1F6F4]"
                         />
-                        {/* Dev Helper (disabled temporarily: /api/Test/latest-otp is not exposed on the cloud backend) */}
                       </div>
 
                       <button
@@ -1048,7 +994,6 @@ export default function LoginPage() {
                 </AnimatePresence>
               </div>
 
-              {/* Security Notice Footer */}
               <div className="bg-[#F1F6F4]/75 dark:bg-[#042426]/65 py-4 px-6 sm:px-8 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-center gap-2 text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
                 <ShieldCheck className="w-4 h-4 text-[#126B58] dark:text-[#BFE5DF] shrink-0" />
                 <p className="text-center">
@@ -1060,7 +1005,6 @@ export default function LoginPage() {
         </StaggerGrid>
       </main>
 
-      {/* Animated Agency Selection Overlay */}
       <AnimatePresence>
         {isAgencyOverlayOpen && (
           <motion.div
@@ -1087,9 +1031,9 @@ export default function LoginPage() {
                   ? { duration: 0.15 }
                   : { type: "spring", stiffness: 360, damping: 28, mass: 0.85 }
               }
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl w-full max-w-2xl p-6 sm:p-8 relative shadow-2xl z-10 overflow-hidden"
+              className="hw-glass-card bg-white dark:bg-[#052F31] rounded-xl w-full max-w-2xl p-6 sm:p-8 relative shadow-2xl z-10 overflow-hidden"
             >
-              <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-l from-[#0C4A4E] via-[#178A86] to-[#BFE5DF]" />
+              <div className="absolute top-0 inset-x-0 h-1 bg-[#0C4A4E] dark:bg-[#178A86]" />
 
               <button
                 type="button"
@@ -1101,19 +1045,12 @@ export default function LoginPage() {
               </button>
 
               <div className="text-center mb-7 pt-1">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold mb-2.5">
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>القطاعات الحكومية المرتبطة</span>
-                </span>
                 <h2
                   id="agency-modal-title"
-                  className="text-xl sm:text-2xl font-black text-[#0C4A4E] dark:text-[#F1F6F4] mb-1.5"
+                  className="text-xl sm:text-2xl font-black text-[#0C4A4E] dark:text-[#F1F6F4]"
                 >
                   اختيار الجهة الحكومية
                 </h2>
-                <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#BFE5DF]/80">
-                  الرجاء اختيار الجهة التابع لها للمتابعة في النظام
-                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1124,19 +1061,19 @@ export default function LoginPage() {
                       key={key}
                       variant="subtle"
                       interactive
-                      className={`!rounded-2xl transition-all ${
+                      className={`!rounded-xl transition-colors ${
                         isSelected
-                          ? "ring-2 ring-[#178A86] bg-[#E6F1EE]/65 dark:bg-[#0C4A4E]/60 border-[#178A86]/50"
-                          : "bg-white/70 dark:bg-[#07383B]/65"
+                          ? "ring-2 ring-[#178A86] bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 border-[#178A86]/50"
+                          : "bg-white dark:bg-[#07383B]"
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => handleAgencySelect(key as AgencyType)}
-                        className="w-full p-5 flex items-center sm:flex-col sm:text-center gap-4 sm:gap-3 cursor-pointer focus:outline-none rounded-2xl text-right"
+                        className="w-full p-5 flex items-center sm:flex-col sm:text-center gap-4 sm:gap-3 cursor-pointer focus:outline-none rounded-xl text-right"
                       >
                         <div
-                          className={`w-13 h-13 shrink-0 rounded-2xl border ${badgeClass} flex items-center justify-center shadow-2xs`}
+                          className={`w-12 h-12 shrink-0 rounded-xl border ${badgeClass} flex items-center justify-center`}
                         >
                           {icon}
                         </div>
@@ -1165,7 +1102,7 @@ export default function LoginPage() {
                   onClick={() => setIsAgencyOverlayOpen(false)}
                   className="hw-pill-btn !text-xs !px-6 !py-2"
                 >
-                  إلغاء والعودة
+                  إلغاء
                 </button>
               </div>
             </motion.div>

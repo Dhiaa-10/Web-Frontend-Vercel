@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   Search,
   Plus,
+  Check,
   CheckCircle2,
   XCircle,
   Edit3,
@@ -22,7 +23,6 @@ import {
   Phone,
   Mail,
   CreditCard,
-  Building,
   Shield,
   KeyRound,
   Lock,
@@ -53,6 +53,20 @@ const EMPTY_ASSIGN_FORM: AssignAdminDto = {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof (err as { message?: unknown }).message === "string" &&
+    (err as { message: string }).message
+  ) {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
 export default function OrganizationAdminsPage() {
   const router = useRouter();
   const { logout } = useAuth();
@@ -63,36 +77,29 @@ export default function OrganizationAdminsPage() {
   const [citizens, setCitizens] = useState<CitizenLookup[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // In-modal error states
   const [assignError, setAssignError] = useState<string | null>(null);
   const [transferError, setTransferError] = useState<string | null>(null);
 
-  // Filters
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrgFilter, setSelectedOrgFilter] = useState<string>("all");
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("all");
 
-  // Notifications
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
-  // Modal States
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isRelieveConfirmOpen, setIsRelieveConfirmOpen] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState<OrganizationAdmin | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Assign Form
   const [selectedOrgForAssign, setSelectedOrgForAssign] = useState<string>("");
   const [assignForm, setAssignForm] = useState<AssignAdminDto>({ ...EMPTY_ASSIGN_FORM });
 
-  // Transfer Branch Form
   const [transferBranchId, setTransferBranchId] = useState<string>("");
 
-  // SuperAdmin Transfer 2-Step Modal State
   const [isSuperAdminTransferOpen, setIsSuperAdminTransferOpen] = useState(false);
   const [saTransferStep, setSaTransferStep] = useState<1 | 2>(1);
   const [saCurrentNationalNumber, setSaCurrentNationalNumber] = useState("");
@@ -173,7 +180,7 @@ export default function OrganizationAdminsPage() {
       setBranches(branchesRes);
       setOrganizations(orgsRes.items);
       setCitizens(citizensRes);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error loading admins data:", err);
       setNotification({
         type: "error",
@@ -188,7 +195,6 @@ export default function OrganizationAdminsPage() {
     loadData();
   }, []);
 
-  // Update branch options when org changes in assign modal
   const assignableBranches = useMemo(() => {
     if (!selectedOrgForAssign) return [];
     return branches.filter(
@@ -196,24 +202,21 @@ export default function OrganizationAdminsPage() {
     );
   }, [branches, selectedOrgForAssign]);
 
-  // Reset branchId whenever selected organization changes
   useEffect(() => {
     setAssignForm((prev) => ({ ...prev, branchId: "" }));
   }, [selectedOrgForAssign]);
 
-  // Citizen lookup preview for SuperAdmin Transfer Step 2
   const matchedTransferTarget = useMemo(() => {
     const trimmed = saTargetNationalNumber.trim();
     if (trimmed.length < 5) return null;
     return citizens.find((c) => c.nationalNumber === trimmed) || null;
   }, [saTargetNationalNumber, citizens]);
 
-  // Step 1: Request SuperAdmin Transfer OTP
   const handleRequestSuperAdminTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     const natNum = saCurrentNationalNumber.trim();
     if (natNum.length !== 11) {
-      setSaTransferError("يجب إدخال الرقم الوطني للسوبر أدمن الحالي المكون من 11 رقماً.");
+      setSaTransferError("يجب إدخال الرقم الوطني للمشرف العام الحالي المكون من 11 رقماً.");
       return;
     }
     if (!saCurrentPassword) {
@@ -236,8 +239,8 @@ export default function OrganizationAdminsPage() {
       setSaOtpSentNotice(notice);
       toast.success(notice);
       setSaTransferStep(2);
-    } catch (err: any) {
-      const msg = err?.message || "فشل التحقق من البيانات أو إرسال رمز التحقق الأمني.";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "فشل التحقق من البيانات أو إرسال رمز التحقق الأمني.");
       setSaTransferError(msg);
       toast.error(msg);
     } finally {
@@ -245,18 +248,17 @@ export default function OrganizationAdminsPage() {
     }
   };
 
-  // Step 2: Confirm SuperAdmin Transfer & Immediately Logout
   const handleConfirmSuperAdminTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetNat = saTargetNationalNumber.trim();
     const otp = saOtpCode.trim();
 
     if (targetNat.length !== 11) {
-      setSaTransferError("يجب إدخال الرقم الوطني للسوبر أدمن الجديد المكون من 11 رقماً.");
+      setSaTransferError("يجب إدخال الرقم الوطني للمشرف العام الجديد المكون من 11 رقماً.");
       return;
     }
     if (!/^\d{6}$/.test(otp)) {
-      setSaTransferError("يجب إدخال رمز التحقق (OTP) المكون من 6 أرقام بالضبط.");
+      setSaTransferError("يجب إدخال رمز التحقق المكون من 6 أرقام بالضبط.");
       return;
     }
 
@@ -270,12 +272,12 @@ export default function OrganizationAdminsPage() {
 
       closeSuperAdminTransferModal();
       toast.success(
-        "تم نقل صلاحية السوبر أدمن بنجاح. تم إنهاء صلاحياتك السيادية وسيتم تسجيل خروجك الآن."
+        "تم نقل صلاحية المشرف العام بنجاح. تم إنهاء صلاحياتك وسيتم تسجيل خروجك الآن."
       );
       logout();
       router.replace("/login");
-    } catch (err: any) {
-      const msg = err?.message || "فشلت عملية تأكيد نقل صلاحية السوبر أدمن.";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "فشلت عملية تأكيد نقل صلاحية المشرف العام.");
       setSaTransferError(msg);
       toast.error(msg);
     } finally {
@@ -283,21 +285,18 @@ export default function OrganizationAdminsPage() {
     }
   };
 
-  // Citizen hint for assign form
   const matchedCitizen = useMemo(() => {
     const trimmed = assignForm.nationalNumber.trim();
     if (trimmed.length < 5) return null;
     return citizens.find((c) => c.nationalNumber === trimmed) || null;
   }, [assignForm.nationalNumber, citizens]);
 
-  // Existing admin lookup for assign form (detect if citizen was previously an admin or is relieved)
   const matchedAdmin = useMemo(() => {
     const trimmed = assignForm.nationalNumber.trim();
     if (trimmed.length < 5) return null;
     return admins.find((a) => a.nationalNumber === trimmed) || null;
   }, [assignForm.nationalNumber, admins]);
 
-  // Handle Assign Admin
   const handleAssignAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignForm.nationalNumber || !assignForm.branchId) return;
@@ -311,7 +310,7 @@ export default function OrganizationAdminsPage() {
       });
 
       const successMsg = matchedAdmin && !matchedAdmin.isActive
-        ? `تمت إعادة تعيين وتكليف المدير ${matchedAdmin.fullName} بنجاح للفرع المختار.`
+        ? `تمت إعادة تكليف المدير ${matchedAdmin.fullName} بنجاح للفرع المختار.`
         : `تم تكليف المدير بنجاح ومنحه صلاحيات الإدارة للفرع.`;
 
       toast.success(successMsg);
@@ -321,8 +320,8 @@ export default function OrganizationAdminsPage() {
       });
       closeAssignModal();
       await loadData();
-    } catch (err: any) {
-      const msg = err?.message || "فشلت عملية تكليف المدير في الخادم.";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "فشلت عملية تكليف المدير في الخادم.");
       setAssignError(msg);
       toast.error(msg);
       setNotification({
@@ -334,7 +333,6 @@ export default function OrganizationAdminsPage() {
     }
   };
 
-  // Handle Transfer Branch (or transfer + restore if relieved)
   const handleTransferAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAdmin || !transferBranchId) return;
@@ -346,13 +344,13 @@ export default function OrganizationAdminsPage() {
         branchId: transferBranchId,
       });
 
-      // If the admin was relieved, also reactivate their admin role in the new branch
+      // Reactivate relieved admin role after moving them to a new branch
       if (!selectedAdmin.isActive) {
         await adminService.restoreAdmin(selectedAdmin.employeeId);
       }
 
       const successMsg = !selectedAdmin.isActive
-        ? `تمت إعادة تعيين وتكليف المدير ${selectedAdmin.fullName} في الفرع الجديد بنجاح.`
+        ? `تمت إعادة تكليف المدير ${selectedAdmin.fullName} في الفرع الجديد بنجاح.`
         : `تم نقل المدير ${selectedAdmin.fullName} إلى الفرع الجديد بنجاح.`;
 
       toast.success(successMsg);
@@ -362,8 +360,8 @@ export default function OrganizationAdminsPage() {
       });
       closeTransferModal();
       await loadData();
-    } catch (err: any) {
-      const msg = err?.message || "فشلت عملية نقل المدير.";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "فشلت عملية نقل المدير.");
       setTransferError(msg);
       toast.error(msg);
       setNotification({
@@ -375,7 +373,6 @@ export default function OrganizationAdminsPage() {
     }
   };
 
-  // Handle Relieve Admin
   const handleRelieveAdmin = async () => {
     if (!selectedAdmin) return;
 
@@ -384,22 +381,21 @@ export default function OrganizationAdminsPage() {
       await adminService.removeAdmin(selectedAdmin.employeeId);
       setNotification({
         type: "success",
-        message: `تم إعفاء ${selectedAdmin.fullName} من إدارة الفرع بنجاح. يمكنك إعادة تعيينه أو تكليفه لاحقاً في أي وقت.`,
+        message: `تم إعفاء ${selectedAdmin.fullName} من إدارة الفرع بنجاح.`,
       });
       setIsRelieveConfirmOpen(false);
       setSelectedAdmin(null);
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
-        message: err?.message || "فشلت عملية إعفاء المدير.",
+        message: getErrorMessage(err, "فشلت عملية إعفاء المدير."),
       });
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Handle Restore Admin
   const handleRestoreAdmin = async (admin: OrganizationAdmin) => {
     setSubmitting(true);
     try {
@@ -409,17 +405,16 @@ export default function OrganizationAdminsPage() {
         message: `تمت استعادة صلاحيات الإدارة وإعادة تكليف المدير ${admin.fullName} لفرع (${admin.branchName}) بنجاح.`,
       });
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNotification({
         type: "error",
-        message: err?.message || "فشلت عملية استعادة الصلاحيات.",
+        message: getErrorMessage(err, "فشلت عملية استعادة الصلاحيات."),
       });
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Filtered Admins
   const filteredAdmins = useMemo(() => {
     return admins.filter((a) => {
       const matchesSearch =
@@ -445,20 +440,19 @@ export default function OrganizationAdminsPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-      {/* Header Bento Card */}
-      <BentoCard className="rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <BentoCard className="rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-[11px] font-bold text-[#052F31] dark:text-[#BFE5DF] tracking-wide">
-              الإشراف والرقابة السيادية
+              الإشراف والرقابة المركزية
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
             تكليف وإدارة مدراء الفروع
           </h1>
           <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
-            إسناد قيادة فروع الهيئات الحكومية (الأحوال المدنية، الجوازات، المرور، المستشفيات) وضبط صلاحياتهم.
+            إسناد قيادة فروع الهيئات الحكومية وضبط صلاحيات المدراء.
           </p>
         </div>
 
@@ -478,7 +472,7 @@ export default function OrganizationAdminsPage() {
             className="hw-pill-btn border-amber-400/50 dark:border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
           >
             <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-300" />
-            <span>نقل صلاحية السوبر أدمن</span>
+            <span>نقل صلاحية المشرف العام</span>
           </button>
           <button
             type="button"
@@ -491,7 +485,6 @@ export default function OrganizationAdminsPage() {
         </div>
       </BentoCard>
 
-      {/* Notification Banner */}
       <AnimatePresence>
         {notification && (
           <motion.div
@@ -499,7 +492,7 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
+            className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
               notification.type === "success"
                 ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/25"
                 : "bg-rose-500/10 text-rose-800 dark:text-rose-200 border-rose-500/25"
@@ -524,87 +517,65 @@ export default function OrganizationAdminsPage() {
         )}
       </AnimatePresence>
 
-      {/* KPI Stats Cards */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                إجمالي المدراء المكلفين
-              </div>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={admins.length} />
-              </div>
-              <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                مسجلين رسمياً في النظام
-              </div>
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
+            <div className="text-xs font-bold text-[#456A6D] dark:text-[#93B4B1] mb-2">
+              إجمالي المدراء المكلفين
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-sky-500/12 text-sky-700 dark:text-sky-300 flex items-center justify-center">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={admins.length} />
+            </div>
+            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-2">
+              مسجلون رسمياً في النظام
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                المدراء على رأس العمل
-              </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300">
-                <AnimatedCounter value={admins.filter((a) => a.isActive).length} />
-              </div>
-              <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                يمارسون الصلاحيات التشغيلية
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+              المدراء على رأس العمل
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <UserCheck className="w-6 h-6" />
+            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums">
+              <AnimatedCounter value={admins.filter((a) => a.isActive).length} />
+            </div>
+            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+              يمارسون الصلاحيات التشغيلية
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                الفروع الحكومية النشطة
-              </div>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={branches.filter((b) => b.isActive).length} />
-              </div>
-              <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                عبر كافة الهيئات السيادية
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+              الفروع الحكومية النشطة
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <Building className="w-6 h-6" />
+            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={branches.filter((b) => b.isActive).length} />
+            </div>
+            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+              عبر كافة الهيئات الحكومية
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                المواطنين في السجل المركزي
-              </div>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={citizens.length} />
-              </div>
-              <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                متاحين للترقية والتكليف
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+              المواطنون في السجل المركزي
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#F1F6F4] dark:bg-[#147A77]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <CreditCard className="w-6 h-6" />
+            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={citizens.length} />
+            </div>
+            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+              متاحون للتكليف
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Filter and Search Bar */}
-      <BentoCard className="p-4 rounded-2xl flex flex-col lg:flex-row items-center justify-between gap-4">
+      <BentoCard className="p-4 rounded-xl flex flex-col lg:flex-row items-center justify-between gap-4">
         <div className="relative w-full lg:w-96">
           <Search className="w-4 h-4 text-[#6D898A] dark:text-[#93B4B1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -617,7 +588,6 @@ export default function OrganizationAdminsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
-          {/* Org Filter */}
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]">الهيئة:</span>
             <select
@@ -625,7 +595,7 @@ export default function OrganizationAdminsPage() {
               onChange={(e) => setSelectedOrgFilter(e.target.value)}
               className="hw-glass-subtle text-xs py-2 px-3 rounded-xl focus:outline-hidden text-[#163D42] dark:text-[#F1F6F4]"
             >
-              <option value="all">كافة الهيئات السيادية</option>
+              <option value="all">كافة الهيئات الحكومية</option>
               {organizations.map((org) => (
                 <option key={org.id} value={org.name}>
                   {org.name}
@@ -634,7 +604,6 @@ export default function OrganizationAdminsPage() {
             </select>
           </div>
 
-          {/* Status Filter Pills */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {[
               { value: "all", label: "الكل" },
@@ -655,23 +624,19 @@ export default function OrganizationAdminsPage() {
         </div>
       </BentoCard>
 
-      {/* Admins Table */}
-      <div className="hw-table-wrap rounded-3xl">
+      <div className="hw-table-wrap rounded-xl">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#93B4B1]">
             <Loader2 className="w-8 h-8 animate-spin text-[#147A77] mb-3" />
-            <p className="text-xs">جاري جلب سجلات مدراء الفروع من الخادم المركزي...</p>
+            <p className="text-xs">جاري تحميل سجلات مدراء الفروع...</p>
           </div>
         ) : filteredAdmins.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#93B4B1]">
             <Shield className="w-12 h-12 text-slate-300 dark:text-[#BFE5DF]/30 mb-3" />
             <p className="text-sm font-bold text-[#163D42] dark:text-[#F1F6F4]">
-              لا يوجد مدراء فروع مطابقين للبحث
-            </p>
-            <p className="text-xs mt-1">
               {searchTerm || selectedOrgFilter !== "all" || selectedStatusFilter !== "all"
-                ? "جرب تعديل خيارات البحث أو التصفية"
-                : "يمكنك تكليف مدير فرع جديد بالنقر على زر التكليف أعلاه"}
+                ? "لا يوجد مدراء فروع مطابقون للبحث"
+                : "لا يوجد مدراء فروع مسجلون حالياً"}
             </p>
           </div>
         ) : (
@@ -690,7 +655,6 @@ export default function OrganizationAdminsPage() {
               <tbody>
                 {filteredAdmins.map((admin) => (
                   <tr key={admin.employeeId}>
-                    {/* Admin Name & Avatar */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] font-bold flex items-center justify-center text-xs shrink-0 border border-[#052F31]/10 dark:border-[#BFE5DF]/20">
@@ -702,7 +666,7 @@ export default function OrganizationAdminsPage() {
                           </div>
                           <div className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-1 mt-0.5 whitespace-nowrap">
                             <span>تاريخ التعيين:</span>
-                            <span dir="ltr" className="font-mono">
+                            <span dir="ltr" className="font-mono tabular-nums">
                               {formatDate(admin.createdAt)}
                             </span>
                           </div>
@@ -710,14 +674,12 @@ export default function OrganizationAdminsPage() {
                       </div>
                     </td>
 
-                    {/* National Number */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="font-mono bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/15 px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#BFE5DF] text-[11px] font-semibold">
+                      <span className="font-mono tabular-nums bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/15 px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#BFE5DF] text-[11px] font-semibold">
                         {admin.nationalNumber}
                       </span>
                     </td>
 
-                    {/* Org & Branch */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4] flex items-center gap-1.5">
@@ -730,13 +692,12 @@ export default function OrganizationAdminsPage() {
                       </div>
                     </td>
 
-                    {/* Contact */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex flex-col gap-0.5 text-[11px] text-[#456A6D] dark:text-[#93B4B1]">
                         {admin.phoneNumber && (
                           <span className="flex items-center gap-1">
                             <Phone className="w-3 h-3 opacity-70" />
-                            <span dir="ltr">{admin.phoneNumber}</span>
+                            <span dir="ltr" className="tabular-nums">{admin.phoneNumber}</span>
                           </span>
                         )}
                         {admin.email && (
@@ -748,7 +709,6 @@ export default function OrganizationAdminsPage() {
                       </div>
                     </td>
 
-                    {/* Status */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {admin.isActive ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
@@ -763,7 +723,6 @@ export default function OrganizationAdminsPage() {
                       )}
                     </td>
 
-                    {/* Actions */}
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
                         {admin.isActive ? (
@@ -823,7 +782,6 @@ export default function OrganizationAdminsPage() {
         )}
       </div>
 
-      {/* Modal: Assign New Branch Admin */}
       <AnimatePresence>
         {isAssignModalOpen && (
           <motion.div
@@ -838,11 +796,11 @@ export default function OrganizationAdminsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
             >
               <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-2xl">
+                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-lg">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
@@ -864,10 +822,9 @@ export default function OrganizationAdminsPage() {
               </div>
 
               <form onSubmit={handleAssignAdmin} autoComplete="off" className="p-5 space-y-4">
-                {/* Select Organization */}
                 <div>
                   <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                    1. الهيئة الحكومية التابع لها الفرع
+                    الهيئة الحكومية *
                   </label>
                   <select
                     required
@@ -884,18 +841,17 @@ export default function OrganizationAdminsPage() {
                   </select>
                 </div>
 
-                {/* Select Branch */}
                 <div>
                   <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                    2. الفرع المطلوب إسناد إدارته
+                    الفرع *
                   </label>
                   {!selectedOrgForAssign ? (
                     <div className="p-3 bg-[#F1F6F4] dark:bg-[#07383B] text-[#6D898A] dark:text-[#93B4B1] text-xs rounded-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/15">
-                      اختر الهيئة الحكومية أولاً لعرض الفروع النشطة المتاحة.
+                      اختر الهيئة الحكومية أولاً.
                     </div>
                   ) : assignableBranches.length === 0 ? (
                     <div className="p-3 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs rounded-xl border border-amber-500/25">
-                      لا توجد فروع نشطة متاحة لهذه الهيئة. يرجى إنشاء فرع أولاً من صفحة الهيئات.
+                      لا توجد فروع نشطة متاحة لهذه الهيئة.
                     </div>
                   ) : (
                     <select
@@ -909,17 +865,16 @@ export default function OrganizationAdminsPage() {
                       <option value="">اختر الفرع...</option>
                       {assignableBranches.map((branch) => (
                         <option key={branch.id} value={branch.id}>
-                          {branch.branchName} — {branch.governorate} ({branch.district})
+                          {branch.branchName} - {branch.governorate} ({branch.district})
                         </option>
                       ))}
                     </select>
                   )}
                 </div>
 
-                {/* Citizen National Number */}
                 <div>
                   <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                    3. الرقم الوطني للمواطن المرشح للإدارة
+                    الرقم الوطني للمواطن *
                   </label>
                   <div className="relative">
                     <input
@@ -938,7 +893,6 @@ export default function OrganizationAdminsPage() {
                     يجب أن يكون المواطن مسجلاً في السجل المدني ويمتلك حساب مستخدم نشط.
                   </span>
 
-                  {/* Live Lookup Match Banner: Citizen */}
                   {matchedCitizen && !matchedAdmin && (
                     <div className="mt-2.5 p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/25 flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -958,7 +912,6 @@ export default function OrganizationAdminsPage() {
                     </div>
                   )}
 
-                  {/* Match Banner: Prior or Relieved Admin */}
                   {matchedAdmin && (
                     <div
                       className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between ${
@@ -982,10 +935,10 @@ export default function OrganizationAdminsPage() {
                             )
                           </div>
                           <div className="text-[10px] opacity-80">
-                            الفرع المسجل له: {matchedAdmin.branchName} —{" "}
+                            الفرع المسجل له: {matchedAdmin.branchName} -{" "}
                             {matchedAdmin.organizationName}
                             {!matchedAdmin.isActive &&
-                              " • سيتم إعادة تعيينه وترقيته للفرع الجديد فوراً."}
+                              " • سيتم إعادة تكليفه للفرع الجديد."}
                           </div>
                         </div>
                       </div>
@@ -1001,7 +954,6 @@ export default function OrganizationAdminsPage() {
                     </div>
                   )}
 
-                  {/* In-Modal Error Alert Banner */}
                   {assignError && (
                     <div className="mt-3 p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
                       <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -1046,7 +998,6 @@ export default function OrganizationAdminsPage() {
         )}
       </AnimatePresence>
 
-      {/* Modal: Transfer Branch */}
       <AnimatePresence>
         {isTransferModalOpen && selectedAdmin && (
           <motion.div
@@ -1061,11 +1012,11 @@ export default function OrganizationAdminsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
             >
               <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-2xl">
+                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-lg">
                     <Edit3 className="w-5 h-5" />
                   </div>
                   <div>
@@ -1096,7 +1047,7 @@ export default function OrganizationAdminsPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                    اختر الفرع الجديد المطلوب نقل المدير إليه:
+                    الفرع الجديد *
                   </label>
                   <select
                     value={transferBranchId}
@@ -1107,13 +1058,12 @@ export default function OrganizationAdminsPage() {
                       .filter((b) => b.isActive)
                       .map((branch) => (
                         <option key={branch.id} value={branch.id}>
-                          {branch.branchName} — {branch.organizationName || branch.governorate}
+                          {branch.branchName} - {branch.organizationName || branch.governorate}
                         </option>
                       ))}
                   </select>
                 </div>
 
-                {/* In-Modal Error Alert Banner */}
                 {transferError && (
                   <div className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -1157,7 +1107,6 @@ export default function OrganizationAdminsPage() {
         )}
       </AnimatePresence>
 
-      {/* Confirmation Modal: Relieve Admin */}
       <AnimatePresence>
         {isRelieveConfirmOpen && selectedAdmin && (
           <motion.div
@@ -1172,10 +1121,10 @@ export default function OrganizationAdminsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
             >
               <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center gap-3 bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
-                <div className="p-3 bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-2xl">
+                <div className="p-3 bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-lg">
                   <AlertCircle className="w-6 h-6" />
                 </div>
                 <div>
@@ -1196,7 +1145,7 @@ export default function OrganizationAdminsPage() {
                   <strong className="text-[#052F31] dark:text-white">{selectedAdmin.branchName}</strong>؟
                 </p>
                 <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/25 text-amber-800 dark:text-amber-200 text-[11px] leading-relaxed">
-                  ملاحظة: سيتم إسقاط صلاحيات الإدارة (Admin) فقط، وسيظل المستخدم محتفظاً بسجله كموظف اعتيادي ومواطن في النظام. يمكن إعادة تكليفه لاحقاً في أي وقت.
+                  تُسقط صلاحيات الإدارة فقط، ويظل المستخدم محتفظاً بسجله كموظف ومواطن في النظام.
                 </div>
               </div>
 
@@ -1212,7 +1161,7 @@ export default function OrganizationAdminsPage() {
                   type="button"
                   disabled={submitting}
                   onClick={handleRelieveAdmin}
-                  className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -1229,7 +1178,6 @@ export default function OrganizationAdminsPage() {
         )}
       </AnimatePresence>
 
-      {/* High-Security 2-Step Modal: Transfer SuperAdmin Privileges */}
       <AnimatePresence>
         {isSuperAdminTransferOpen && (
           <motion.div
@@ -1244,20 +1192,19 @@ export default function OrganizationAdminsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
             >
-              {/* Modal Header */}
-              <div className="p-5 border-b border-rose-500/15 bg-gradient-to-l from-amber-500/10 via-transparent to-rose-500/10 flex items-center justify-between">
+              <div className="p-5 border-b border-rose-500/15 bg-rose-500/8 dark:bg-rose-950/30 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-rose-500/15 text-rose-700 dark:text-rose-300 rounded-2xl border border-rose-500/25">
+                  <div className="p-2.5 bg-rose-500/15 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-500/25">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-base font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
-                      نقل صلاحية السوبر أدمن
+                      نقل صلاحية المشرف العام
                     </h3>
                     <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
-                      إجراء أمني سيادي عالي الحساسية — خطوتان للتحقق
+                      إجراء أمني عالي الحساسية - خطوتان للتحقق
                     </p>
                   </div>
                 </div>
@@ -1271,7 +1218,6 @@ export default function OrganizationAdminsPage() {
                 </button>
               </div>
 
-              {/* Step Indicator */}
               <div className="px-5 pt-4 pb-2 flex items-center gap-3 text-xs">
                 <div
                   className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
@@ -1287,9 +1233,9 @@ export default function OrganizationAdminsPage() {
                         : "bg-emerald-600 text-white"
                     }`}
                   >
-                    {saTransferStep === 1 ? "1" : "✓"}
+                    {saTransferStep === 1 ? "1" : <Check className="w-3 h-3" />}
                   </span>
-                  <span>1. التحقق من الهوية</span>
+                  <span>التحقق من الهوية</span>
                 </div>
                 <div
                   className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
@@ -1307,7 +1253,7 @@ export default function OrganizationAdminsPage() {
                   >
                     2
                   </span>
-                  <span>2. تأكيد النقل برمز OTP</span>
+                  <span>تأكيد النقل برمز التحقق</span>
                 </div>
               </div>
 
@@ -1317,22 +1263,20 @@ export default function OrganizationAdminsPage() {
                   autoComplete="off"
                   className="p-5 space-y-4"
                 >
-                  {/* Permanent Revocation Warning */}
                   <div className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-900 dark:text-rose-200">
                     <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 leading-relaxed">
                       <p className="font-bold">تحذير أمني دائم وغير قابل للتراجع:</p>
                       <p className="text-[11px] text-rose-800 dark:text-rose-200/90">
-                        نقل صلاحية المشرف العام (SuperAdmin) سيؤدي إلى سحب صلاحيات السوبر أدمن من
-                        حسابك بشكل دائم ونهائي فور التأكيد، وسيتم تسجيل خروجك مباشرة من النظام.
+                        نقل صلاحية المشرف العام سيؤدي إلى سحب الصلاحيات من حسابك بشكل دائم ونهائي
+                        فور التأكيد، وسيتم تسجيل خروجك مباشرة من النظام.
                       </p>
                     </div>
                   </div>
 
-                  {/* Current SuperAdmin National Number */}
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                      الرقم الوطني للسوبر أدمن الحالي *
+                      الرقم الوطني للمشرف العام الحالي *
                     </label>
                     <div className="relative">
                       <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1353,7 +1297,6 @@ export default function OrganizationAdminsPage() {
                     </div>
                   </div>
 
-                  {/* Current Password with Show/Hide Toggle */}
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
                       كلمة المرور الحالية *
@@ -1364,7 +1307,7 @@ export default function OrganizationAdminsPage() {
                         type={saShowPassword ? "text" : "password"}
                         required
                         autoComplete="off"
-                        placeholder="أدخل كلمة المرور الحالية لتأكيد هويتك"
+                        placeholder="أدخل كلمة المرور الحالية"
                         value={saCurrentPassword}
                         onChange={(e) => setSaCurrentPassword(e.target.value)}
                         className="w-full text-xs py-2.5 pr-9 pl-10 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
@@ -1383,11 +1326,10 @@ export default function OrganizationAdminsPage() {
                       </button>
                     </div>
                     <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                      سيتم إرسال رمز تحقق أمني (OTP) مكون من 6 أرقام إلى بريدك الإلكتروني المسجل.
+                      سيتم إرسال رمز تحقق أمني مكون من 6 أرقام إلى بريدك الإلكتروني المسجل.
                     </p>
                   </div>
 
-                  {/* Error Alert */}
                   {saTransferError && (
                     <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
                       <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -1418,7 +1360,7 @@ export default function OrganizationAdminsPage() {
                         saCurrentNationalNumber.trim().length !== 11 ||
                         !saCurrentPassword
                       }
-                      className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       {saTransferSubmitting ? (
                         <>
@@ -1428,7 +1370,7 @@ export default function OrganizationAdminsPage() {
                       ) : (
                         <>
                           <KeyRound className="w-3.5 h-3.5" />
-                          <span>إرسال رمز التحقق (OTP)</span>
+                          <span>إرسال رمز التحقق</span>
                         </>
                       )}
                     </button>
@@ -1440,7 +1382,6 @@ export default function OrganizationAdminsPage() {
                   autoComplete="off"
                   className="p-5 space-y-4"
                 >
-                  {/* OTP Dispatched Notice */}
                   <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 leading-relaxed">
@@ -1455,10 +1396,9 @@ export default function OrganizationAdminsPage() {
                     </div>
                   </div>
 
-                  {/* Target New SuperAdmin National Number */}
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                      الرقم الوطني للسوبر أدمن الجديد *
+                      الرقم الوطني للمشرف العام الجديد *
                     </label>
                     <div className="relative">
                       <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1498,10 +1438,9 @@ export default function OrganizationAdminsPage() {
                     )}
                   </div>
 
-                  {/* 6-digit OTP Code */}
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                      رمز التحقق الأمني (OTP — 6 أرقام) *
+                      رمز التحقق الأمني (6 أرقام) *
                     </label>
                     <div className="relative">
                       <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1522,7 +1461,6 @@ export default function OrganizationAdminsPage() {
                     </div>
                   </div>
 
-                  {/* Error Alert */}
                   {saTransferError && (
                     <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
                       <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
@@ -1567,7 +1505,7 @@ export default function OrganizationAdminsPage() {
                           saTargetNationalNumber.trim().length !== 11 ||
                           saOtpCode.trim().length !== 6
                         }
-                        className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {saTransferSubmitting ? (
                           <>

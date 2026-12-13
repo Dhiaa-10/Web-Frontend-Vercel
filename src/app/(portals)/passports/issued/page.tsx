@@ -5,7 +5,6 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   BookOpenCheck,
   Search,
-  ShieldCheck,
   ShieldAlert,
   Building2,
   QrCode,
@@ -22,7 +21,6 @@ import {
   Camera,
   Loader2,
   User,
-  Clock,
 } from "lucide-react";
 import { passportsService } from "@/lib/api/passportsService";
 import { filesService } from "@/lib/api/filesService";
@@ -68,15 +66,12 @@ export default function IssuedPassportsPage() {
   const [qrModalPassport, setQrModalPassport] = useState<PassportRecord | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Modals state
   const [issueModalOpen, setIssueModalOpen] = useState(false);
   const [renewModalOpen, setRenewModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
-  // Issue Passport Form
   const [issueForm, setIssueForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
 
-  // Renew Passport Form
   const [renewForm, setRenewForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
 
   const openIssueModal = () => {
@@ -140,12 +135,10 @@ export default function IssuedPassportsPage() {
     }
   };
 
-  // History state
   const [historyNationalNumber, setHistoryNationalNumber] = useState("");
   const [historyRecords, setHistoryRecords] = useState<PassportRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  // Action status / feedback
   const [actionLoading, setActionLoading] = useState(false);
   const [alertFeedback, setAlertFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -183,7 +176,6 @@ export default function IssuedPassportsPage() {
 
   useAutoRefresh(loadPassports);
 
-  // Filter passports by branch unless SUPER_ADMIN or user selected "all"
   const branchPassports = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return passports;
@@ -246,9 +238,9 @@ export default function IssuedPassportsPage() {
       );
       closeIssueModal();
       await loadPassports();
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
-        typeof err?.message === "string"
+        err instanceof Error && err.message
           ? err.message
           : "فشل إصدار جواز السفر. تأكد من صحة الرقم الوطني وعدم وجود جواز سارٍ";
       showAlertFeedback("error", msg);
@@ -286,9 +278,9 @@ export default function IssuedPassportsPage() {
       );
       closeRenewModal();
       await loadPassports();
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
-        typeof err?.message === "string"
+        err instanceof Error && err.message
           ? err.message
           : "فشل تجديد جواز السفر. تأكد من وجود سجل للجواز سابقاً";
       showAlertFeedback("error", msg);
@@ -303,12 +295,11 @@ export default function IssuedPassportsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Glass Header */}
-      <BentoCard className="p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>السجل الحي العام للجوازات الإلكترونية الصادرة</span>
+            <span>السجل العام للجوازات الإلكترونية الصادرة</span>
           </div>
           <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
             سجل الجوازات الإلكترونية المعتمدة
@@ -353,74 +344,64 @@ export default function IssuedPassportsPage() {
         </div>
       </BentoCard>
 
-      {/* KPI Bento Strip */}
-      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                إجمالي الجوازات بالنطاق
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={branchPassports.length} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <BookOpenCheck className="w-5 h-5" />
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="p-5 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              إجمالي الجوازات بالنطاق
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+              <AnimatedCounter value={branchPassports.length} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                جوازات سارية المفعول
-              </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 mt-0.5">
-                <AnimatedCounter value={activeCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
-              <ShieldCheck className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              جوازات سارية المفعول
+            </span>
+            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={activeCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                منتهية أو ملغاة
-              </span>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-300 mt-0.5">
-                <AnimatedCounter value={expiredOrCanceledCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300">
-              <Clock className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              منتهية أو ملغاة
+            </span>
+            <div className="text-2xl font-bold text-amber-600 dark:text-amber-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={expiredOrCanceledCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-4 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
-                مدرجة بقائمة الحظر
-              </span>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-300 mt-0.5">
-                <AnimatedCounter value={bannedCount} />
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-300">
-              <ShieldAlert className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+              مدرجة بقائمة الحظر
+            </span>
+            <div className="text-2xl font-bold text-rose-600 dark:text-rose-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={bannedCount} />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Alert Feedback Toast */}
       <AnimatePresence>
         {alertFeedback && (
           <motion.div
@@ -428,7 +409,7 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold border backdrop-blur-md ${
+            className={`p-4 rounded-xl shadow-lg flex items-center justify-between text-xs font-semibold border backdrop-blur-md ${
               alertFeedback.type === "success"
                 ? "bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 border-emerald-500/25"
                 : "bg-rose-500/10 text-rose-900 dark:text-rose-200 border-rose-500/25"
@@ -456,8 +437,7 @@ export default function IssuedPassportsPage() {
         )}
       </AnimatePresence>
 
-      {/* Filter and Search Bar */}
-      <BentoCard variant="subtle" className="p-4 rounded-2xl flex flex-col lg:flex-row items-center justify-between gap-4">
+      <BentoCard variant="subtle" className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col lg:flex-row items-center justify-between gap-4">
         <div className="relative w-full lg:w-80">
           <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
           <input
@@ -498,9 +478,9 @@ export default function IssuedPassportsPage() {
 
           {[
             { label: "كافة الجوازات", value: "all" },
-            { label: "سارية المفعول (Active)", value: "Active" },
-            { label: "منتهية الصلاحية (Expired)", value: "Expired" },
-            { label: "ملغاة أو تالفة (Canceled)", value: "Canceled" },
+            { label: "سارية المفعول", value: "Active" },
+            { label: "منتهية الصلاحية", value: "Expired" },
+            { label: "ملغاة أو تالفة", value: "Canceled" },
           ].map((tab) => (
             <button
               key={tab.value}
@@ -516,17 +496,16 @@ export default function IssuedPassportsPage() {
         </div>
       </BentoCard>
 
-      {/* Passports Grid */}
       {loading ? (
-        <BentoCard className="py-16 rounded-3xl text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 flex flex-col items-center gap-2">
+        <BentoCard className="py-16 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 flex flex-col items-center gap-2">
           <RefreshCw className="w-6 h-6 animate-spin text-[#147A77] dark:text-[#BFE5DF]" />
-          <span>جاري تحميل سجلات الجوازات الحية...</span>
+          <span>جاري تحميل سجلات الجوازات...</span>
         </BentoCard>
       ) : branchPassports.length === 0 ? (
-        <BentoCard className="py-16 rounded-3xl text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <BentoCard className="py-16 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
           {user?.role !== "SUPER_ADMIN"
             ? "لا توجد جوازات صادرة من هذا الفرع مطابقة لمعايير البحث."
-            : "لا توجد جوازات مطابقة لمعايير البحث في قاعدة البيانات."}
+            : "لا توجد جوازات مطابقة لمعايير البحث."}
         </BentoCard>
       ) : (
         <StaggerGrid
@@ -537,10 +516,9 @@ export default function IssuedPassportsPage() {
             <StaggerItem key={pass.id}>
               <BentoCard
                 interactive
-                className="rounded-3xl p-5 h-full flex flex-col justify-between group"
+                className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 h-full flex flex-col justify-between group"
               >
                 <div>
-                  {/* Card Top */}
                   <div className="flex items-start justify-between gap-3 mb-3.5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-14 rounded-xl bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden shrink-0 relative flex items-center justify-center">
@@ -569,10 +547,10 @@ export default function IssuedPassportsPage() {
                         <h4 className="text-xs font-bold text-[#163D42] dark:text-white group-hover:text-[#0C4A4E] dark:group-hover:text-[#BFE5DF] transition-colors">
                           {pass.fullName}
                         </h4>
-                        <p className="text-[11px] font-mono text-[#0C4A4E] dark:text-[#BFE5DF] font-bold mt-0.5">
+                        <p className="text-[11px] font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold mt-0.5">
                           {pass.passportNumber}
                         </p>
-                        <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-mono">
+                        <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-mono tabular-nums">
                           رقم وطني: {pass.nationalNumber}
                         </p>
                       </div>
@@ -595,7 +573,6 @@ export default function IssuedPassportsPage() {
                     </span>
                   </div>
 
-                  {/* Details */}
                   <div className="space-y-2 text-xs text-[#456A6D] dark:text-[#BFE5DF]/80">
                     <div className="flex items-center justify-between">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
@@ -617,7 +594,7 @@ export default function IssuedPassportsPage() {
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
                         تاريخ الانتهاء:
                       </span>
-                      <span className="font-mono text-[#163D42] dark:text-white" dir="ltr">
+                      <span className="font-mono tabular-nums text-[#163D42] dark:text-white" dir="ltr">
                         {formatDate(pass.expiryDate)}
                       </span>
                     </div>
@@ -631,7 +608,6 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                {/* Bottom inspect button */}
                 <div className="pt-3.5 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mt-4 flex items-center justify-between">
                   <button
                     onClick={() => handleOpenHistory(pass.nationalNumber)}
@@ -665,7 +641,6 @@ export default function IssuedPassportsPage() {
         </StaggerGrid>
       )}
 
-      {/* Modal: Issue New Passport */}
       <AnimatePresence>
         {issueModalOpen && (
           <motion.div
@@ -680,7 +655,7 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -734,15 +709,14 @@ export default function IssuedPassportsPage() {
                     <option value="" disabled>
                       اختر نوع الجواز...
                     </option>
-                    <option value="Regular">جواز سفر عادي (Regular)</option>
-                    <option value="Diplomatic">جواز سفر دبلوماسي (Diplomatic)</option>
-                    <option value="Special">جواز سفر خاص / مهمة (Special)</option>
+                    <option value="Regular">جواز سفر عادي</option>
+                    <option value="Diplomatic">جواز سفر دبلوماسي</option>
+                    <option value="Special">جواز سفر خاص / مهمة</option>
                   </select>
                 </div>
 
-                {/* Photo Upload with Live Preview */}
-                <div className="hw-glass-subtle rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-xl bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0 shadow-inner">
+                <div className="hw-glass-subtle rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
+                  <div className="relative w-20 h-24 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
                     {issueForm.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(issueForm.photoUrl)}
@@ -797,16 +771,12 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-sky-900 dark:text-sky-200 text-xs">
-                  <p className="font-semibold mb-1">ملاحظة نظامية:</p>
-                  <p className="text-[11px] opacity-85">
-                    سيتم التحقق آلياً من مطابقة السجل في السجل المدني وسلامة القيد الأمني قبل توليد رقم
-                    الجواز والشريحة الذكية المشفرة لمدة صلاحية 6 سنوات.
-                  </p>
+                <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-900 dark:text-sky-200 text-[11px] leading-relaxed">
+                  مدة صلاحية الجواز 6 سنوات بعد التحقق من السجل المدني والقيد الأمني.
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
@@ -835,7 +805,6 @@ export default function IssuedPassportsPage() {
         )}
       </AnimatePresence>
 
-      {/* Modal: Renew Passport */}
       <AnimatePresence>
         {renewModalOpen && (
           <motion.div
@@ -850,7 +819,7 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -859,10 +828,10 @@ export default function IssuedPassportsPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-[#163D42] dark:text-white text-base">
-                      تجديد جواز سفر منتهي أو شارِف
+                      تجديد جواز سفر
                     </h3>
                     <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
-                      إلغاء الجواز القديم وإصدار جواز سفر إلكتروني محدث لـ 6 سنوات
+                      إصدار جواز سفر إلكتروني مجدد لمدة 6 سنوات
                     </p>
                   </div>
                 </div>
@@ -904,15 +873,14 @@ export default function IssuedPassportsPage() {
                     <option value="" disabled>
                       اختر نوع الجواز...
                     </option>
-                    <option value="Regular">جواز سفر عادي (Regular)</option>
-                    <option value="Diplomatic">جواز سفر دبلوماسي (Diplomatic)</option>
-                    <option value="Special">جواز سفر خاص / مهمة (Special)</option>
+                    <option value="Regular">جواز سفر عادي</option>
+                    <option value="Diplomatic">جواز سفر دبلوماسي</option>
+                    <option value="Special">جواز سفر خاص / مهمة</option>
                   </select>
                 </div>
 
-                {/* Photo Upload with Live Preview */}
-                <div className="hw-glass-subtle rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-xl bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0 shadow-inner">
+                <div className="hw-glass-subtle rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
+                  <div className="relative w-20 h-24 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
                     {renewForm.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(renewForm.photoUrl)}
@@ -938,7 +906,7 @@ export default function IssuedPassportsPage() {
                         تحديث الصورة الشخصية للجواز (اختياري)
                       </label>
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-                        يمكنك رفع صورة جديدة للمواطن لاعتمادها في الجواز المجدد
+                        تُعتمد الصورة السابقة تلقائياً عند عدم الرفع.
                       </p>
                     </div>
 
@@ -967,16 +935,13 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-xs">
-                  <p className="font-semibold mb-1">تنبيه أمني وإجرائي:</p>
-                  <p className="text-[11px] opacity-85">
-                    سيتم تلقائياً تحويل حالة الجواز النشط القديم إلى منتهي/ملغي، وتوليد رقم وثيقة جديد
-                    وربط حركات المنافذ به.
-                  </p>
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
+                  <span className="font-bold">تنبيه: </span>
+                  يؤدي التجديد إلى إلغاء الجواز السابق تلقائياً وإصدار رقم وثيقة جديد.
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
@@ -1005,7 +970,6 @@ export default function IssuedPassportsPage() {
         )}
       </AnimatePresence>
 
-      {/* Modal: Citizen Passport Lifetime History */}
       <AnimatePresence>
         {historyModalOpen && (
           <motion.div
@@ -1020,7 +984,7 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-2xl w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-2xl w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -1058,7 +1022,7 @@ export default function IssuedPassportsPage() {
                   {historyRecords.map((rec) => (
                     <div
                       key={rec.id}
-                      className="hw-glass-subtle p-4 rounded-2xl flex items-center justify-between gap-4"
+                      className="hw-glass-subtle p-4 rounded-xl flex items-center justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center gap-2 mb-1">
@@ -1089,7 +1053,7 @@ export default function IssuedPassportsPage() {
                         </div>
                       </div>
 
-                      <div className="text-left text-xs font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <div className="text-left text-xs font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
                         <div>
                           إصدار: <span dir="ltr">{formatDate(rec.issueDate)}</span>
                         </div>
@@ -1115,7 +1079,6 @@ export default function IssuedPassportsPage() {
         )}
       </AnimatePresence>
 
-      {/* Electronic Passport Digital Replica Modal */}
       <AnimatePresence>
         {ePassportModalOpen && selectedPassport && (
           <motion.div
@@ -1130,9 +1093,8 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.26, ease: EASE_SMOOTH }}
-              className="hw-hero-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-6 shadow-2xl relative overflow-hidden"
+              className="hw-hero-card rounded-xl p-6 sm:p-8 max-w-2xl w-full space-y-6 shadow-2xl relative overflow-hidden"
             >
-              {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-[#BFE5DF]/20 pb-4 relative z-10">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#0C4A4E] flex items-center justify-center p-1.5 border border-[#BFE5DF]/30">
@@ -1140,7 +1102,7 @@ export default function IssuedPassportsPage() {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-white">
-                      جواز سفر إلكتروني يمني رسمي (e-Passport)
+                      جواز سفر إلكتروني يمني
                     </h3>
                     <p className="text-[11px] text-[#BFE5DF]">
                       REPUBLIC OF YEMEN • PASSPORT • مصلحة الهجرة والجوازات
@@ -1156,9 +1118,7 @@ export default function IssuedPassportsPage() {
                 </button>
               </div>
 
-              {/* Passport Data Page Visual Replica */}
-              <div className="bg-gradient-to-br from-[#f8fafc] to-[#e2e8f0] text-gray-900 rounded-2xl p-6 shadow-inner border-2 border-amber-400/60 relative z-10 space-y-5">
-                {/* Header inside passport */}
+              <div className="bg-[#f8fafc] text-gray-900 rounded-xl p-6 border-2 border-amber-400/60 relative z-10 space-y-5">
                 <div className="flex items-center justify-between border-b border-gray-300 pb-3">
                   <div>
                     <div className="text-[11px] font-bold text-[#052F31]">
@@ -1170,15 +1130,14 @@ export default function IssuedPassportsPage() {
                   </div>
                   <div className="text-right">
                     <div className="text-[10px] text-gray-500">رقم الجواز / Passport No.</div>
-                    <div className="text-base font-black font-mono text-[#052F31]">
+                    <div className="text-base font-black font-mono tabular-nums text-[#052F31]">
                       {selectedPassport.passportNumber}
                     </div>
                   </div>
                 </div>
 
-                {/* Citizen Photo & Details */}
                 <div className="flex flex-col sm:flex-row gap-5 items-start">
-                  <div className="w-32 h-40 rounded-xl border-2 border-gray-400 overflow-hidden bg-gray-200 shrink-0 shadow-md relative flex items-center justify-center">
+                  <div className="w-32 h-40 rounded-lg border-2 border-gray-400 overflow-hidden bg-gray-200 shrink-0 relative flex items-center justify-center">
                     {selectedPassport.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(selectedPassport.photoUrl)}
@@ -1269,19 +1228,16 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                {/* Machine Readable Zone (MRZ) */}
-                <div className="p-3 bg-gray-100 rounded-xl border border-gray-300 font-mono text-[11px] tracking-widest text-gray-700 leading-relaxed overflow-x-auto select-all">
-                  <div>
-                    P&lt;YEM{selectedPassport.fullName.replace(/\s+/g, "&lt;&lt;").slice(0, 30)}
-                    &lt;&lt;&lt;&lt;&lt;
-                  </div>
-                  <div>
-                    {selectedPassport.passportNumber}4YEM8501015M3012318&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;02
-                  </div>
+                <div className="p-3 bg-gray-100 rounded-xl border border-gray-300 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-700">
+                  <span className="font-mono font-bold text-[#052F31]" dir="ltr">
+                    YEM • {selectedPassport.passportNumber}
+                  </span>
+                  <span className="font-mono text-gray-600" dir="ltr">
+                    ID: {selectedPassport.nationalNumber}
+                  </span>
                 </div>
               </div>
 
-              {/* Modal Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 relative z-10 pt-2 border-t border-[#BFE5DF]/20">
                 <div className="text-xs text-[#BFE5DF]">
                   الجهة المصدرة: {selectedPassport.issuingBranchName}
@@ -1319,7 +1275,6 @@ export default function IssuedPassportsPage() {
         )}
       </AnimatePresence>
 
-      {/* QR Code Verification Modal */}
       {qrModalPassport && (
         <QrCodeModal
           isOpen={!!qrModalPassport}

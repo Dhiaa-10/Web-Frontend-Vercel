@@ -26,7 +26,6 @@ import {
   Shield,
   Search,
   Baby,
-  Building2,
   RefreshCw,
 } from "lucide-react";
 import { useNotification } from "@/context/NotificationContext";
@@ -85,14 +84,13 @@ export default function HospitalVitalEventsPage() {
   const [civilServiceTypes, setCivilServiceTypes] = useState<ServiceTypeDto[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Birth Form — completely empty initial state (no hardcoded autofill; 1-based bloodGroup: 1=O+..8=AB-)
+  // API bloodGroup codes are 1-based (1=O+ .. 8=AB-)
   const [birthForm, setBirthForm] = useState({ ...EMPTY_BIRTH_FORM });
   const [fatherName, setFatherName] = useState<string>("");
   const [motherName, setMotherName] = useState<string>("");
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
 
-  // Death Form — completely empty initial state (no hardcoded autofill)
   const [deathForm, setDeathForm] = useState({ ...EMPTY_DEATH_FORM });
   const [deceasedName, setDeceasedName] = useState<string>("");
 
@@ -171,7 +169,7 @@ export default function HospitalVitalEventsPage() {
     [displayedEvents]
   );
 
-  // Lookup Father — NID must be 11 digits (falls back to citizen-status if person has no ID card)
+  // Falls back to citizen account status when person has no issued ID card
   const handleLookupFather = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, fatherNationalId: nid }));
     if (nid.length === 11) {
@@ -198,7 +196,6 @@ export default function HospitalVitalEventsPage() {
     }
   };
 
-  // Lookup Mother — NID must be 11 digits
   const handleLookupMother = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, motherNationalId: nid }));
     if (nid.length === 11) {
@@ -214,7 +211,6 @@ export default function HospitalVitalEventsPage() {
     }
   };
 
-  // Lookup Deceased — NID must be 11 digits
   const handleLookupDeceased = async (nid: string) => {
     setDeathForm((prev) => ({ ...prev, deceasedNationalId: nid }));
     if (nid.length === 11) {
@@ -275,7 +271,7 @@ export default function HospitalVitalEventsPage() {
       (s) => s.code === "BIRTH_CERTIFICATE_REGISTRATION"
     );
     if (!birthServiceType) {
-      showToast("تعذر العثور على نوع خدمة تسجيل المواليد (BIRTH_CERTIFICATE_REGISTRATION) في الخادم.", "error");
+      showToast("خدمة تسجيل المواليد غير مهيّأة حالياً.", "error");
       return;
     }
 
@@ -341,7 +337,7 @@ export default function HospitalVitalEventsPage() {
       (s) => s.code === "DEATH_CERTIFICATE_REGISTRATION"
     );
     if (!deathServiceType) {
-      showToast("تعذر العثور على نوع خدمة تسجيل الوفيات (DEATH_CERTIFICATE_REGISTRATION) في الخادم.", "error");
+      showToast("خدمة تسجيل الوفيات غير مهيّأة حالياً.", "error");
       return;
     }
 
@@ -384,8 +380,7 @@ export default function HospitalVitalEventsPage() {
 
   return (
     <div className="space-y-6 pb-4">
-      {/* Header Hero Bento Card */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/20 backdrop-blur-md mb-2.5 text-[#BFE5DF] text-xs font-bold">
@@ -423,75 +418,65 @@ export default function HospitalVitalEventsPage() {
         </div>
       </BentoCard>
 
-      {/* KPI Strip */}
-      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                إجمالي الوقائع المعروضة
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={displayedEvents.length} />
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <FileText className="w-5 h-5" />
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none p-5 h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              إجمالي الوقائع المعروضة
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+              <AnimatedCounter value={displayedEvents.length} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                وقائع الميلاد المعتمدة
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={birthCount} />
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <Baby className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              وقائع الميلاد المعتمدة
+            </span>
+            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={birthCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                إخطارات الوفاة المسجلة
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={deathCount} />
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 flex items-center justify-center">
-              <Activity className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              إخطارات الوفاة المسجلة
+            </span>
+            <div className="text-2xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={deathCount} />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                فروع الأحوال المتصلة
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={civilBranches.length} />
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300 flex items-center justify-center">
-              <Building2 className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              فروع الأحوال المتصلة
+            </span>
+            <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+              <AnimatedCounter value={civilBranches.length} />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Navigation Tabs */}
-      <BentoCard className="rounded-2xl p-2.5 flex items-center gap-2 flex-wrap">
+      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-2.5 flex items-center gap-2 flex-wrap">
         <button
           onClick={() => setActiveTab("birth")}
           data-active={activeTab === "birth"}
@@ -521,7 +506,6 @@ export default function HospitalVitalEventsPage() {
       </BentoCard>
 
       <AnimatePresence mode="wait">
-        {/* TAB 1: Birth Form */}
         {activeTab === "birth" && (
           <motion.div
             key="vital-birth"
@@ -530,24 +514,23 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-3xl p-6 md:p-7">
+            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 md:p-7">
               <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mb-6">
-                <div className="w-11 h-11 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center text-lg">
-                  👶
+                <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center">
+                  <Baby className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-[#163D42] dark:text-white font-extrabold text-base">
                     استمارة بلاغ ولادة إلكتروني
                   </h3>
                   <p className="text-[#456A6D] dark:text-[#BFE5DF]/75 text-xs">
-                    يتم إرسال هذا الإخطار المشفر إلى السجل المدني لإصدار قيد الميلاد المبدئي وشهادة الميلاد
+                    إرسال بلاغ الولادة إلى السجل المدني لإصدار قيد وشهادة الميلاد
                   </p>
                 </div>
               </div>
 
               <form onSubmit={handleSubmitBirth} autoComplete="off" className="space-y-5 text-xs">
-                {/* Parents Verification Row */}
-                <div className="hw-glass-subtle grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-2xl">
+                <div className="hw-glass-subtle grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-xl">
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
                       الرقم الوطني للأب * (11 رقماً)
@@ -618,7 +601,6 @@ export default function HospitalVitalEventsPage() {
                   </div>
                 </div>
 
-                {/* Child Details */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div className="md:col-span-2">
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
@@ -627,7 +609,7 @@ export default function HospitalVitalEventsPage() {
                     <input
                       type="text"
                       required
-                      placeholder="مثال: يوسف سالم محمد اليافعي"
+                      placeholder="الاسم الرباعي مع اللقب"
                       value={birthForm.childFullName}
                       onChange={(e) => setBirthForm({ ...birthForm, childFullName: e.target.value })}
                       className={INPUT_CLS}
@@ -645,13 +627,12 @@ export default function HospitalVitalEventsPage() {
                       className={INPUT_CLS}
                     >
                       <option value="" disabled>اختر الجنس...</option>
-                      <option value="ذكر">ذكر (Male)</option>
-                      <option value="أنثى">أنثى (Female)</option>
+                      <option value="ذكر">ذكر</option>
+                      <option value="أنثى">أنثى</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Birth Metrics */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
@@ -695,7 +676,6 @@ export default function HospitalVitalEventsPage() {
                   </div>
                 </div>
 
-                {/* Hospital & Attending Doctor & Blood Group */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
@@ -747,7 +727,6 @@ export default function HospitalVitalEventsPage() {
                   </div>
                 </div>
 
-                {/* Location & Address Info */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
@@ -805,7 +784,7 @@ export default function HospitalVitalEventsPage() {
                 </div>
 
                 {civilBranches.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
                     <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1.5">
                       فرع الأحوال المدنية المستلم للطلب *
                     </label>
@@ -838,7 +817,6 @@ export default function HospitalVitalEventsPage() {
           </motion.div>
         )}
 
-        {/* TAB 2: Death Form */}
         {activeTab === "death" && (
           <motion.div
             key="vital-death"
@@ -847,24 +825,23 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-3xl p-6 md:p-7">
+            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 md:p-7">
               <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mb-6">
-                <div className="w-11 h-11 rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/25 flex items-center justify-center text-lg font-bold">
-                  📜
+                <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/25 flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-[#163D42] dark:text-white font-extrabold text-base">
                     استمارة إخطار وإعلان وفاة رسمي
                   </h3>
                   <p className="text-[#456A6D] dark:text-[#BFE5DF]/75 text-xs">
-                    يتم إرسال هذا التقرير الجنائي والسريري مباشرة إلى السجل المدني لإصدار شهادة الوفاة وإيقاف الخدمات
+                    إرسال بلاغ الوفاة الطبي إلى السجل المدني لإصدار شهادة الوفاة.
                   </p>
                 </div>
               </div>
 
               <form onSubmit={handleSubmitDeath} autoComplete="off" className="space-y-5 text-xs">
-                {/* Deceased Verification */}
-                <div className="hw-glass-subtle p-4 rounded-2xl">
+                <div className="hw-glass-subtle p-4 rounded-xl">
                   <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
                     الرقم الوطني للمتوفى * (11 رقماً)
                   </label>
@@ -888,7 +865,6 @@ export default function HospitalVitalEventsPage() {
                   )}
                 </div>
 
-                {/* Death Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
@@ -998,7 +974,7 @@ export default function HospitalVitalEventsPage() {
                 </div>
 
                 {civilBranches.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25">
+                  <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
                     <label className="block text-rose-900 dark:text-rose-200 font-bold mb-1.5">
                       فرع الأحوال المدنية المستلم لإخطار الوفاة *
                     </label>
@@ -1031,7 +1007,6 @@ export default function HospitalVitalEventsPage() {
           </motion.div>
         )}
 
-        {/* TAB 3: Recent Events Table */}
         {activeTab === "history" && (
           <motion.div
             key="vital-history"
@@ -1040,7 +1015,7 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-3xl p-6 space-y-4">
+            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-[#163D42] dark:text-white font-extrabold text-base flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
@@ -1095,12 +1070,12 @@ export default function HospitalVitalEventsPage() {
                     ) : (
                       displayedEvents.map((ev) => (
                         <tr key={ev.id}>
-                          <td className="p-3.5 font-mono text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                          <td className="p-3.5 font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
                             {ev.certificateNumber}
                           </td>
                           <td className="p-3.5">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                                 ev.eventType === "Birth"
                                   ? "bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20"
                                   : ev.eventType === "Death"
@@ -1108,18 +1083,26 @@ export default function HospitalVitalEventsPage() {
                                   : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
                               }`}
                             >
-                              {ev.eventType === "Birth"
-                                ? "👶 ميلاد"
-                                : ev.eventType === "Death"
-                                ? "📜 وفاة"
-                                : ev.eventType}
+                              {ev.eventType === "Birth" ? (
+                                <>
+                                  <Baby className="w-3.5 h-3.5" />
+                                  <span>ميلاد</span>
+                                </>
+                              ) : ev.eventType === "Death" ? (
+                                <>
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>وفاة</span>
+                                </>
+                              ) : (
+                                ev.eventType
+                              )}
                             </span>
                           </td>
                           <td className="p-3.5 font-bold text-[#163D42] dark:text-white">
                             {ev.subjectName}
                           </td>
                           <td
-                            className="p-3.5 font-mono text-[#6D898A] dark:text-[#93B4B1]"
+                            className="p-3.5 font-mono tabular-nums text-[#6D898A] dark:text-[#93B4B1]"
                             dir="ltr"
                           >
                             {formatDate(ev.eventDate)}

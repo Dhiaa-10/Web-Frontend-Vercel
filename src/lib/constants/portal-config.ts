@@ -1,11 +1,8 @@
-import { UserRole } from "@/types/auth";
 import type { AgencyType, RoleType } from "@/context/AuthContext";
 
 export type PortalType = "admin" | "civil-registry" | "passports" | "traffic" | "hospitals";
 
-/**
- * Authoritative Organization UUIDs seeded in Huwiyati.API (OrganizationSeeder / DbInitializer).
- */
+// Seeded Organization UUIDs in Huwiyati.API (OrganizationSeeder / DbInitializer).
 export const AGENCY_ORGANIZATION_IDS: Record<Exclude<AgencyType, "وزارة الداخلية">, string> = {
   "الأحوال المدنية": "018f7d9a-0000-7000-8000-000000000010",
   "الجوازات": "018f7d9a-0000-7000-8000-000000000020",
@@ -72,108 +69,6 @@ export function getPortalPathForUser(role: RoleType, agency: AgencyType): string
   const portal = AGENCY_TO_PORTAL[agency];
   return portal && portal !== "admin" ? `/${portal}` : "/login";
 }
-
-export interface PortalConfig {
-  role: UserRole;
-  title: string;
-  shortTitle: string;
-  subtitle: string;
-  routePrefix: string;
-  badgeText: string;
-  colorClass: {
-    primary: string;
-    bgLight: string;
-    border: string;
-    text: string;
-  };
-}
-
-export const PORTALS_CONFIG: Record<UserRole, PortalConfig> = {
-  SUPER_ADMIN: {
-    role: "SUPER_ADMIN",
-    title: "منظومة هويتي - الإشراف العام ورئاسة المنظومة",
-    shortTitle: "السوبر أدمن",
-    subtitle: "إدارة الهيئات الحكومية والصلاحيات والرقابة العامة",
-    routePrefix: "/admin",
-    badgeText: "إدارة عليا",
-    colorClass: {
-      primary: "bg-[#0C4A4E]",
-      bgLight: "bg-[#E6F1EE]",
-      border: "border-[#BFE5DF]",
-      text: "text-[#0C4A4E]",
-    },
-  },
-  CIVIL_MANAGER: {
-    role: "CIVIL_MANAGER",
-    title: "مصلحة الأحوال المدنية والسجل المدني - إدارة الفرع",
-    shortTitle: "إدارة الأحوال المدنية",
-    subtitle: "متابعة أعمال الموظفين والطلبات والتقارير الإحصائية",
-    routePrefix: "/civil-registry",
-    badgeText: "مدير الأحوال",
-    colorClass: {
-      primary: "bg-[#147A77]",
-      bgLight: "bg-[#E6F1EE]",
-      border: "border-[#BFE5DF]",
-      text: "text-[#147A77]",
-    },
-  },
-  CIVIL_OFFICER: {
-    role: "CIVIL_OFFICER",
-    title: "مصلحة الأحوال المدنية والسجل المدني",
-    shortTitle: "الأحوال المدنية",
-    subtitle: "تفعيل الحسابات، إصدار وتجديد البطاقات، المواليد، الوفيات، والزواج",
-    routePrefix: "/civil-registry",
-    badgeText: "موظف أحوال",
-    colorClass: {
-      primary: "bg-[#147A77]",
-      bgLight: "bg-[#E6F1EE]",
-      border: "border-[#BFE5DF]",
-      text: "text-[#147A77]",
-    },
-  },
-  PASSPORT_OFFICER: {
-    role: "PASSPORT_OFFICER",
-    title: "مصلحة الهجرة والجوازات والجنسية",
-    shortTitle: "الهجرة والجوازات",
-    subtitle: "طلبات تجديد الجوازات، تدقيق الوثائق، وسجلات المنافذ والسفر",
-    routePrefix: "/passports",
-    badgeText: "موظف جوازات",
-    colorClass: {
-      primary: "bg-[#147A77]",
-      bgLight: "bg-[#E6F1EE]",
-      border: "border-[#BFE5DF]",
-      text: "text-[#147A77]",
-    },
-  },
-  TRAFFIC_OFFICER: {
-    role: "TRAFFIC_OFFICER",
-    title: "الإدارة العامة للمرور",
-    shortTitle: "المرور",
-    subtitle: "إدارة رخص القيادة، رخص المركبات، والمخالفات المرورية",
-    routePrefix: "/traffic",
-    badgeText: "موظف مرور",
-    colorClass: {
-      primary: "bg-[#103F43]",
-      bgLight: "bg-[#F1F6F4]",
-      border: "border-[#E7EEEB]",
-      text: "text-[#103F43]",
-    },
-  },
-  HOSPITAL_OFFICER: {
-    role: "HOSPITAL_OFFICER",
-    title: "بوابة المنشآت الصحية والمستشفيات",
-    shortTitle: "المستشفيات",
-    subtitle: "تسجيل بلاغات الولادة والوفاة وإدارة السجل الطبي",
-    routePrefix: "/hospital",
-    badgeText: "موظف صحي",
-    colorClass: {
-      primary: "bg-[#437CA4]",
-      bgLight: "bg-[#EAF4FB]",
-      border: "border-[#BCE0F7]",
-      text: "text-[#437CA4]",
-    },
-  },
-};
 
 export const STATUS_CONFIG: Record<
   string,

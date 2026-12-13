@@ -204,7 +204,6 @@ function parseRequestData(
     return result;
   }
 
-  // 1. Citizen note from mobile app
   const noteCandidates = [
     parsed.citizenNote,
     parsed.citizenNotes,
@@ -223,7 +222,6 @@ function parseRequestData(
     }
   }
 
-  // 2. Urgent / Priority flag
   if (
     parsed.urgentPriority === true ||
     parsed.isUrgent === true ||
@@ -234,7 +232,6 @@ function parseRequestData(
     result.urgentPriority = true;
   }
 
-  // 3. Attachments via filesService.getFullUrl
   const addAttachment = (
     id: string,
     label: string,
@@ -284,7 +281,6 @@ function parseRequestData(
     });
   }
 
-  // 4. Structured detail fields
   for (const [key, rawVal] of Object.entries(parsed)) {
     if (IGNORED_DETAIL_KEYS.has(key)) continue;
     if (rawVal === null || rawVal === undefined || rawVal === "") continue;
@@ -354,16 +350,14 @@ export function UnifiedServiceRequestsView({
       : "إدارة طلبات السجل المدني";
   const defaultSubtitle =
     portalType === "passports"
-      ? "استقبال وفحص وتوثيق مرفقات طلبات الجوازات الإلكترونية، الاعتماد، والإصدار المباشر."
-      : "مراجعة وتدقيق معاملات المواطنين الواردة من التطبيق أو الفرع، توثيق المرفقات، والاعتماد والإصدار.";
+      ? "مراجعة واعتماد وإصدار طلبات الجوازات"
+      : "مراجعة واعتماد معاملات السجل المدني";
 
-  // Data state
   const [requests, setRequests] = useState<ServiceRequestDto[]>([]);
   const [serviceTypes, setServiceTypes] = useState<ServiceTypeDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Powerful Filter State
   const [searchKeyword, setSearchKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | RequestStatus>("all");
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string>("all");
@@ -374,12 +368,10 @@ export function UnifiedServiceRequestsView({
   const [urgentOnly, setUrgentOnly] = useState<boolean>(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
 
-  // Auto-refresh preferences from localStorage
   const [autoRefresh, setAutoRefresh] = useState<{ enabled: boolean; intervalSec: number }>(() =>
     readAutoRefreshPrefs()
   );
 
-  // Review Drawer / Modal State
   const [selectedRequest, setSelectedRequest] = useState<ServiceRequestDto | null>(null);
   const [optionalNote, setOptionalNote] = useState("");
   const [verifiedAttachmentIds, setVerifiedAttachmentIds] = useState<Record<string, boolean>>({});
@@ -387,13 +379,11 @@ export function UnifiedServiceRequestsView({
   const [actionLoading, setActionLoading] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Reject / Cancel inline panels
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationReason, setCancellationReason] = useState("");
 
-  // Create Modal
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
   const fetchRequests = useCallback(async (isManualOrAuto = false) => {
@@ -416,7 +406,6 @@ export function UnifiedServiceRequestsView({
     }
   }, []);
 
-  // Load initial requests & service types
   useEffect(() => {
     fetchRequests(false);
 
@@ -428,7 +417,6 @@ export function UnifiedServiceRequestsView({
       .catch(() => setServiceTypes([]));
   }, [fetchRequests, portalType]);
 
-  // Sync auto-refresh preference from localStorage & listen for changes
   useEffect(() => {
     const syncPrefs = () => setAutoRefresh(readAutoRefreshPrefs());
     syncPrefs();
@@ -448,7 +436,6 @@ export function UnifiedServiceRequestsView({
     return () => window.clearInterval(id);
   }, [autoRefresh.enabled, autoRefresh.intervalSec, fetchRequests]);
 
-  // Pre-parse requestDataJson for all items once
   const parsedById = useMemo(() => {
     const map = new Map<string, ParsedRequestData>();
     for (const req of requests) {
@@ -457,7 +444,6 @@ export function UnifiedServiceRequestsView({
     return map;
   }, [requests]);
 
-  // Dynamic filter options
   const branchOptions = useMemo(() => {
     const seen = new Map<string, string>();
     for (const req of requests) {
@@ -485,7 +471,6 @@ export function UnifiedServiceRequestsView({
     return Array.from(seen.entries()).map(([code, name]) => ({ code, name }));
   }, [serviceTypes, requests]);
 
-  // KPI & tab counts
   const statusCounts = useMemo(() => {
     const counts: Record<"all" | RequestStatus, number> = {
       all: requests.length,
@@ -508,7 +493,6 @@ export function UnifiedServiceRequestsView({
     return { ...counts, urgent };
   }, [requests, parsedById]);
 
-  // Filtered & sorted requests
   const filteredRequests = useMemo(() => {
     const kw = searchKeyword.trim().toLowerCase();
     const fromTime = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
@@ -653,7 +637,7 @@ export function UnifiedServiceRequestsView({
     if (!selectedRequest || actionLoading) return;
 
     if (newStatus === "Rejected" && !rejectionReason.trim()) {
-      const msg = "يرجى كتابة سبب الرفض ليظهر للمواطن.";
+      const msg = "يرجى إدخال سبب الرفض.";
       setModalError(msg);
       toast.error(msg);
       return;
@@ -727,13 +711,10 @@ export function UnifiedServiceRequestsView({
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-[#0F2F33] dark:text-white tracking-tight flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-[#0C4A4E]/10 dark:bg-teal-500/15 text-[#0C4A4E] dark:text-teal-300 flex items-center justify-center">
-              <FileCheck2 className="w-5 h-5" />
-            </span>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0F2F33] dark:text-white tracking-tight flex items-center gap-2.5">
+            <FileCheck2 className="w-6 h-6 text-[#0C4A4E] dark:text-teal-300 shrink-0" />
             <span>{title || defaultTitle}</span>
           </h1>
           <p className="text-xs md:text-sm text-[#4A6B6F] dark:text-[#8FB0AA] mt-1.5">
@@ -743,7 +724,7 @@ export function UnifiedServiceRequestsView({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {autoRefresh.enabled && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40 tabular-nums">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>تحديث تلقائي ({autoRefresh.intervalSec}ث)</span>
             </span>
@@ -770,109 +751,109 @@ export function UnifiedServiceRequestsView({
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StaggerItem>
+      <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <StaggerItem className="lg:col-span-3">
           <BentoCard
+            variant="hero"
             onClick={() => setStatusFilter("all")}
-            className={`p-4 cursor-pointer transition-all ${
-              statusFilter === "all" ? "ring-2 ring-[#0C4A4E] dark:ring-teal-400" : ""
+            className={`h-full p-5 cursor-pointer flex flex-col justify-between transition-colors ${
+              statusFilter === "all" ? "ring-2 ring-[#147A77] dark:ring-[#BFE5DF]" : ""
             }`}
           >
-            <div className="text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA]">
+            <div className="text-xs font-bold text-[#BFE5DF]">
               إجمالي الطلبات
             </div>
-            <div className="text-2xl font-black text-[#0F2F33] dark:text-white mt-1 font-mono">
+            <div className="text-4xl font-black text-white mt-2 font-mono tabular-nums tracking-tight">
               <AnimatedCounter value={statusCounts.all} />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard
-            onClick={() => setStatusFilter("Pending")}
-            className={`p-4 cursor-pointer transition-all ${
-              statusFilter === "Pending" ? "ring-2 ring-amber-500" : ""
-            }`}
-          >
-            <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-              قيد الانتظار
-            </div>
-            <div className="text-2xl font-black text-amber-800 dark:text-amber-200 mt-1 font-mono">
-              <AnimatedCounter value={statusCounts.Pending} />
-            </div>
-          </BentoCard>
-        </StaggerItem>
+        <div className="lg:col-span-9 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <StaggerItem>
+            <BentoCard
+              onClick={() => setStatusFilter("Pending")}
+              className={`h-full p-4 cursor-pointer transition-colors ${
+                statusFilter === "Pending" ? "ring-2 ring-amber-500" : ""
+              }`}
+            >
+              <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                قيد الانتظار
+              </div>
+              <div className="text-2xl font-black text-amber-800 dark:text-amber-200 mt-1.5 font-mono tabular-nums">
+                <AnimatedCounter value={statusCounts.Pending} />
+              </div>
+            </BentoCard>
+          </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard
-            onClick={() => setStatusFilter("UnderReview")}
-            className={`p-4 cursor-pointer transition-all ${
-              statusFilter === "UnderReview" ? "ring-2 ring-sky-500" : ""
-            }`}
-          >
-            <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-              قيد المراجعة
-            </div>
-            <div className="text-2xl font-black text-sky-800 dark:text-sky-200 mt-1 font-mono">
-              <AnimatedCounter value={statusCounts.UnderReview} />
-            </div>
-          </BentoCard>
-        </StaggerItem>
+          <StaggerItem>
+            <BentoCard
+              onClick={() => setStatusFilter("UnderReview")}
+              className={`h-full p-4 cursor-pointer transition-colors ${
+                statusFilter === "UnderReview" ? "ring-2 ring-sky-500" : ""
+              }`}
+            >
+              <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                قيد المراجعة
+              </div>
+              <div className="text-2xl font-black text-sky-800 dark:text-sky-200 mt-1.5 font-mono tabular-nums">
+                <AnimatedCounter value={statusCounts.UnderReview} />
+              </div>
+            </BentoCard>
+          </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard
-            onClick={() => setStatusFilter("Approved")}
-            className={`p-4 cursor-pointer transition-all ${
-              statusFilter === "Approved" ? "ring-2 ring-blue-500" : ""
-            }`}
-          >
-            <div className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
-              تم الاعتماد
-            </div>
-            <div className="text-2xl font-black text-blue-800 dark:text-blue-200 mt-1 font-mono">
-              <AnimatedCounter value={statusCounts.Approved} />
-            </div>
-          </BentoCard>
-        </StaggerItem>
+          <StaggerItem>
+            <BentoCard
+              onClick={() => setStatusFilter("Approved")}
+              className={`h-full p-4 cursor-pointer transition-colors ${
+                statusFilter === "Approved" ? "ring-2 ring-blue-500" : ""
+              }`}
+            >
+              <div className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                تم الاعتماد
+              </div>
+              <div className="text-2xl font-black text-blue-800 dark:text-blue-200 mt-1.5 font-mono tabular-nums">
+                <AnimatedCounter value={statusCounts.Approved} />
+              </div>
+            </BentoCard>
+          </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard
-            onClick={() => setStatusFilter("Issued")}
-            className={`p-4 cursor-pointer transition-all ${
-              statusFilter === "Issued" ? "ring-2 ring-emerald-500" : ""
-            }`}
-          >
-            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              تم الإصدار
-            </div>
-            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1 font-mono">
-              <AnimatedCounter value={statusCounts.Issued} />
-            </div>
-          </BentoCard>
-        </StaggerItem>
+          <StaggerItem>
+            <BentoCard
+              onClick={() => setStatusFilter("Issued")}
+              className={`h-full p-4 cursor-pointer transition-colors ${
+                statusFilter === "Issued" ? "ring-2 ring-emerald-500" : ""
+              }`}
+            >
+              <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                تم الإصدار
+              </div>
+              <div className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1.5 font-mono tabular-nums">
+                <AnimatedCounter value={statusCounts.Issued} />
+              </div>
+            </BentoCard>
+          </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard
-            onClick={() => setUrgentOnly((prev) => !prev)}
-            className={`p-4 cursor-pointer transition-all ${
-              urgentOnly ? "ring-2 ring-rose-500 bg-rose-50/40 dark:bg-rose-950/20" : ""
-            }`}
-          >
-            <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5" />
-              <span>طلبات عاجلة</span>
-            </div>
-            <div className="text-2xl font-black text-rose-800 dark:text-rose-200 mt-1 font-mono">
-              <AnimatedCounter value={statusCounts.urgent} />
-            </div>
-          </BentoCard>
-        </StaggerItem>
+          <StaggerItem>
+            <BentoCard
+              onClick={() => setUrgentOnly((prev) => !prev)}
+              className={`h-full p-4 cursor-pointer transition-colors ${
+                urgentOnly ? "ring-2 ring-rose-500 bg-rose-50/40 dark:bg-rose-950/20" : ""
+              }`}
+            >
+              <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" />
+                <span>طلبات عاجلة</span>
+              </div>
+              <div className="text-2xl font-black text-rose-800 dark:text-rose-200 mt-1.5 font-mono tabular-nums">
+                <AnimatedCounter value={statusCounts.urgent} />
+              </div>
+            </BentoCard>
+          </StaggerItem>
+        </div>
       </StaggerGrid>
 
-      {/* Powerful Filtering Bar */}
       <BentoCard className="p-4 md:p-5 space-y-4">
-        {/* Status Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/10 pb-3.5">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.key;
@@ -882,15 +863,15 @@ export function UnifiedServiceRequestsView({
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
                   active
-                    ? "bg-[#0C4A4E] text-white shadow-sm"
+                    ? "bg-[#0C4A4E] text-white"
                     : "bg-[#F3F7F6] dark:bg-[#05292B] text-[#355A5E] dark:text-[#A9C9C4] hover:bg-[#E7EEEB] dark:hover:bg-[#0B3B3E]"
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
                     active
                       ? "bg-white/20 text-white"
                       : "bg-white dark:bg-[#031F21] text-[#0F2F33] dark:text-teal-200"
@@ -903,7 +884,6 @@ export function UnifiedServiceRequestsView({
           })}
         </div>
 
-        {/* Search + Primary Filter Controls */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-5 relative">
             <Search className="w-4 h-4 text-[#6B8C90] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -911,7 +891,7 @@ export function UnifiedServiceRequestsView({
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
-              placeholder="بحث برقم الطلب، اسم المواطن، الرقم الوطني، أو ملاحظة المواطن..."
+              placeholder="بحث برقم الطلب أو الاسم أو الرقم الوطني..."
               className="w-full pr-10 pl-4 py-2.5 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
             />
           </div>
@@ -964,7 +944,6 @@ export function UnifiedServiceRequestsView({
           </div>
         </div>
 
-        {/* Advanced Filters Row */}
         <AnimatePresence>
           {showAdvancedFilters && (
             <motion.div
@@ -1059,11 +1038,10 @@ export function UnifiedServiceRequestsView({
           )}
         </AnimatePresence>
 
-        {/* Active Filter Summary */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA]">
           <span>
-            عرض <strong className="font-mono text-[#0F2F33] dark:text-white">{filteredRequests.length}</strong>{" "}
-            من أصل <strong className="font-mono text-[#0F2F33] dark:text-white">{requests.length}</strong> طلب
+            عرض <strong className="font-mono tabular-nums text-[#0F2F33] dark:text-white">{filteredRequests.length}</strong>{" "}
+            من أصل <strong className="font-mono tabular-nums text-[#0F2F33] dark:text-white">{requests.length}</strong> طلب
           </span>
           {activeFiltersCount > 0 && !showAdvancedFilters && (
             <button
@@ -1078,7 +1056,6 @@ export function UnifiedServiceRequestsView({
         </div>
       </BentoCard>
 
-      {/* Requests Table */}
       <BentoCard className="overflow-hidden">
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3 text-[#4A6B6F] dark:text-[#8FB0AA]">
@@ -1087,15 +1064,12 @@ export function UnifiedServiceRequestsView({
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#F3F7F6] dark:bg-[#05292B] flex items-center justify-center text-[#6B8C90]">
+            <div className="w-14 h-14 rounded-xl bg-[#F3F7F6] dark:bg-[#05292B] flex items-center justify-center text-[#6B8C90]">
               <FileText className="w-7 h-7" />
             </div>
             <h3 className="text-base font-bold text-[#0F2F33] dark:text-white">
               لا توجد طلبات مطابقة للبحث
             </h3>
-            <p className="text-xs text-[#4A6B6F] dark:text-[#8FB0AA] max-w-md">
-              جرّب تعديل معايير الفلترة أو البحث بكلمة أخرى أو إعادة ضبط الفلاتر.
-            </p>
             {activeFiltersCount > 0 && (
               <button
                 type="button"
@@ -1135,7 +1109,7 @@ export function UnifiedServiceRequestsView({
                     >
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-[#0F2F33] dark:text-white">
+                          <span className="font-mono tabular-nums font-bold text-[#0F2F33] dark:text-white">
                             {req.requestNumber}
                           </span>
                           {parsed?.urgentPriority && (
@@ -1172,7 +1146,7 @@ export function UnifiedServiceRequestsView({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#6B8C90] font-mono">
+                            <div className="text-[11px] text-[#6B8C90] font-mono tabular-nums">
                               {req.nationalNumber}
                             </div>
                           </div>
@@ -1189,7 +1163,7 @@ export function UnifiedServiceRequestsView({
                         {req.branchName}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono text-[#4A6B6F] dark:text-[#8FB0AA] whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#4A6B6F] dark:text-[#8FB0AA] whitespace-nowrap">
                         {formatDate(req.submissionDate || req.createdAt)}
                       </td>
 
@@ -1223,7 +1197,6 @@ export function UnifiedServiceRequestsView({
         )}
       </BentoCard>
 
-      {/* Review Drawer / Modal */}
       <AnimatePresence>
         {selectedRequest && selectedParsed && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
@@ -1232,19 +1205,18 @@ export function UnifiedServiceRequestsView({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-              className="bg-white dark:bg-[#042426] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+              className="bg-white dark:bg-[#042426] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
             >
-              {/* Modal Header */}
               <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-4 bg-[#F7FAFA] dark:bg-[#031F21]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#0C4A4E] text-white flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#0C4A4E] text-white flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-base font-black text-[#0F2F33] dark:text-white">
                         مراجعة الطلب{" "}
-                        <span className="font-mono text-[#0C4A4E] dark:text-teal-300">
+                        <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-teal-300">
                           #{selectedRequest.requestNumber}
                         </span>
                       </h2>
@@ -1281,19 +1253,17 @@ export function UnifiedServiceRequestsView({
                 </button>
               </div>
 
-              {/* Modal Body */}
               <div className="p-6 overflow-y-auto space-y-5 text-xs">
-                {/* Citizen Info Card */}
-                <div className="p-4 rounded-2xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#E7EEEB] dark:border-[#BFE5DF]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#E7EEEB] dark:border-[#BFE5DF]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     {selectedParsed.photoUrl ? (
                       <img
                         src={selectedParsed.photoUrl}
                         alt={selectedRequest.personFullName}
-                        className="w-14 h-14 rounded-2xl object-cover border border-[#DCE7E5]"
+                        className="w-14 h-14 rounded-xl object-cover border border-[#DCE7E5]"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-2xl bg-[#0C4A4E]/10 dark:bg-teal-500/15 text-[#0C4A4E] dark:text-teal-300 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl bg-[#0C4A4E]/10 dark:bg-teal-500/15 text-[#0C4A4E] dark:text-teal-300 flex items-center justify-center">
                         <User className="w-6 h-6" />
                       </div>
                     )}
@@ -1301,10 +1271,10 @@ export function UnifiedServiceRequestsView({
                       <div className="text-sm font-black text-[#0F2F33] dark:text-white">
                         {selectedRequest.personFullName}
                       </div>
-                      <div className="text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA] font-mono mt-0.5">
+                      <div className="text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA] font-mono tabular-nums mt-0.5">
                         الرقم الوطني: {selectedRequest.nationalNumber}
                       </div>
-                      <div className="text-[11px] text-[#6B8C90] font-mono mt-0.5">
+                      <div className="text-[11px] text-[#6B8C90] font-mono tabular-nums mt-0.5">
                         تاريخ التقديم:{" "}
                         {formatDateTime(
                           selectedRequest.submissionDate || selectedRequest.createdAt
@@ -1314,9 +1284,8 @@ export function UnifiedServiceRequestsView({
                   </div>
                 </div>
 
-                {/* Citizen's Note from Mobile App (Prominently Displayed) */}
                 {selectedParsed.citizenNote && (
-                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 space-y-1.5">
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 space-y-1.5">
                     <div className="flex items-center gap-2 font-black text-amber-900 dark:text-amber-200 text-xs">
                       <MessageSquare className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>ملاحظة المواطن المرفقة من التطبيق</span>
@@ -1327,7 +1296,6 @@ export function UnifiedServiceRequestsView({
                   </div>
                 )}
 
-                {/* Request Data Details */}
                 {selectedParsed.details.length > 0 && (
                   <div className="space-y-2">
                     <h3 className="font-black text-[#0F2F33] dark:text-white text-xs">
@@ -1342,7 +1310,7 @@ export function UnifiedServiceRequestsView({
                           <span className="text-[#4A6B6F] dark:text-[#8FB0AA] font-semibold">
                             {field.label}:
                           </span>
-                          <span className="font-bold text-[#0F2F33] dark:text-white font-mono">
+                          <span className="font-bold text-[#0F2F33] dark:text-white font-mono tabular-nums">
                             {field.value}
                           </span>
                         </div>
@@ -1351,7 +1319,6 @@ export function UnifiedServiceRequestsView({
                   </div>
                 )}
 
-                {/* Attachments & Verification ("توثيق المرفقات") */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <h3 className="font-black text-[#0F2F33] dark:text-white text-xs flex items-center gap-1.5">
@@ -1367,14 +1334,14 @@ export function UnifiedServiceRequestsView({
                         }`}
                       >
                         {allAttachmentsVerified
-                          ? "تم توثيق جميع المرفقات"
-                          : "يرجى فحص وتوثيق المرفقات"}
+                          ? "تم توثيق المرفقات"
+                          : "مرفقات غير موثقة"}
                       </span>
                     )}
                   </div>
 
                   {selectedParsed.attachments.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-[#F7FAFA] dark:bg-[#031F21] border border-dashed border-[#DCE7E5] dark:border-[#BFE5DF]/20 text-center text-[#6B8C90]">
+                    <div className="p-4 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-dashed border-[#DCE7E5] dark:border-[#BFE5DF]/20 text-center text-[#6B8C90]">
                       لا توجد مستندات مرفقة مع هذا الطلب.
                     </div>
                   ) : (
@@ -1384,7 +1351,7 @@ export function UnifiedServiceRequestsView({
                         return (
                           <div
                             key={att.id}
-                            className={`p-3 rounded-2xl border transition-all flex flex-col gap-2.5 ${
+                            className={`p-3 rounded-xl border transition-all flex flex-col gap-2.5 ${
                               isVerified
                                 ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700/50"
                                 : "bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15"
@@ -1469,11 +1436,10 @@ export function UnifiedServiceRequestsView({
                   )}
                 </div>
 
-                {/* Rejection / Cancellation Reason Display if already Rejected/Cancelled */}
                 {selectedRequest.rejectionReason &&
                   (selectedRequest.status === "Rejected" ||
                     selectedRequest.status === "Cancelled") && (
-                    <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-1">
+                    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-1">
                       <div className="font-bold text-rose-800 dark:text-rose-200">
                         {selectedRequest.status === "Cancelled" ? "سبب الإلغاء:" : "سبب الرفض:"}
                       </div>
@@ -1483,7 +1449,6 @@ export function UnifiedServiceRequestsView({
                     </div>
                   )}
 
-                {/* Optional Arabic Note (Empty by default) */}
                 {selectedRequest.status !== "Issued" &&
                   selectedRequest.status !== "Rejected" &&
                   selectedRequest.status !== "Cancelled" &&
@@ -1497,15 +1462,14 @@ export function UnifiedServiceRequestsView({
                         rows={2}
                         value={optionalNote}
                         onChange={(e) => setOptionalNote(e.target.value)}
-                        placeholder="أضف ملاحظة باللغة العربية عند الحاجة..."
-                        className="w-full rounded-2xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 p-3 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+                        placeholder="ملاحظة إضافية..."
+                        className="w-full rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 p-3 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
                       />
                     </div>
                   )}
 
-                {/* Reject Form */}
                 {isRejecting && (
-                  <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-2.5">
+                  <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-2.5">
                     <label className="block font-bold text-rose-800 dark:text-rose-200">
                       سبب رفض الطلب (مطلوب):
                     </label>
@@ -1513,15 +1477,14 @@ export function UnifiedServiceRequestsView({
                       rows={2}
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
-                      placeholder="اكتب سبب الرفض بوضوح ليظهر للمواطن..."
-                      className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-rose-300 dark:border-rose-700/50 p-2.5 text-xs text-rose-950 dark:text-rose-100 focus:outline-none focus:border-rose-500"
+                      placeholder="أدخل سبب الرفض..."
+                      className="w-full rounded-lg bg-white dark:bg-[#031F21] border border-rose-300 dark:border-rose-700/50 p-2.5 text-xs text-rose-950 dark:text-rose-100 focus:outline-none focus:border-rose-500"
                     />
                   </div>
                 )}
 
-                {/* Cancel Form (with Citizen's Note prominently displayed) */}
                 {isCancelling && (
-                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 space-y-3">
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 space-y-3">
                     {selectedParsed.citizenNote && (
                       <div className="p-3 rounded-xl bg-white/80 dark:bg-[#031F21] border border-amber-300 dark:border-amber-700/50 space-y-1">
                         <div className="text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
@@ -1548,7 +1511,6 @@ export function UnifiedServiceRequestsView({
                   </div>
                 )}
 
-                {/* Status History */}
                 {selectedRequest.statusHistory && selectedRequest.statusHistory.length > 0 && (
                   <div className="space-y-2 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/10">
                     <h3 className="font-black text-[#0F2F33] dark:text-white text-xs flex items-center gap-1.5">
@@ -1567,11 +1529,11 @@ export function UnifiedServiceRequestsView({
                             </span>
                             {h.note && (
                               <span className="text-[#4A6B6F] dark:text-[#8FB0AA]">
-                                — {h.note}
+                                - {h.note}
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-[#6B8C90]">
+                          <span className="font-mono tabular-nums text-[#6B8C90]">
                             {formatDateTime(h.createdAt)}
                           </span>
                         </div>
@@ -1581,14 +1543,13 @@ export function UnifiedServiceRequestsView({
                 )}
 
                 {modalError && (
-                  <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                     <span className="font-semibold">{modalError}</span>
                   </div>
                 )}
               </div>
 
-              {/* Modal Footer Actions */}
               <div className="px-6 py-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 bg-[#F7FAFA] dark:bg-[#031F21] flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
@@ -1691,7 +1652,7 @@ export function UnifiedServiceRequestsView({
                           type="button"
                           onClick={() => handleStatusChange("Issued")}
                           disabled={actionLoading}
-                          className="px-5 py-2 rounded-full bg-[#126B58] hover:bg-[#0C4A4E] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+                          className="px-5 py-2 rounded-lg bg-[#126B58] hover:bg-[#0C4A4E] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                         >
                           {actionLoading ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1710,7 +1671,6 @@ export function UnifiedServiceRequestsView({
         )}
       </AnimatePresence>
 
-      {/* Attachment Lightbox Preview Modal */}
       <AnimatePresence>
         {previewAttachment && (
           <div
@@ -1722,7 +1682,7 @@ export function UnifiedServiceRequestsView({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#042426] rounded-3xl shadow-2xl border border-[#DCE7E5] dark:border-[#BFE5DF]/15 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+              className="bg-white dark:bg-[#042426] rounded-xl shadow-2xl border border-[#DCE7E5] dark:border-[#BFE5DF]/15 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
             >
               <div className="px-5 py-3.5 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between">
                 <span className="font-bold text-sm text-[#0F2F33] dark:text-white">
@@ -1767,7 +1727,6 @@ export function UnifiedServiceRequestsView({
         )}
       </AnimatePresence>
 
-      {/* Create New Request Modal */}
       <CreateRequestModal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}

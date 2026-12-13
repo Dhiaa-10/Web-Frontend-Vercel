@@ -14,9 +14,6 @@ export interface AnimatedCounterProps {
   className?: string;
 }
 
-/**
- * Smooth tabular-nums count-up counter respecting `prefers-reduced-motion`.
- */
 export function AnimatedCounter({
   value,
   duration = 0.85,
@@ -50,7 +47,6 @@ export function AnimatedCounter({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
-      // Cubic ease-out matching snappy settle
       const eased = 1 - Math.pow(1 - progress, 3);
       const next = startValue + (safeTarget - startValue) * eased;
       currentRef.current = next;

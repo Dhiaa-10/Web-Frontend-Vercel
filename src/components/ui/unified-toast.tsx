@@ -50,7 +50,7 @@ export function UnifiedToastContainer({ toasts, onDismiss }: UnifiedToastContain
                 };
               case "warning":
                 return {
-                  title: "تنبيه المنظومة",
+                  title: "تنبيه",
                   icon: <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />,
                   badge: "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300",
                   titleColor: "text-amber-900 dark:text-amber-200",
@@ -60,7 +60,7 @@ export function UnifiedToastContainer({ toasts, onDismiss }: UnifiedToastContain
               case "info":
               default:
                 return {
-                  title: "إشعار رسمي",
+                  title: "إشعار",
                   icon: <Info className="w-5 h-5 text-[#0C4A4E] dark:text-[#BFE5DF] shrink-0" />,
                   badge: "bg-teal-50 dark:bg-[#07383B] border-teal-200 dark:border-[#147A77]/40 text-[#0C4A4E] dark:text-[#BFE5DF]",
                   titleColor: "text-[#0C4A4E] dark:text-[#E6F1EE]",
@@ -85,7 +85,7 @@ export function UnifiedToastContainer({ toasts, onDismiss }: UnifiedToastContain
                   ? { duration: 0.15 }
                   : { type: "spring", stiffness: 380, damping: 28, mass: 0.8 }
               }
-              className={`pointer-events-auto w-full flex items-start justify-between gap-3.5 p-4 rounded-2xl shadow-2xl backdrop-blur-xl border ${config.cardBg} ${config.borderAccent}`}
+              className={`pointer-events-auto w-full flex items-start justify-between gap-3.5 p-4 rounded-xl shadow-xl border ${config.cardBg} ${config.borderAccent}`}
             >
               <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className={`p-2 rounded-xl border flex items-center justify-center shrink-0 ${config.badge}`}>

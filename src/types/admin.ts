@@ -3,13 +3,10 @@ import { PaginationParams } from "./api";
 export type AgencyType = "security" | "civil" | "health" | "judicial" | "financial";
 export type AgencyStatus = "active" | "inactive";
 
-/**
- * Represents the Organization table from ERD.sql
- */
 export interface Organization {
-  id: string; // Guid
+  id: string;
   name: string;
-  code: string; // e.g. "CIVIL_REGISTRY", "PASSPORTS", "TRAFFIC"
+  code: string;
   type: AgencyType;
   typeLabel: string;
   description?: string;
@@ -27,16 +24,13 @@ export interface Organization {
   badgeColor?: string;
 }
 
-/**
- * Represents OrganizationBranch table from ERD.sql
- */
 export interface OrganizationBranch {
-  id: string; // Guid
-  organizationId: string; // Guid FK
+  id: string;
+  organizationId: string;
   organizationName?: string;
   branchName: string;
-  governorate: string; // المحافظة
-  district: string; // المديرية
+  governorate: string;
+  district: string;
   addressDetails?: string;
   phoneNumber?: string;
   managerName?: string;
@@ -44,13 +38,10 @@ export interface OrganizationBranch {
   createdAt: string;
 }
 
-/**
- * Represents Employee joined with ApplicationUser and Person
- */
 export interface Employee {
-  id: string; // Guid
-  userId: string; // ApplicationUser.Id
-  branchId: string; // OrganizationBranch.Id
+  id: string;
+  userId: string;
+  branchId: string;
   branchName?: string;
   organizationId: string;
   organizationName?: string;
@@ -67,11 +58,8 @@ export interface Employee {
   createdAt: string;
 }
 
-/**
- * Represents ServiceType table from ERD.sql
- */
 export interface ServiceType {
-  id: string; // Guid
+  id: string;
   name: string;
   code: string;
   organizationId: string;
@@ -83,9 +71,6 @@ export interface ServiceType {
   requiredDocuments: string[];
 }
 
-/**
- * Super Admin Overview Dashboard KPIs
- */
 export interface AdminDashboardMetrics {
   totalCitizens: number;
   activeAgencies: number;
@@ -104,9 +89,6 @@ export interface AdminDashboardMetrics {
   recentActivityCount: number;
 }
 
-/**
- * System Configuration & Security Rules
- */
 export interface SystemSettings {
   maintenanceMode: boolean;
   allowPublicRegistration: boolean;
@@ -116,8 +98,6 @@ export interface SystemSettings {
   backupIntervalHours: number;
   lastBackupDate: string;
 }
-
-// ======================== Mutation DTOs ========================
 
 export interface CreateOrganizationDto {
   name: string;
@@ -223,8 +203,6 @@ export interface UpdateEmployeeDto {
   isActive?: boolean;
   accountStatus?: "Active" | "PendingActivation" | "Suspended";
 }
-
-// ======================== Query Filter DTOs ========================
 
 export interface OrganizationFilterParams extends PaginationParams {
   type?: AgencyType | "all";

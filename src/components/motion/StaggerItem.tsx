@@ -11,9 +11,6 @@ export interface StaggerItemProps {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
-/**
- * Child item inside a `StaggerGrid` with smooth fade + vertical glide.
- */
 export function StaggerItem({ children, className }: StaggerItemProps) {
   const prefersReduced = useReducedMotion();
 

@@ -6,7 +6,6 @@ import {
   OrganizationBranch,
   Employee,
   AdminDashboardMetrics,
-  SystemSettings,
   CreateBranchDto,
   UpdateBranchDto,
   CreateEmployeeDto,
@@ -19,10 +18,6 @@ import {
   ConfirmTransferSuperAdminDto,
 } from "@/types/admin";
 import { filesService } from "./filesService";
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Exported citizen lookup type
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export interface CitizenLookup {
   id: string;
@@ -43,10 +38,6 @@ export interface CitizenLookup {
   photoUrl?: string | null;
   nationality: string;
 }
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Backend DTO types (matching ASP.NET Core response shapes)
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface BackendOrganizationDto {
   id: string;
@@ -80,10 +71,6 @@ interface BackendAdminDto {
   isActive: boolean;
   createdAt: string;
 }
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Mappers: backend DTO â†’ frontend model
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function mapOrganization(o: BackendOrganizationDto): Organization {
   return {
@@ -138,54 +125,35 @@ function mapAdmin(a: BackendAdminDto): OrganizationAdmin {
   };
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// IAdminService interface (SuperAdmin scope)
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 export interface IAdminService {
   getDashboardMetrics(): Promise<AdminDashboardMetrics>;
-  // Organizations â€” read-only (fixed in backend, no CRUD)
   getOrganizations(params?: OrganizationFilterParams): Promise<PaginatedResponse<Organization>>;
   getOrganizationById(id: string): Promise<Organization>;
-  // Branches â€” full CRUD
   getBranches(organizationId?: string): Promise<OrganizationBranch[]>;
   createBranch(dto: CreateBranchDto): Promise<OrganizationBranch>;
   updateBranch(id: string, dto: UpdateBranchDto): Promise<OrganizationBranch>;
   deleteBranch(id: string): Promise<boolean>;
   restoreBranch(id: string): Promise<OrganizationBranch>;
-  // Admins â€” full CRUD
   getAdmins(organizationId?: string, branchId?: string): Promise<OrganizationAdmin[]>;
   assignAdmin(dto: AssignAdminDto): Promise<OrganizationAdmin>;
   updateAdmin(id: string, dto: UpdateAdminDto): Promise<OrganizationAdmin>;
   removeAdmin(id: string): Promise<boolean>;
   restoreAdmin(id: string): Promise<boolean>;
-  // SuperAdmin Transfer (2-step OTP flow)
   requestTransferSuperAdmin(
     dto: RequestTransferSuperAdminDto
   ): Promise<{ success: boolean; message: string }>;
   confirmTransferSuperAdmin(
     dto: ConfirmTransferSuperAdminDto
   ): Promise<{ success: boolean; message: string }>;
-  // Citizens â€” read-only lookup (requires SuperAdmin auth fix on backend)
   getCitizens(): Promise<CitizenLookup[]>;
-  // Employees - used by Admin portals
   getEmployees(branchId?: string, organizationId?: string): Promise<Employee[]>;
   createEmployee(dto: CreateEmployeeDto): Promise<Employee>;
   updateEmployee(id: string, dto: UpdateEmployeeDto): Promise<Employee>;
   toggleEmployeeStatus(id: string, currentStatus?: boolean): Promise<Employee>;
   deleteEmployee(id: string): Promise<boolean>;
-  // System Settings - localStorage only
-  getSystemSettings(): Promise<SystemSettings>;
-  updateSystemSettings(settings: Partial<SystemSettings>): Promise<SystemSettings>;
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Live HTTP Implementation â€” always uses real API, no mock fallback
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 class HttpAdminService implements IAdminService {
-
-  // â”€â”€ Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async getDashboardMetrics(): Promise<AdminDashboardMetrics> {
     const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
     const [orgsRes, branchesRes, adminsRes, personsRes, usersRes] = await Promise.allSettled([
@@ -238,7 +206,6 @@ class HttpAdminService implements IAdminService {
     };
   }
 
-  // â”€â”€ Organizations (read-only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async getOrganizations(params?: OrganizationFilterParams): Promise<PaginatedResponse<Organization>> {
     const res = await apiClient.get<BackendOrganizationDto[]>("/api/v1/Branches/organizations");
     let items = (res.data ?? []).map(mapOrganization);
@@ -272,7 +239,6 @@ class HttpAdminService implements IAdminService {
     return org;
   }
 
-  // â”€â”€ Branches â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async getBranches(organizationId?: string): Promise<OrganizationBranch[]> {
     const params: Record<string, string> = {};
     if (organizationId) params["organizationId"] = organizationId;
@@ -315,7 +281,6 @@ class HttpAdminService implements IAdminService {
     return mapBranch(res.data);
   }
 
-  // â”€â”€ Admins â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async getAdmins(organizationId?: string, branchId?: string): Promise<OrganizationAdmin[]> {
     const params: Record<string, string> = {};
     if (organizationId) params["organizationId"] = organizationId;
@@ -349,7 +314,6 @@ class HttpAdminService implements IAdminService {
     return true;
   }
 
-  // SuperAdmin Transfer (2-step high-security OTP flow)
   async requestTransferSuperAdmin(
     dto: RequestTransferSuperAdminDto
   ): Promise<{ success: boolean; message: string }> {
@@ -378,13 +342,10 @@ class HttpAdminService implements IAdminService {
     );
     return {
       success: res.isSuccess && res.data !== false,
-      message: res.message || "تم نقل صلاحية السوبر أدمن بنجاح.",
+      message: res.message || "تم نقل صلاحية المشرف العام بنجاح.",
     };
   }
 
-  // -------------------------------------------------------------------------
-  // Citizens - SuperAdmin Central Registry
-  // -------------------------------------------------------------------------
   async getCitizens(): Promise<CitizenLookup[]> {
     const bloodGroupMap: Record<string | number, string> = {
       1: "O+", OPositive: "O+", "O+": "O+",
@@ -436,7 +397,6 @@ class HttpAdminService implements IAdminService {
     });
   }
 
-  // Employees (for Admin portals - uses /api/v1/Employees, requires Admin role)
   async getEmployees(branchId?: string, organizationId?: string): Promise<Employee[]> {
     try {
       const params: Record<string, string> = {};
@@ -507,36 +467,7 @@ class HttpAdminService implements IAdminService {
     await apiClient.delete<void>('/api/v1/Employees/' + id);
     return true;
   }
-
-  // System Settings - localStorage only, no backend endpoint
-  async getSystemSettings(): Promise<SystemSettings> {
-    return {
-      systemName: 'منظومة هويتي الرقمية',
-      systemVersion: '2.0.0',
-      supportEmail: 'support@hwyati.gov.ye',
-      supportPhone: '+967 1 000 000',
-      maxLoginAttempts: 5,
-      sessionTimeoutMinutes: 30,
-      requireMfa: false,
-      passwordMinLength: 8,
-      allowedFileTypes: ['jpg', 'jpeg', 'png', 'pdf'],
-      maxFileSizeMb: 5,
-      biometricThreshold: 85,
-      enableAuditLog: true,
-      maintenanceMode: false,
-      maintenanceMessage: '',
-    } as unknown as SystemSettings;
-  }
-
-  async updateSystemSettings(settings: Partial<SystemSettings>): Promise<SystemSettings> {
-    const current = await this.getSystemSettings();
-    return { ...current, ...settings };
-  }
-
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Singleton export â€” always Live API
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const adminService: IAdminService = new HttpAdminService();
 

@@ -6,12 +6,9 @@ import {
   BarChart3,
   Download,
   CheckCircle2,
-  TrendingUp,
   Plane,
   FileCheck2,
-  Compass,
   RefreshCw,
-  Globe2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { passportsService } from "@/lib/api/passportsService";
@@ -30,16 +27,25 @@ const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 export default function PassportsReportsPage() {
   const { user } = useAuth();
   const prefersReduced = useReducedMotion();
-  const [period, setPeriod] = useState("month");
   const [exportNotice, setExportNotice] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [passports, setPassports] = useState<PassportRecord[]>([]);
   const [travelRecords, setTravelRecords] = useState<TravelRecord[]>([]);
 
+  const reportingPeriod = useMemo(
+    () =>
+      new Intl.DateTimeFormat("ar-u-ca-gregory", {
+        numberingSystem: "latn",
+        month: "long",
+        year: "numeric",
+      }).format(new Date()),
+    []
+  );
+
   useEffect(() => {
     loadReportsData();
-  }, [period]);
+  }, []);
 
   const loadReportsData = async () => {
     setLoading(true);
@@ -57,12 +63,6 @@ export default function PassportsReportsPage() {
     }
   };
 
-  const handleExport = () => {
-    setExportNotice(true);
-    setTimeout(() => setExportNotice(false), 3000);
-  };
-
-  // 1. Dynamic Breakdown of Passport Types
   const totalPass = passports.length || 1;
   const regularCount = passports.filter((p) => p.passportType === "Regular").length;
   const diplomaticCount = passports.filter((p) => p.passportType === "Diplomatic").length;
@@ -70,26 +70,25 @@ export default function PassportsReportsPage() {
 
   const passportCategoryBreakdown = [
     {
-      category: "جواز سفر عادي إلكتروني (Regular)",
+      category: "جواز سفر عادي",
       count: regularCount,
       percentage: Math.round((regularCount / totalPass) * 100),
-      color: "from-[#0C4A4E] to-[#178A86]",
+      color: "bg-[#0C4A4E]",
     },
     {
-      category: "جواز سفر دبلوماسي (Diplomatic)",
+      category: "جواز سفر دبلوماسي",
       count: diplomaticCount,
       percentage: Math.round((diplomaticCount / totalPass) * 100),
-      color: "from-emerald-600 to-emerald-400",
+      color: "bg-emerald-600",
     },
     {
-      category: "جواز سفر خاص / مهمة (Special)",
+      category: "جواز سفر خاص / مهمة",
       count: specialCount,
       percentage: Math.round((specialCount / totalPass) * 100),
-      color: "from-[#0C4A4E] to-[#147A77]",
+      color: "bg-[#147A77]",
     },
   ];
 
-  // 2. Dynamic Port Movements Breakdown
   const portMap = new Map<string, { entry: number; exit: number }>();
   travelRecords.forEach((t) => {
     const pName = t.portName || "منفذ نظامي";
@@ -105,12 +104,49 @@ export default function PassportsReportsPage() {
     exit: data.exit,
   }));
 
-  // Unique destinations
   const uniqueCountries = new Set(
     travelRecords.map((t) => t.destinationOrOriginCountry).filter(Boolean)
   );
 
-  // CapsuleBarChart items from live port movements + passport categories
+  const handleExport = () => {
+    const reportDate = new Date().toISOString().slice(0, 10);
+    const rows: [string, string | number][] = [
+      ["المؤشر", "القيمة"],
+      ["تاريخ التقرير", reportDate],
+      ["الجوازات المعتمدة بالنظام", passports.length],
+      ["جواز سفر عادي", regularCount],
+      ["جواز سفر دبلوماسي", diplomaticCount],
+      ["جواز سفر خاص / مهمة", specialCount],
+      ["حركات العبور الموثقة", travelRecords.length],
+      ["وجهات السفر المباشرة", uniqueCountries.size],
+      ["المنافذ المسجلة", portMovementsData.length],
+    ];
+    if (portMovementsData.length > 0) {
+      rows.push(["---", "---"]);
+      rows.push(["المنفذ", "إجمالي الحركة (قدوم / مغادرة)"]);
+      portMovementsData.forEach((p) => {
+        rows.push([p.port, `${p.entry + p.exit} (${p.entry} / ${p.exit})`]);
+      });
+    }
+    const csvContent =
+      "\uFEFF" +
+      rows
+        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `passports-report-${reportDate}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setExportNotice(true);
+    setTimeout(() => setExportNotice(false), 3000);
+  };
+
   const capsuleItems: CapsuleBarItem[] = useMemo(() => {
     if (portMovementsData.length > 0) {
       const totals = portMovementsData.map((p) => ({
@@ -128,7 +164,6 @@ export default function PassportsReportsPage() {
       }));
     }
 
-    // Fallback to passport category counts if no port movements yet
     const maxCat = Math.max(regularCount, diplomaticCount, specialCount, 1);
     return [
       {
@@ -136,65 +171,44 @@ export default function PassportsReportsPage() {
         value: regularCount,
         max: maxCat,
         accent: regularCount === maxCat ? "coral" : "teal",
-        hint: "Regular",
+        hint: "جواز عادي",
       },
       {
         label: "دبلوماسي",
         value: diplomaticCount,
         max: maxCat,
         accent: diplomaticCount === maxCat ? "coral" : "mint",
-        hint: "Diplomatic",
+        hint: "جواز دبلوماسي",
       },
       {
         label: "خاص / مهمة",
         value: specialCount,
         max: maxCat,
         accent: specialCount === maxCat ? "coral" : "teal",
-        hint: "Special",
+        hint: "جواز خاص",
       },
     ];
   }, [portMovementsData, regularCount, diplomaticCount, specialCount]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Glass Header */}
-      <BentoCard className="p-6 rounded-3xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2 tabular-nums">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>
-              تقارير ومؤشرات الفرع الحية{user?.branchName ? ` • ${user.branchName}` : ""} - Live Telemetry
+              تقارير ومؤشرات الفرع{user?.branchName ? ` • ${user.branchName}` : ""} • {reportingPeriod}
             </span>
           </div>
           <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
             تقارير إصدار الجوازات والرقابة بالمنافذ
           </h1>
           <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
-            تحليلات حركة المسافرين عبر المنافذ الجوية والبرية، وأداء إصدار الجوازات الإلكترونية المعتمدة
+            تحليلات حركة المسافرين عبر المنافذ الجوية والبرية وأداء إصدار الجوازات الإلكترونية المعتمدة
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="inline-flex items-center gap-1 rounded-full bg-white/60 dark:bg-[#052F31]/70 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1">
-            {[
-              { label: "أسبوعي", value: "week" },
-              { label: "شهري", value: "month" },
-              { label: "سنوي", value: "year" },
-            ].map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                onClick={() => setPeriod(p.value)}
-                aria-pressed={period === p.value}
-                className={`hw-pill-btn !border-0 !py-1.5 !px-3 text-xs ${
-                  period === p.value ? "is-active" : "!bg-transparent"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
           <button
             onClick={loadReportsData}
             disabled={loading}
@@ -204,14 +218,17 @@ export default function PassportsReportsPage() {
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#147A77] dark:text-[#BFE5DF]" : ""}`} />
           </button>
 
-          <button onClick={handleExport} className="hw-coral-btn text-xs">
+          <button
+            onClick={handleExport}
+            disabled={loading}
+            className="hw-coral-btn text-xs disabled:opacity-50"
+          >
             <Download className="w-4 h-4" />
-            <span>تصدير التقرير (PDF/Excel)</span>
+            <span>تصدير التقرير (CSV)</span>
           </button>
         </div>
       </BentoCard>
 
-      {/* Export Notice */}
       <AnimatePresence>
         {exportNotice && (
           <motion.div
@@ -219,87 +236,76 @@ export default function PassportsReportsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className="hw-mint-card p-3.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5"
+            className="hw-mint-card p-3.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
-            <span>تم توليد التقرير الإحصائي الرقمي المباشر لمصلحة الجوازات بنجاح.</span>
+            <span>تم تنزيل ملف التقرير (CSV) بنجاح.</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* KPI Bento Cards */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                الجوازات المعتمدة بالنظام
-              </span>
-              <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                <FileCheck2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#163D42] dark:text-white">
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="p-5 md:p-6 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              الجوازات المعتمدة بالنظام
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-2">
               <AnimatedCounter value={passports.length} />
             </div>
-            <div className="mt-2.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>جوازات إلكترونية سارية</span>
+            <div className="mt-2.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+              جوازات إلكترونية سارية
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                حركات العبور الموثقة
-              </span>
-              <div className="p-2 rounded-xl bg-sky-500/12 text-sky-700 dark:text-sky-300">
-                <Plane className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-sky-700 dark:text-sky-300">
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              حركات العبور الموثقة
+            </span>
+            <div className="text-2xl font-bold text-sky-700 dark:text-sky-300 tabular-nums mt-2">
               <AnimatedCounter value={travelRecords.length} />
             </div>
             <div className="mt-2.5 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-              سجلات قدوم ومغادرة لحظية
+              سجلات قدوم ومغادرة
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                وجهات السفر المباشرة
-              </span>
-              <div className="p-2 rounded-xl bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                <Globe2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#0C4A4E] dark:text-[#BFE5DF]">
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              وجهات السفر المباشرة
+            </span>
+            <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tabular-nums mt-2">
               <AnimatedCounter value={uniqueCountries.size} />
             </div>
-            <div className="mt-2.5 text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF] font-bold flex items-center gap-1">
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>دول وجهات عبور دولية</span>
+            <div className="mt-2.5 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+              دول وجهات عبور دولية
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                المنافذ المسجلة
-              </span>
-              <div className="p-2 rounded-xl bg-teal-500/12 text-[#147A77] dark:text-[#BFE5DF]">
-                <Compass className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-black text-[#163D42] dark:text-white">
-              <AnimatedCounter value={Math.max(portMovementsData.length, 1)} />
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              المنافذ المسجلة
+            </span>
+            <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-2">
+              <AnimatedCounter value={portMovementsData.length} />
             </div>
             <div className="mt-2.5 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
               منافذ برية وجوية نشطة
@@ -308,32 +314,29 @@ export default function PassportsReportsPage() {
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Signature CapsuleBarChart Analytics Card */}
-      <BentoCard className="p-6 rounded-3xl space-y-3">
+      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
           <div>
             <h3 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
               <span>
                 {portMovementsData.length > 0
-                  ? "الرسم البياني التفاعلي لحركة المنافذ"
-                  : "الرسم البياني التفاعلي لفئات الجوازات الصادرة"}
+                  ? "حركة المنافذ"
+                  : "فئات الجوازات الصادرة"}
               </span>
             </h3>
             <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-              مؤشر كبسولي حي يبرز أعلى منفذ أو فئة إصداراً باللون المرجاني
+              توزيع الحركة حسب المنفذ أو فئة الجواز
             </p>
           </div>
-          <span className="hw-coral-chip w-fit">إحصاء مباشر</span>
+          <span className="hw-coral-chip w-fit">ملخص الإحصاءات</span>
         </div>
 
         <CapsuleBarChart items={capsuleItems} height={190} />
       </BentoCard>
 
-      {/* Grid: Categories & Port Movements */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Passports Breakdown (6 cols) */}
-        <BentoCard className="lg:col-span-6 p-6 rounded-3xl space-y-4">
+        <BentoCard className="lg:col-span-6 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none space-y-4">
           <div className="border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
             <h3 className="text-sm font-bold text-[#163D42] dark:text-white flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
@@ -346,10 +349,10 @@ export default function PassportsReportsPage() {
 
           <div className="space-y-4">
             {passportCategoryBreakdown.map((item, idx) => (
-              <div key={idx} className="hw-glass-subtle p-3.5 rounded-2xl space-y-2">
+              <div key={idx} className="hw-glass-subtle p-3.5 rounded-lg space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#163D42] dark:text-white">{item.category}</span>
-                  <span className="font-mono text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                  <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
                     {item.count} وثيقة ({item.percentage}%)
                   </span>
                 </div>
@@ -358,7 +361,7 @@ export default function PassportsReportsPage() {
                     initial={prefersReduced ? { width: `${item.percentage}%` } : { width: 0 }}
                     animate={{ width: `${item.percentage}%` }}
                     transition={{ duration: 0.65, delay: idx * 0.08, ease: EASE_SMOOTH }}
-                    className={`h-full rounded-full bg-gradient-to-l ${item.color}`}
+                    className={`h-full rounded-full ${item.color}`}
                   />
                 </div>
               </div>
@@ -366,15 +369,14 @@ export default function PassportsReportsPage() {
           </div>
         </BentoCard>
 
-        {/* Ports Movements Breakdown (6 cols) */}
-        <BentoCard className="lg:col-span-6 p-6 rounded-3xl space-y-4">
+        <BentoCard className="lg:col-span-6 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none space-y-4">
           <div className="border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
             <h3 className="text-sm font-bold text-[#163D42] dark:text-white flex items-center gap-2">
               <Plane className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
               <span>حركة القدوم والمغادرة بالمنافذ</span>
             </h3>
             <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-              حجم حركات الدخول والخروج الحقيقية
+              توزيع حركات الدخول والخروج حسب المنفذ
             </p>
           </div>
 
@@ -387,11 +389,11 @@ export default function PassportsReportsPage() {
               portMovementsData.map((p, idx) => (
                 <div
                   key={idx}
-                  className="hw-glass-subtle hw-interactive p-3.5 rounded-2xl flex items-center justify-between text-xs"
+                  className="hw-glass-subtle hw-interactive p-3.5 rounded-lg flex items-center justify-between text-xs"
                 >
                   <div>
                     <h4 className="font-bold text-[#163D42] dark:text-white">{p.port}</h4>
-                    <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 flex items-center gap-2 mt-1">
+                    <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 flex items-center gap-2 mt-1 tabular-nums">
                       <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
                         قدوم: {p.entry}
                       </span>
@@ -402,7 +404,7 @@ export default function PassportsReportsPage() {
                     </div>
                   </div>
                   <div className="text-left">
-                    <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-bold tabular-nums bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                       إجمالي: {p.entry + p.exit} حركة
                     </span>
                   </div>

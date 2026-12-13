@@ -18,7 +18,6 @@ import {
   Heart,
   Stethoscope,
   Calendar,
-  Users,
 } from "lucide-react";
 import { employeesService } from "@/lib/api/employeesService";
 import { Employee } from "@/types/admin";
@@ -43,14 +42,12 @@ export default function HospitalEmployeesPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [branchName, setBranchName] = useState(user.branchName || "المستشفى العام");
 
-  // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Form states
   const [nationalNumber, setNationalNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -59,7 +56,6 @@ export default function HospitalEmployeesPage() {
     loadEmployees();
   }, []);
 
-  // Auto-dismiss feedback after 5 seconds
   useEffect(() => {
     if (!feedback) return;
     const t = setTimeout(() => setFeedback(null), 5000);
@@ -89,7 +85,7 @@ export default function HospitalEmployeesPage() {
       title: isCurrentlyActive ? "تأكيد تعطيل حساب الكادر الطبي" : "تأكيد تنشيط حساب الكادر الطبي",
       message: isCurrentlyActive
         ? `هل أنت متأكد من تجميد صلاحيات الكادر الطبي (${emp.fullName})؟ لن يتمكن من تسجيل الدخول أو توثيق الوقائع الطبية حتى إعادة تنشيطه.`
-        : `هل أنت متأكد من إعادة تنشيط وتفعيل حساب الكادر الطبي (${emp.fullName})؟`,
+        : `هل أنت متأكد من إعادة تنشيط حساب الكادر الطبي (${emp.fullName})؟`,
       type: isCurrentlyActive ? "warning" : "info",
       confirmText: isCurrentlyActive ? "نعم، تجميد الصلاحيات" : "نعم، تنشيط الحساب",
       cancelText: "إلغاء",
@@ -184,8 +180,8 @@ export default function HospitalEmployeesPage() {
         setModalError(eMsg);
         toast.error(eMsg);
       }
-    } catch (err: any) {
-      const eMsg = err?.message || "حدث خطأ أثناء تكليف الكادر.";
+    } catch (err: unknown) {
+      const eMsg = err instanceof Error ? err.message : "حدث خطأ أثناء تكليف الكادر.";
       setModalError(eMsg);
       toast.error(eMsg);
     } finally {
@@ -232,7 +228,6 @@ export default function HospitalEmployeesPage() {
 
   return (
     <div className="space-y-6 pb-4">
-      {/* Feedback Notification */}
       <AnimatePresence>
         {feedback && (
           <motion.div
@@ -240,7 +235,7 @@ export default function HospitalEmployeesPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl flex items-center justify-between shadow-lg text-xs font-bold backdrop-blur-md border ${
+            className={`p-4 rounded-xl flex items-center justify-between shadow-lg text-xs font-bold backdrop-blur-md border ${
               feedback.type === "success"
                 ? "bg-emerald-600/95 text-white border-emerald-400/40"
                 : "bg-rose-600/95 text-white border-rose-400/40"
@@ -261,8 +256,7 @@ export default function HospitalEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* Header Hero Bento Card */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/20 backdrop-blur-md mb-2.5 text-[#BFE5DF] text-xs font-bold">
@@ -270,10 +264,10 @@ export default function HospitalEmployeesPage() {
               <span>إدارة الموارد البشرية والكوادر الصحية المعتمدة</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
-              دليل الأطباء والكوادر السريرية — {branchName}
+              دليل الأطباء والكوادر السريرية - {branchName}
             </h1>
             <p className="text-[#BFE5DF]/80 text-xs md:text-sm mt-1">
-              إدارة كادر ({branchName}) وحسابات وصلاحيات الأطباء، الجراحين، طواقم التمريض، ومسؤولي إدخال الوقائع الحيوية
+              إدارة حسابات وصلاحيات الكادر الطبي والإداري في {branchName}
             </p>
           </div>
 
@@ -294,79 +288,69 @@ export default function HospitalEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* KPI Bento Strip */}
-      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                إجمالي الكادر الطبي
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={employees.length} />
-              </div>
-              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1]">ممارس مسجل</span>
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none p-5 md:p-6 h-full flex flex-col justify-between"
+          >
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              إجمالي الكادر الطبي
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+              <AnimatedCounter value={employees.length} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">ممارس مسجل</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                كوادر نشطة بالخدمة
-              </span>
-              <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">
-                <AnimatedCounter value={activeCount} />
-              </div>
-              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1]">مفعّل ومصرح</span>
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              كوادر نشطة بالخدمة
+            </span>
+            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={activeCount} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <Stethoscope className="w-5 h-5" />
-            </div>
+            <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] mt-1">مفعّل ومصرح</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                كوادر موقوفة مؤقتاً
-              </span>
-              <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-0.5">
-                <AnimatedCounter value={suspendedCount} />
-              </div>
-              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1]">حساب مجمد</span>
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              كوادر موقوفة مؤقتاً
+            </span>
+            <div className="text-2xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1.5">
+              <AnimatedCounter value={suspendedCount} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 flex items-center justify-center">
-              <Power className="w-5 h-5" />
-            </div>
+            <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] mt-1">حساب مجمد</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                نسبة الجاهزية التشغيلية
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                <AnimatedCounter value={readinessPct} suffix="%" />
-              </div>
-              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1]">كفاءة التغطية</span>
+          <BentoCard
+            interactive
+            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+          >
+            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+              نسبة الجاهزية التشغيلية
+            </span>
+            <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+              <AnimatedCounter value={readinessPct} suffix="%" />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/12 text-amber-700 dark:text-amber-300 flex items-center justify-center">
-              <Activity className="w-5 h-5" />
-            </div>
+            <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] mt-1">كفاءة التغطية</span>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Filter and Search */}
-      <BentoCard className="rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="relative w-full md:w-80">
           <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A] w-4 h-4" />
           <input
@@ -378,7 +362,6 @@ export default function HospitalEmployeesPage() {
           />
         </div>
 
-        {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto text-xs pb-0.5">
           <button
             onClick={() => setStatusFilter("all")}
@@ -404,8 +387,7 @@ export default function HospitalEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Medical Staff Table */}
-      <BentoCard className="rounded-3xl overflow-hidden">
+      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none overflow-hidden">
         <div className="hw-table-wrap rounded-none border-0 shadow-none bg-transparent">
           <table className="w-full text-right text-xs">
             <thead>
@@ -453,7 +435,7 @@ export default function HospitalEmployeesPage() {
                         </div>
                         <div>
                           <div className="font-bold text-[#163D42] dark:text-white">{emp.fullName}</div>
-                          <div className="text-[11px] font-mono text-[#6D898A] dark:text-[#93B4B1]">
+                          <div className="text-[11px] font-mono tabular-nums text-[#6D898A] dark:text-[#93B4B1]">
                             {emp.employeeNumber || "—"}
                           </div>
                         </div>
@@ -466,14 +448,14 @@ export default function HospitalEmployeesPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <div className="font-mono text-[#456A6D] dark:text-[#BFE5DF]">
+                      <div className="font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]">
                         {emp.phoneNumber || "—"}
                       </div>
                       <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] font-mono">
                         {emp.email || "—"}
                       </div>
                     </td>
-                    <td className="p-4 font-mono text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                    <td className="p-4 font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
                       {emp.nationalNumber}
                     </td>
                     <td className="p-4">
@@ -493,7 +475,7 @@ export default function HospitalEmployeesPage() {
                       </span>
                     </td>
                     <td
-                      className="p-4 font-mono text-[#6D898A] dark:text-[#93B4B1] text-[11px]"
+                      className="p-4 font-mono tabular-nums text-[#6D898A] dark:text-[#93B4B1] text-[11px]"
                       dir="ltr"
                     >
                       {formatDate(emp.createdAt)}
@@ -528,7 +510,6 @@ export default function HospitalEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Add Healthcare Worker Modal */}
       <AnimatePresence>
         {addModalOpen && (
           <motion.div
@@ -543,7 +524,7 @@ export default function HospitalEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden text-xs"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-md w-full shadow-2xl overflow-hidden text-xs"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2 text-white">
@@ -559,14 +540,8 @@ export default function HospitalEmployeesPage() {
               </div>
 
               <form onSubmit={handleAddEmployee} autoComplete="off" className="p-6 space-y-4">
-                <div className="hw-glass-subtle p-3.5 rounded-2xl text-[#456A6D] dark:text-[#BFE5DF]/85 space-y-1">
-                  <p className="font-bold flex items-center gap-1.5 text-xs text-[#163D42] dark:text-white">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    التكليف المعتمد في: {branchName}
-                  </p>
-                  <p className="text-[11px] leading-relaxed">
-                    أدخل الرقم الوطني للمواطن (11 خانة). يتحقق النظام آلياً من سجله المدني ووجود حساب مفعل له، ثم يلحقه بكادر المنشأة الصحية ويصدر رقمه الوظيفي الرسمي.
-                  </p>
+                <div className="hw-glass-subtle p-3 rounded-lg text-[#456A6D] dark:text-[#BFE5DF]/85 text-[11px] leading-relaxed">
+                  يشترط وجود حساب مفعّل للمواطن في السجل المدني لإلحاقه بكادر ({branchName}).
                 </div>
 
                 <div>
@@ -615,7 +590,6 @@ export default function HospitalEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* Healthcare Worker Dossier Details Modal */}
       <AnimatePresence>
         {detailsModalOpen && selectedEmployee && (
           <motion.div
@@ -630,7 +604,7 @@ export default function HospitalEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden text-xs text-[#163D42] dark:text-[#F1F6F4]"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden text-xs text-[#163D42] dark:text-[#F1F6F4]"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -641,7 +615,7 @@ export default function HospitalEmployeesPage() {
                     <h3 className="font-bold text-sm text-white">ملف وبيانات الممارس الصحي المعتمدة</h3>
                     <p className="text-[10px] text-[#BFE5DF]/80">
                       {fetchingDetails
-                        ? "جاري مزامنة أحدث بيانات من الخادم..."
+                        ? "جاري تحديث البيانات..."
                         : "سجل موثق من السجل المدني والهيكل الطبي"}
                     </p>
                   </div>
@@ -655,9 +629,8 @@ export default function HospitalEmployeesPage() {
               </div>
 
               <div className="p-6 space-y-4">
-                {/* Main Badge Card */}
-                <div className="hw-glass-subtle p-4 rounded-2xl flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-base shrink-0">
+                <div className="hw-glass-subtle p-4 rounded-xl flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-base shrink-0">
                     <Stethoscope className="w-6 h-6" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -671,7 +644,7 @@ export default function HospitalEmployeesPage() {
                     </div>
                     <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-0.5 flex items-center gap-2">
                       <span>الرقم الوظيفي:</span>
-                      <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                         {selectedEmployee.employeeNumber}
                       </span>
                     </div>
@@ -687,17 +660,16 @@ export default function HospitalEmployeesPage() {
                   </span>
                 </div>
 
-                {/* Details Grid */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       الرقم الوطني الموحد
                     </span>
-                    <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF] text-xs">
+                    <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF] text-xs">
                       {selectedEmployee.nationalNumber}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       المنشأة الصحية التابع لها
                     </span>
@@ -705,16 +677,16 @@ export default function HospitalEmployeesPage() {
                       {selectedEmployee.branchName || branchName}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       رقم الهاتف
                     </span>
-                    <div className="flex items-center gap-1.5 font-mono text-xs text-[#456A6D] dark:text-[#E6F1EE]">
+                    <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs text-[#456A6D] dark:text-[#E6F1EE]">
                       <Phone className="w-3 h-3 text-[#6D898A]" />
                       <span>{selectedEmployee.phoneNumber || "غير مسجل"}</span>
                     </div>
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       البريد الإلكتروني
                     </span>
@@ -723,7 +695,7 @@ export default function HospitalEmployeesPage() {
                       <span className="truncate">{selectedEmployee.email || "غير مسجل"}</span>
                     </div>
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       المؤسسة الصحية
                     </span>
@@ -731,28 +703,26 @@ export default function HospitalEmployeesPage() {
                       {selectedEmployee.organizationName || "المستشفيات والمرافق الصحية"}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       تاريخ الالتحاق والتكليف
                     </span>
                     <div className="flex items-center gap-1.5 text-xs text-[#456A6D] dark:text-[#E6F1EE]">
                       <Calendar className="w-3 h-3 text-[#6D898A]" />
-                      <span dir="ltr" className="font-mono">
+                      <span dir="ltr" className="font-mono tabular-nums">
                         {formatDate(selectedEmployee.createdAt)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Notice Note */}
-                <div className="hw-glass-subtle p-3 rounded-2xl text-[#456A6D] dark:text-[#BFE5DF]/80 text-[11px] leading-relaxed">
+                <div className="hw-glass-subtle p-3 rounded-lg text-[#456A6D] dark:text-[#BFE5DF]/80 text-[11px] leading-relaxed">
                   <span className="text-[#163D42] dark:text-white font-bold block mb-0.5">
-                    ℹ️ إشعار تدقيق الهوية:
+                    تنبيه:
                   </span>
-                  البيانات الشخصية مستخرجة وموثقة عبر السجل المدني المركزي. لتصحيح أو تعديل البيانات الشخصية يتم الرجوع لدائرة الأحوال المدنية.
+                  البيانات الشخصية مستمدة من السجل المدني ولا تُعدَّل من هذه البوابة.
                 </div>
 
-                {/* Modal Actions */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                   <button
                     type="button"
@@ -766,8 +736,8 @@ export default function HospitalEmployeesPage() {
                     <Power className="w-3.5 h-3.5" />
                     <span>
                       {selectedEmployee.isActive
-                        ? "إيقاف الصلاحية مؤقتاً"
-                        : "تنشيط الصلاحية الميدانية"}
+                        ? "إيقاف الحساب مؤقتاً"
+                        : "تنشيط الحساب"}
                     </span>
                   </button>
                   <button

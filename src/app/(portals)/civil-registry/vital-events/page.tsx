@@ -17,7 +17,6 @@ import {
   Eye,
   AlertCircle,
   Clock,
-  ScrollText,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { apiGetActiveBranchesByOrganization, ServiceCenterBranchDto } from "@/lib/api/authService";
@@ -68,7 +67,6 @@ function VitalEventsContent() {
   const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState<"birth" | "death">("birth");
 
-  // Data states
   const [birthCertificates, setBirthCertificates] = useState<BirthCertificateDto[]>([]);
   const [deathCertificates, setDeathCertificates] = useState<DeathCertificateDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +77,6 @@ function VitalEventsContent() {
   const [selectedHospitalBranchId, setSelectedHospitalBranchId] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Modals
   const [birthModalOpen, setBirthModalOpen] = useState(false);
   const [deathModalOpen, setDeathModalOpen] = useState(false);
   const [selectedBirth, setSelectedBirth] = useState<BirthCertificateDto | null>(null);
@@ -101,7 +98,6 @@ function VitalEventsContent() {
   const branchHospitalDefault =
     selectedHospitalBranchId || hospitalBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000003";
 
-  // New Birth Form
   const [birthForm, setBirthForm] = useState(createEmptyBirthForm);
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
@@ -154,7 +150,6 @@ function VitalEventsContent() {
     }
   };
 
-  // New Death Form
   const [deathForm, setDeathForm] = useState(createEmptyDeathForm);
 
   const fetchData = async () => {
@@ -167,7 +162,7 @@ function VitalEventsContent() {
       setBirthCertificates(births);
       setDeathCertificates(deaths);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشل جلب سجلات الوقائع الحيوية من الباكند.";
+      const msg = err instanceof Error ? err.message : "تعذر تحميل سجلات الوقائع الحيوية.";
       showNotification("error", msg);
     } finally {
       setLoading(false);
@@ -231,7 +226,6 @@ function VitalEventsContent() {
     );
   });
 
-  // Submit Birth
   const handleBirthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchCivilRegistryDefault) {
@@ -306,7 +300,6 @@ function VitalEventsContent() {
     }
   };
 
-  // Submit Death
   const handleDeathSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchCivilRegistryDefault) {
@@ -351,19 +344,18 @@ function VitalEventsContent() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Hero Header */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#147A77]" />
               <span>مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
-              توثيق الوقائع الحيوية (Vital Events)
+              توثيق الوقائع الحيوية
             </h1>
             <p className="text-sm text-[#BFE5DF]/85">
-              إصدار وقيد شهادات الميلاد الرسمية والوفيات عبر الربط المباشر مع الباكند وقاعدة البيانات المركزية.
+              إصدار وقيد شهادات الميلاد والوفاة الرسمية.
             </p>
             {user?.role !== "SUPER_ADMIN" && user?.branchName && (
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold mt-1">
@@ -385,7 +377,7 @@ function VitalEventsContent() {
                   onClick={() => setViewScope("branch")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     viewScope === "branch"
-                      ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                      ? "bg-[#BFE5DF] text-[#052F31]"
                       : "text-white/80 hover:text-white"
                   }`}
                 >
@@ -396,7 +388,7 @@ function VitalEventsContent() {
                   onClick={() => setViewScope("all")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     viewScope === "all"
-                      ? "bg-[#BFE5DF] text-[#052F31] shadow-xs"
+                      ? "bg-[#BFE5DF] text-[#052F31]"
                       : "text-white/80 hover:text-white"
                   }`}
                 >
@@ -410,7 +402,7 @@ function VitalEventsContent() {
               onClick={fetchData}
               disabled={loading}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
-              title="تحديث البيانات الحية"
+              title="تحديث البيانات"
             >
               <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
@@ -439,65 +431,48 @@ function VitalEventsContent() {
         </div>
       </BentoCard>
 
-      {/* KPI Strip */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                شهادات الميلاد المسجلة
-              </span>
-              <div className="text-2xl font-black text-sky-700 dark:text-sky-300 mt-1">
-                <AnimatedCounter value={branchBirths.length} locale="en-US" />
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300">
-              <Baby className="w-5 h-5" />
+      <StaggerGrid className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <StaggerItem className="md:col-span-6">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
+            <span className="text-sm font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+              إجمالي الوقائع الحيوية
+            </span>
+            <div className="text-4xl font-black text-[#163D42] dark:text-white mt-2 tabular-nums">
+              <AnimatedCounter value={branchBirths.length + branchDeaths.length} locale="en-US" />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                شهادات الوفاة المقيدة
-              </span>
-              <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">
-                <AnimatedCounter value={branchDeaths.length} locale="en-US" />
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
-              <HeartCrack className="w-5 h-5" />
+        <StaggerItem className="md:col-span-3">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              شهادات الميلاد المسجلة
+            </span>
+            <div className="text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-2 tabular-nums">
+              <AnimatedCounter value={branchBirths.length} locale="en-US" />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-3xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                إجمالي الوقائع الحيوية
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1">
-                <AnimatedCounter value={branchBirths.length + branchDeaths.length} locale="en-US" />
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-[#E6F1EE] dark:bg-[#147A77]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <ScrollText className="w-5 h-5" />
+        <StaggerItem className="md:col-span-3">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              شهادات الوفاة المقيدة
+            </span>
+            <div className="text-2xl font-extrabold text-rose-700 dark:text-rose-300 mt-2 tabular-nums">
+              <AnimatedCounter value={branchDeaths.length} locale="en-US" />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Tabs + Search Bar */}
-      <BentoCard className="p-4 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+      <BentoCard className="p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none">
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("birth")}
             data-active={activeTab === "birth"}
-            className="hw-pill-btn !px-4 !py-2 text-xs"
+            className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
           >
             <Baby className="w-4 h-4" />
             <span>شهادات الميلاد المسجلة ({branchBirths.length})</span>
@@ -507,7 +482,7 @@ function VitalEventsContent() {
             type="button"
             onClick={() => setActiveTab("death")}
             data-active={activeTab === "death"}
-            className="hw-pill-btn !px-4 !py-2 text-xs"
+            className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
           >
             <HeartCrack className="w-4 h-4" />
             <span>شهادات الوفاة المسجلة ({branchDeaths.length})</span>
@@ -530,22 +505,18 @@ function VitalEventsContent() {
         </div>
       </BentoCard>
 
-      {/* Tab 1: Birth Certificates Table */}
       {activeTab === "birth" && (
         <div className="hw-table-wrap">
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
               <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
-              <p className="text-xs">جاري استرجاع شهادات الميلاد الحية من الباكند...</p>
+              <p className="text-xs">جاري تحميل شهادات الميلاد...</p>
             </div>
           ) : filteredBirths.length === 0 ? (
             <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
               <Baby className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77]" />
               <p className="font-semibold text-sm text-[#163D42] dark:text-white">
                 لا توجد شهادات ميلاد مسجلة مطابقة للبحث
-              </p>
-              <p className="text-xs opacity-75 mt-1">
-                يمكنك إصدار شهادة ميلاد رسمية جديدة بالضغط على الزر أعلاه.
               </p>
             </div>
           ) : (
@@ -565,7 +536,7 @@ function VitalEventsContent() {
                 <tbody>
                   {filteredBirths.map((b) => (
                     <tr key={b.id}>
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                         {b.certificateNumber}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-white">
@@ -583,22 +554,22 @@ function VitalEventsContent() {
                           </span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
                         {b.childNationalNumber}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-[#163D42] dark:text-white">{b.fatherFullName}</div>
-                        <div className="font-mono text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                        <div className="font-mono tabular-nums text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                           {b.fatherNationalNumber}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
                         <span dir="ltr" className="inline-block">
                           {formatDate(b.dateOfBirth)}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
-                        {b.hospitalName || "مستشفى الثورة العام"}
+                        {b.hospitalName || "غير محدد"}
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <button
@@ -619,22 +590,18 @@ function VitalEventsContent() {
         </div>
       )}
 
-      {/* Tab 2: Death Certificates Table */}
       {activeTab === "death" && (
         <div className="hw-table-wrap">
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
               <Loader2 className="w-8 h-8 animate-spin text-rose-600" />
-              <p className="text-xs">جاري استرجاع شهادات الوفاة الحية من الباكند...</p>
+              <p className="text-xs">جاري تحميل شهادات الوفاة...</p>
             </div>
           ) : filteredDeaths.length === 0 ? (
             <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
               <HeartCrack className="w-12 h-12 mx-auto opacity-40 mb-2 text-rose-500" />
               <p className="font-semibold text-sm text-[#163D42] dark:text-white">
                 لا توجد وقائع وفاة مسجلة مطابقة للبحث
-              </p>
-              <p className="text-xs opacity-75 mt-1">
-                يمكنك تسجيل واقعة وفاة رسمية بالضغط على الزر أعلاه.
               </p>
             </div>
           ) : (
@@ -654,7 +621,7 @@ function VitalEventsContent() {
                 <tbody>
                   {filteredDeaths.map((d) => (
                     <tr key={d.id}>
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#163D42] dark:text-[#BFE5DF]">
                         {d.certificateNumber}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-white">
@@ -663,17 +630,17 @@ function VitalEventsContent() {
                           <span>{d.fullName}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#456A6D] dark:text-[#BFE5DF]">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#456A6D] dark:text-[#BFE5DF]">
                         {d.nationalNumber}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-rose-700 dark:text-rose-300 font-semibold">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-rose-700 dark:text-rose-300 font-semibold">
                         <span dir="ltr" className="inline-block">
                           {formatDate(d.deathDate)}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
-                        <div>{d.placeOfDeath || "المستشفى"}</div>
-                        <div className="text-[10px] opacity-75">{d.causeOfDeath || "طبيعية"}</div>
+                        <div>{d.placeOfDeath || "غير محدد"}</div>
+                        <div className="text-[10px] opacity-75">{d.causeOfDeath || "غير محدد"}</div>
                       </td>
                       <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
                         {d.issuingBranchName || "فرع الأحوال المدنية"}
@@ -697,7 +664,6 @@ function VitalEventsContent() {
         </div>
       )}
 
-      {/* Modal 1: Issue Birth Certificate */}
       <AnimatePresence>
         {birthModalOpen && (
           <motion.div
@@ -714,7 +680,7 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                 <div className="flex items-center gap-2.5">
@@ -735,10 +701,6 @@ function VitalEventsContent() {
               </div>
 
               <form onSubmit={handleBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
-                <div className="bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-700/40 rounded-2xl p-3.5 text-xs text-sky-900 dark:text-sky-100 leading-relaxed">
-                  يتم قيد المولود في قاعدة البيانات المركزية وتوليد رقم وطني فريد له مكون من 11 خانة وربطه بسجل والديه والفرع الحالي تلقائياً.
-                </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
@@ -765,8 +727,8 @@ function VitalEventsContent() {
                       className={inputCls}
                     >
                       <option value="">اختر الجنس...</option>
-                      <option value="1">ذكر (Male)</option>
-                      <option value="2">أنثى (Female)</option>
+                      <option value="1">ذكر</option>
+                      <option value="2">أنثى</option>
                     </select>
                   </div>
 
@@ -831,7 +793,7 @@ function VitalEventsContent() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
-                      محل الميلاد (المدينة / المحافظة التي وُلد فيها)
+                      محل الميلاد
                     </label>
                     <input
                       type="text"
@@ -906,7 +868,7 @@ function VitalEventsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
@@ -935,7 +897,6 @@ function VitalEventsContent() {
         )}
       </AnimatePresence>
 
-      {/* Modal 2: Issue Death Certificate */}
       <AnimatePresence>
         {deathModalOpen && (
           <motion.div
@@ -952,7 +913,7 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20"
+              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                 <div className="flex items-center gap-2.5">
@@ -973,8 +934,8 @@ function VitalEventsContent() {
               </div>
 
               <form onSubmit={handleDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
-                <div className="bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-2xl p-3.5 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
-                  سيتم تحديث سجل المواطن في قاعدة البيانات إلى (متوفى Deceased) وإيقاف سريان بطاقته الشخصية وجواز سفره تلقائياً.
+                <div className="bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-xl p-3.5 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                  تنبيه: يؤدي قيد الوفاة إلى تغيير حالة السجل إلى متوفى وإيقاف البطاقة الشخصية وجواز السفر تلقائياً.
                 </div>
 
                 <div>
@@ -1030,7 +991,7 @@ function VitalEventsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
@@ -1047,7 +1008,7 @@ function VitalEventsContent() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-full font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
+                    className="px-5 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-full font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>تأكيد وقيد الوفاة</span>
@@ -1059,7 +1020,6 @@ function VitalEventsContent() {
         )}
       </AnimatePresence>
 
-      {/* Modal 3: View & Print Birth Certificate Document */}
       <AnimatePresence>
         {selectedBirth && (
           <motion.div
@@ -1076,12 +1036,12 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                 <h3 className="font-extrabold text-[#052F31] dark:text-white text-base flex items-center gap-2">
                   <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <span>شهادة ميلاد رسمية صالحة قانونياً</span>
+                  <span>شهادة ميلاد رسمية</span>
                 </h3>
                 <button
                   type="button"
@@ -1092,8 +1052,7 @@ function VitalEventsContent() {
                 </button>
               </div>
 
-              {/* Certificate Canvas */}
-              <div className="p-6 my-4 border-2 border-dashed border-[#0C4A4E]/35 dark:border-[#BFE5DF]/30 rounded-3xl bg-amber-50/35 dark:bg-[#07383B]/70 space-y-5">
+              <div className="p-6 my-4 border-2 border-dashed border-[#0C4A4E]/35 dark:border-[#BFE5DF]/30 rounded-xl bg-amber-50/35 dark:bg-[#07383B]/70 space-y-5">
                 <div className="text-center space-y-1">
                   <p className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
                     الجمهورية اليمنية • وزارة الداخلية
@@ -1158,7 +1117,7 @@ function VitalEventsContent() {
                       المستشفى المُبلغ:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-white">
-                      {selectedBirth.hospitalName}
+                      {selectedBirth.hospitalName || "غير محدد"}
                     </span>
                   </div>
                 </div>
@@ -1170,7 +1129,12 @@ function VitalEventsContent() {
                       {formatDate(selectedBirth.issueDate)}
                     </span>
                   </span>
-                  <span className="font-mono">HASH: {selectedBirth.id.substring(0, 12)}... (VERIFIED)</span>
+                  <span>
+                    رقم المرجع:{" "}
+                    <span dir="ltr" className="font-mono inline-block">
+                      {selectedBirth.id.substring(0, 12)}
+                    </span>
+                  </span>
                 </div>
               </div>
 
@@ -1196,7 +1160,6 @@ function VitalEventsContent() {
         )}
       </AnimatePresence>
 
-      {/* Modal 4: View & Print Death Certificate Document */}
       <AnimatePresence>
         {selectedDeath && (
           <motion.div
@@ -1213,7 +1176,7 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                 <h3 className="font-extrabold text-rose-800 dark:text-rose-300 text-base flex items-center gap-2">
@@ -1229,8 +1192,7 @@ function VitalEventsContent() {
                 </button>
               </div>
 
-              {/* Certificate Canvas */}
-              <div className="p-6 my-4 border-2 border-dashed border-rose-300 dark:border-rose-700/50 rounded-3xl bg-rose-50/35 dark:bg-rose-950/25 space-y-5">
+              <div className="p-6 my-4 border-2 border-dashed border-rose-300 dark:border-rose-700/50 rounded-xl bg-rose-50/35 dark:bg-rose-950/25 space-y-5">
                 <div className="text-center space-y-1">
                   <p className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
                     الجمهورية اليمنية • وزارة الداخلية
@@ -1284,7 +1246,7 @@ function VitalEventsContent() {
                       سبب الوفاة:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-white">
-                      {selectedDeath.causeOfDeath || "طبيعية"}
+                      {selectedDeath.causeOfDeath || "غير محدد"}
                     </span>
                   </div>
                 </div>
@@ -1296,7 +1258,12 @@ function VitalEventsContent() {
                       {formatDate(selectedDeath.issueDate)}
                     </span>
                   </span>
-                  <span className="font-mono">HASH: {selectedDeath.id.substring(0, 12)}... (OFFICIAL RECORD)</span>
+                  <span>
+                    رقم المرجع:{" "}
+                    <span dir="ltr" className="font-mono inline-block">
+                      {selectedDeath.id.substring(0, 12)}
+                    </span>
+                  </span>
                 </div>
               </div>
 

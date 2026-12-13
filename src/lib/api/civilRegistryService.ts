@@ -27,8 +27,6 @@ import {
   VitalEventFilterParams,
   ActivateAccountDto,
   UpdateRequestStatusDto,
-  RegisterBirthCertificateDto,
-  RegisterDeathCertificateDto,
 } from "@/types/civilRegistry";
 import { serviceRequestsService } from "./serviceRequestsService";
 import { ServiceRequestDto, RequestStatus, CreateServiceRequestCommand } from "@/types/serviceRequests";
@@ -55,14 +53,16 @@ function mapBackendToCivilRequest(dto: ServiceRequestDto): CivilServiceRequest {
   if (dto.requestDataJson) {
     try {
       parsed = JSON.parse(dto.requestDataJson);
-    } catch {}
+    } catch {
+      parsed = {};
+    }
   }
 
   return {
     id: dto.id,
     requestNumber: dto.requestNumber,
     personId: dto.personId,
-    personFullName: dto.personFullName || "مواطن يمني",
+    personFullName: dto.personFullName || "",
     personNationalNumber: dto.nationalNumber || "",
     personPhoto: parsed.photoUrl
       ? filesService.getFullUrl(parsed.photoUrl)
@@ -94,16 +94,7 @@ function mapBackendToCivilRequest(dto: ServiceRequestDto): CivilServiceRequest {
   };
 }
 
-/**
- * Universal Civil Registry Live API Service
- * Interacts directly with Huwiyati.API backend on http://localhost:5237
- * Strictly no mock data.
- */
 class CivilRegistryService {
-  // ==========================================
-  // 1. Birth Certificates (/api/v1/birth-certificates)
-  // ==========================================
-
   public async getBirthCertificates(): Promise<BirthCertificateDto[]> {
     const res = await apiClient.get<BirthCertificateDto[]>("/api/v1/birth-certificates");
     return res.data ?? [];
@@ -149,10 +140,6 @@ class CivilRegistryService {
     }
   }
 
-  // ==========================================
-  // 2. Death Certificates (/api/v1/death-certificates)
-  // ==========================================
-
   public async getDeathCertificates(): Promise<DeathCertificateDto[]> {
     const res = await apiClient.get<DeathCertificateDto[]>("/api/v1/death-certificates");
     return res.data ?? [];
@@ -179,10 +166,6 @@ class CivilRegistryService {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
     }
   }
-
-  // ==========================================
-  // 3. National ID Cards (/api/v1/national-id-cards)
-  // ==========================================
 
   public async getNationalIdCards(): Promise<NationalIdCardDto[]> {
     const res = await apiClient.get<NationalIdCardDto[]>("/api/v1/national-id-cards");
@@ -225,10 +208,6 @@ class CivilRegistryService {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
     }
   }
-
-  // ==========================================
-  // 4. Family & Marriage (/api/v1/families)
-  // ==========================================
 
   public async getFamilies(): Promise<FamilySummaryDto[]> {
     const res = await apiClient.get<FamilySummaryDto[]>("/api/v1/families");
@@ -279,10 +258,6 @@ class CivilRegistryService {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
     }
   }
-
-  // ==========================================
-  // 5. Dynamic Live Dashboard Metrics (No Mock)
-  // ==========================================
 
   public async getDashboardMetrics(): Promise<CivilRegistryMetrics> {
     try {
@@ -335,13 +310,13 @@ class CivilRegistryService {
           grandfatherName: names[2] || "",
           familyName: names.length > 3 ? names.slice(3).join(" ") : names[names.length - 1] || "",
           fullName: card.fullName,
-          motherName: "مسجل بالسجل المركزي",
+          motherName: "",
           dateOfBirth: card.dateOfBirth || "—",
           placeOfBirth: card.placeOfBirth || "—",
           gender: (card.gender as any) || "Male",
           nationality: card.nationality || "يمني",
           maritalStatus: (card.maritalStatus as any) || "Single",
-          bloodType: card.bloodGroup || "O+",
+          bloodType: card.bloodGroup || "",
           governorate: card.governorate || "—",
           district: card.district || "—",
           addressDetails: card.addressDetails || "",
@@ -362,10 +337,6 @@ class CivilRegistryService {
     }
   }
 
-  // ==========================================
-  // 6. Suspended Pages Compatibility Methods
-  // ==========================================
-
   public async getAllCitizens(params?: CitizenFilterParams): Promise<PaginatedResponse<CitizenCivilRecord>> {
     const cards = await this.getNationalIdCards().catch(() => []);
     const items: CitizenCivilRecord[] = cards.map((c) => ({
@@ -376,13 +347,13 @@ class CivilRegistryService {
       grandfatherName: c.fullName.split(" ")[2] || "",
       familyName: c.fullName.split(" ")[3] || "",
       fullName: c.fullName,
-      motherName: "مسجل بالسجل المركزي",
+      motherName: "",
       dateOfBirth: c.dateOfBirth || "—",
       placeOfBirth: c.placeOfBirth || "—",
       gender: (c.gender as any) || "Male",
       nationality: c.nationality || "يمني",
       maritalStatus: (c.maritalStatus as any) || "Single",
-      bloodType: c.bloodGroup || "O+",
+      bloodType: c.bloodGroup || "",
       governorate: c.governorate || "—",
       district: c.district || "—",
       addressDetails: c.addressDetails || "",
@@ -443,7 +414,6 @@ class CivilRegistryService {
       if (backendRes.items && backendRes.items.length > 0) {
         let mapped = backendRes.items.map(mapBackendToCivilRequest);
 
-        // Filter by serviceCode if requested
         if (params?.serviceCode && params.serviceCode !== "all") {
           mapped = mapped.filter((r) => r.serviceCode === params.serviceCode);
         }
@@ -590,99 +560,6 @@ class CivilRegistryService {
       totalPages: 1,
       hasNextPage: false,
       hasPreviousPage: false,
-    };
-  }
-
-  public async registerBirth(
-    dto: RegisterBirthCertificateDto,
-    hospitalBranchId: string = "018f7d9a-2000-7000-8000-000000000003",
-    issuingBranchId: string = "018f7d9a-2000-7000-8000-000000000001"
-  ): Promise<VitalEvent> {
-    // 1. Resolve Family ID (Civil Registry requires familyId)
-    let resolvedFamilyId = dto.familyId;
-    if (!resolvedFamilyId && dto.fatherNationalNumber) {
-      try {
-        const families = await this.getFamilies();
-        const fatherFamily = families.find(
-          (f) => f.headOfFamilyNationalNumber?.trim() === dto.fatherNationalNumber.trim()
-        );
-        if (fatherFamily) {
-          resolvedFamilyId = fatherFamily.id;
-        }
-      } catch (err) {
-        console.warn("[CivilRegistryService] Failed to auto-lookup father family:", err);
-      }
-    }
-
-    if (!resolvedFamilyId) {
-      throw new Error(
-        "لم يتم العثور على قيد عائلي نشط لرب الأسرة (الأب). يشترط السجل المدني وجود بطاقة عائلية سارية لإضافة المولود إليها."
-      );
-    }
-
-    const governorate = dto.governorate?.trim() || "أمانة العاصمة";
-    const district = dto.district?.trim() || "السبعين";
-    const addressDetails = dto.addressDetails?.trim() || "صنعاء - الجمهورية اليمنية";
-
-    const res = await this.issueBirthCertificate({
-      fatherNationalNumber: dto.fatherNationalNumber.trim(),
-      motherNationalNumber: dto.motherNationalNumber.trim(),
-      firstName: dto.childFirstName.trim(),
-      dateOfBirth: dto.dateOfBirth,
-      placeOfBirth: dto.placeOfBirth || "مستشفى",
-      gender: dto.childGender === "Female" ? 2 : 1, // 1 = Male, 2 = Female
-      bloodGroup: dto.bloodGroup ?? 1, // 1 = OPositive
-      governorate,
-      district,
-      addressDetails,
-      hospitalBranchId,
-      familyId: resolvedFamilyId,
-      issuingBranchId,
-    });
-
-    return {
-      id: res.id,
-      eventType: "Birth",
-      certificateNumber: res.certificateNumber,
-      registrationDate: res.issueDate,
-      eventDate: res.dateOfBirth,
-      subjectName: res.childFullName,
-      subjectNationalNumber: res.childNationalNumber,
-      placeOfEvent: res.placeOfBirth,
-      governorate,
-      district,
-      status: "Verified",
-      approvedByOfficer: "معتمد",
-    };
-  }
-
-  public async registerDeath(
-    dto: RegisterDeathCertificateDto,
-    hospitalBranchId: string = "018f7d9a-2000-7000-8000-000000000003",
-    issuingBranchId: string = "018f7d9a-2000-7000-8000-000000000001"
-  ): Promise<VitalEvent> {
-    const res = await this.issueDeathCertificate({
-      nationalNumber: dto.deceasedNationalNumber,
-      hospitalBranchId,
-      issuingBranchId,
-      deathDate: dto.deathDate,
-      placeOfDeath: dto.placeOfDeath,
-      causeOfDeath: dto.causeOfDeath,
-    });
-    return {
-      id: res.id,
-      eventType: "Death",
-      certificateNumber: res.certificateNumber,
-      registrationDate: res.issueDate,
-      eventDate: res.deathDate,
-      subjectName: res.fullName,
-      subjectNationalNumber: res.nationalNumber,
-      placeOfEvent: res.placeOfDeath || "",
-      governorate: dto.governorate,
-      district: dto.district,
-      causeOfDeath: res.causeOfDeath,
-      status: "Verified",
-      approvedByOfficer: "معتمد",
     };
   }
 }

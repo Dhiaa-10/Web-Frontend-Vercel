@@ -99,7 +99,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           })
         );
       } catch {
-        // Ignore storage parse errors
+        return;
       }
     }
   };
@@ -136,9 +136,6 @@ export function useSettings() {
   return context;
 }
 
-/**
- * Runs `onRefresh` every 5 seconds when Auto-Refresh is enabled in Settings.
- */
 export function useAutoRefresh(onRefresh: () => void | Promise<void>) {
   const { autoRefreshEnabled, autoRefreshInterval } = useSettings();
   const callbackRef = useRef(onRefresh);

@@ -39,16 +39,14 @@ export default function TrafficEmployeesPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [branchName, setBranchName] = useState(user.branchName || "مرور أمانة العاصمة");
+  const [branchName, setBranchName] = useState(user.branchName || "فرع المرور");
 
-  // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Form states
   const [nationalNumber, setNationalNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -57,7 +55,6 @@ export default function TrafficEmployeesPage() {
     loadEmployees();
   }, []);
 
-  // Auto-dismiss feedback after 5 seconds
   useEffect(() => {
     if (!feedback) return;
     const t = setTimeout(() => setFeedback(null), 5000);
@@ -133,10 +130,10 @@ export default function TrafficEmployeesPage() {
     const isConfirmed = await confirm({
       title: isCurrentlyActive ? "تأكيد إيقاف صلاحيات الضابط" : "تأكيد تنشيط صلاحيات الضابط",
       message: isCurrentlyActive
-        ? `هل أنت متأكد من تجميد صلاحيات ضابط المرور (${emp.fullName})؟ لن يتمكن من تسجيل المخالفات أو إصدار الرخص حتى إعادة تنشيطه.`
-        : `هل أنت متأكد من إعادة تنشيط وتفعيل حساب ضابط المرور (${emp.fullName})؟`,
+        ? `هل أنت متأكد من إيقاف صلاحيات ضابط المرور (${emp.fullName})؟ لن يتمكن من ممارسة مهامه حتى إعادة تنشيطه.`
+        : `هل أنت متأكد من إعادة تفعيل حساب ضابط المرور (${emp.fullName})؟`,
       type: isCurrentlyActive ? "warning" : "info",
-      confirmText: isCurrentlyActive ? "نعم، تجميد الصلاحيات" : "نعم، تنشيط الحساب",
+      confirmText: isCurrentlyActive ? "تأكيد الإيقاف" : "تأكيد التنشيط",
       cancelText: "إلغاء",
     });
 
@@ -198,7 +195,7 @@ export default function TrafficEmployeesPage() {
         setSelectedEmployee(res.employee);
       }
     } catch {
-      // keep optimistic data
+      // Fall back to existing row details if refresh fails
     } finally {
       setFetchingDetails(false);
     }
@@ -222,22 +219,21 @@ export default function TrafficEmployeesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Page Header */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] backdrop-blur-md">
                 <Users className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
-                <span>المستوى الثاني: إدارة ضباط وموظفي الفرع</span>
+                <span>إدارة ضباط وموظفي الفرع</span>
               </span>
               <span className="text-xs text-white/75">| الصلاحيات الميدانية والرقابية</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white font-headline-lg">
-              إدارة ضباط ودوريات شرطة المرور — {branchName}
+              إدارة ضباط ودوريات المرور - {branchName}
             </h1>
             <p className="text-[#BFE5DF]/85 text-sm md:text-base">
-              إدارة كادر وقوة شرطة السير الخاصة بفرع ({branchName}) وتكليف ضباط جدد ومتابعة المناوبات الميدانية
+              إدارة كادر الفرع وتكليف الضباط ومتابعة حالتهم التشغيلية.
             </p>
           </div>
 
@@ -263,7 +259,6 @@ export default function TrafficEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Feedback Banner */}
       <AnimatePresence>
         {feedback && (
           <motion.div
@@ -271,7 +266,7 @@ export default function TrafficEmployeesPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`hw-glass-subtle p-4 rounded-2xl flex items-center justify-between gap-3 border ${
+            className={`hw-glass-subtle p-4 rounded-xl flex items-center justify-between gap-3 border ${
               feedback.type === "success"
                 ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-800 dark:text-emerald-200"
                 : "bg-rose-500/12 border-rose-500/30 text-rose-800 dark:text-rose-200"
@@ -296,38 +291,27 @@ export default function TrafficEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* KPI Stats Cards */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                إجمالي الكادر والضباط بالفرع
-              </span>
-              <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                <Users className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg">
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerItem className="sm:col-span-2 lg:col-span-2">
+          <BentoCard interactive className="rounded-xl p-6 h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+              إجمالي الكادر والضباط بالفرع
+            </span>
+            <div className="text-4xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={employees.length} />}
             </div>
-            <div className="text-xs text-[#6D898A] dark:text-[#93B4B1] mt-1">
-              مسجلين في الهيكل التنظيمي للمرور
+            <div className="text-xs text-[#6D898A] dark:text-[#93B4B1] mt-2">
+              مسجل في الهيكل التنظيمي للمرور
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                ضباط بالخدمة الميدانية النشطة
-              </span>
-              <div className="p-2 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 font-headline-lg">
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="rounded-xl p-5 h-full flex flex-col justify-between">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+              ضباط بالخدمة الميدانية النشطة
+            </span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={activeCount} />}
             </div>
             <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-1">
@@ -336,17 +320,12 @@ export default function TrafficEmployeesPage() {
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="rounded-2xl p-5 h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80">
-                حسابات موقوفة أو في إجازة
-              </span>
-              <div className="p-2 rounded-xl bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                <Power className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-[#0C4A4E] dark:text-[#BFE5DF] font-headline-lg">
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="rounded-xl p-5 h-full flex flex-col justify-between">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+              حسابات موقوفة أو في إجازة
+            </span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#0C4A4E] dark:text-[#BFE5DF] font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={inactiveCount} />}
             </div>
             <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mt-1">
@@ -356,8 +335,7 @@ export default function TrafficEmployeesPage() {
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Filter and Search Bar */}
-      <BentoCard variant="subtle" className="rounded-2xl p-4 flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
+      <BentoCard variant="subtle" className="rounded-xl p-4 flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#93B4B1]" />
           <input
@@ -400,8 +378,7 @@ export default function TrafficEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Officers Table */}
-      <div className="hw-table-wrap rounded-3xl">
+      <div className="hw-table-wrap rounded-xl">
         <table className="w-full text-right text-xs md:text-sm">
           <thead>
             <tr>
@@ -443,14 +420,14 @@ export default function TrafficEmployeesPage() {
                         <div className="font-bold text-[#0C4A4E] dark:text-white">{emp.fullName}</div>
                         <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
                           تاريخ التعيين:{" "}
-                          <span dir="ltr" className="font-mono">
+                          <span dir="ltr" className="font-mono tabular-nums">
                             {formatDate(emp.createdAt)}
                           </span>
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-5 font-mono text-xs font-bold text-[#163D42] dark:text-[#F1F6F4]">
+                  <td className="py-4 px-5 font-mono tabular-nums text-xs font-bold text-[#163D42] dark:text-[#F1F6F4]">
                     {emp.nationalNumber}
                   </td>
                   <td className="py-4 px-5">
@@ -466,7 +443,7 @@ export default function TrafficEmployeesPage() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Phone className="w-3 h-3 opacity-60" />
-                      <span className="font-mono">{emp.phoneNumber || "—"}</span>
+                      <span className="font-mono tabular-nums">{emp.phoneNumber || "—"}</span>
                     </div>
                   </td>
                   <td className="py-4 px-5">
@@ -513,7 +490,6 @@ export default function TrafficEmployeesPage() {
         </table>
       </div>
 
-      {/* Modal: Add Officer */}
       <AnimatePresence>
         {addModalOpen && (
           <motion.div
@@ -528,11 +504,11 @@ export default function TrafficEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.26, ease: EASE_SMOOTH }}
-              className="w-full max-w-lg rounded-3xl overflow-hidden bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shadow-2xl"
+              className="w-full max-w-lg rounded-xl overflow-hidden bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shadow-2xl"
             >
               <div className="hw-hero-card rounded-none p-5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-white/10 border border-[#BFE5DF]/20">
+                  <div className="p-2 rounded-lg bg-white/10 border border-[#BFE5DF]/20">
                     <UserPlus className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF]" />
                   </div>
                   <h3 className="font-bold text-lg text-white">تعيين ضابط / فاحص مرور جديد</h3>
@@ -547,13 +523,13 @@ export default function TrafficEmployeesPage() {
               </div>
 
               <form onSubmit={handleCreate} autoComplete="off" className="p-6 space-y-4 text-sm max-h-[80vh] overflow-y-auto">
-                <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                   <p className="font-bold flex items-center gap-1.5 text-xs text-[#0C4A4E] dark:text-[#BFE5DF]">
                     <CheckCircle2 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                    <span>التكليف في الفرع الحالي: {branchName}</span>
+                    <span>الفرع: {branchName}</span>
                   </p>
                   <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 leading-relaxed">
-                    أدخل الرقم الوطني للمواطن المسجل (11 خانة). يتحقق النظام آلياً من سجله المدني وتفعيل حسابه، ثم يلحقه بكادر شرطة السير ويصدر رقمه الوظيفي العسكري المعتمد.
+                    يشترط أن يكون المواطن مسجلاً في السجل المدني ولديه حساب مستخدم مفعل.
                   </p>
                 </div>
 
@@ -613,7 +589,6 @@ export default function TrafficEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* Modal: Officer Dossier Details */}
       <AnimatePresence>
         {detailsModalOpen && selectedEmployee && (
           <motion.div
@@ -628,7 +603,7 @@ export default function TrafficEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.26, ease: EASE_SMOOTH }}
-              className="w-full max-w-lg rounded-3xl overflow-hidden text-xs bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shadow-2xl"
+              className="w-full max-w-lg rounded-xl overflow-hidden text-xs bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shadow-2xl"
             >
               <div className="hw-hero-card rounded-none p-5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -639,7 +614,7 @@ export default function TrafficEmployeesPage() {
                     <h3 className="font-bold text-base text-white">ملف وبيانات الضابط المعتمدة</h3>
                     <p className="text-[10px] text-[#BFE5DF]/80">
                       {fetchingDetails
-                        ? "جاري مزامنة أحدث بيانات من الخادم..."
+                        ? "جاري تحديث البيانات..."
                         : "سجل موثق من السجل المدني والإدارة العامة للمرور"}
                     </p>
                   </div>
@@ -654,9 +629,8 @@ export default function TrafficEmployeesPage() {
               </div>
 
               <div className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
-                {/* Officer Card */}
-                <div className="hw-glass-subtle p-4 rounded-2xl flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#0C4A4E] dark:bg-[#178A86] text-white flex items-center justify-center font-bold text-base shrink-0">
+                <div className="hw-glass-subtle p-4 rounded-xl flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-[#0C4A4E] dark:bg-[#178A86] text-white flex items-center justify-center font-bold text-base shrink-0">
                     <Car className="w-6 h-6" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -670,7 +644,7 @@ export default function TrafficEmployeesPage() {
                     </div>
                     <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5 flex items-center gap-2">
                       <span>الرقم العسكري:</span>
-                      <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                         {selectedEmployee.employeeNumber}
                       </span>
                     </div>
@@ -686,17 +660,16 @@ export default function TrafficEmployeesPage() {
                   </span>
                 </div>
 
-                {/* Details Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       الرقم الوطني الموحد
                     </span>
-                    <span className="font-mono font-bold text-[#163D42] dark:text-[#F1F6F4] text-xs">
+                    <span className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F1F6F4] text-xs">
                       {selectedEmployee.nationalNumber}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       فرع المرور التابع له
                     </span>
@@ -704,16 +677,16 @@ export default function TrafficEmployeesPage() {
                       {selectedEmployee.branchName || branchName}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       رقم الهاتف
                     </span>
-                    <div className="flex items-center gap-1.5 font-mono text-xs text-[#163D42] dark:text-[#F1F6F4]">
+                    <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs text-[#163D42] dark:text-[#F1F6F4]">
                       <Phone className="w-3 h-3 text-[#6D898A] dark:text-[#93B4B1]" />
                       <span>{selectedEmployee.phoneNumber || "غير مسجل"}</span>
                     </div>
                   </div>
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       البريد الإلكتروني
                     </span>
@@ -722,7 +695,7 @@ export default function TrafficEmployeesPage() {
                       <span className="truncate">{selectedEmployee.email || "غير مسجل"}</span>
                     </div>
                   </div>
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       الإدارة العامة
                     </span>
@@ -730,26 +703,27 @@ export default function TrafficEmployeesPage() {
                       {selectedEmployee.organizationName || "شرطة السير والمرور"}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                     <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
                       تاريخ الالتحاق والتكليف
                     </span>
                     <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-[#F1F6F4]">
                       <Calendar className="w-3 h-3 text-[#6D898A] dark:text-[#93B4B1]" />
-                      <span dir="ltr" className="font-mono">
+                      <span dir="ltr" className="font-mono tabular-nums">
                         {formatDate(selectedEmployee.createdAt)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Notification Banner */}
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
-                  <span className="font-bold block mb-0.5">ℹ️ تنبيه إداري ونظامي:</span>
-                  البيانات الشخصية والاسم مستخرجة مركزياً من السجل المدني ولا يمكن تعديلها يدوياً من صلاحيات الفرع.
+                <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" />
+                  <div>
+                    <span className="font-bold block mb-0.5">تنبيه:</span>
+                    البيانات الشخصية مستخرجة من السجل المدني ولا يمكن تعديلها من صلاحيات الفرع.
+                  </div>
                 </div>
 
-                {/* Modal Actions */}
                 <div className="pt-2 flex items-center justify-between gap-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                   <button
                     type="button"

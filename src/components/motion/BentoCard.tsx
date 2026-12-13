@@ -22,9 +22,6 @@ const VARIANT_CLASS: Record<BentoCardVariant, string> = {
   subtle: "hw-glass-subtle",
 };
 
-/**
- * Dashboard glassmorphic Bento surface with optional lift-and-glow hover physics.
- */
 export function BentoCard({
   variant = "glass",
   interactive = false,

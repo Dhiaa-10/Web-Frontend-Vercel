@@ -102,14 +102,12 @@ export function UnifiedPortalLayout({
   } = useAuth();
   const { openSettings } = useSettings();
   const { confirm } = useNotification();
-  const isRtl = true;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hoveredNavHref, setHoveredNavHref] = useState<string | null>(null);
   const [showWelcomeSplash, setShowWelcomeSplash] = useState(false);
 
-  // Restore sidebar rail state from localStorage
   useEffect(() => {
     if (typeof window === "undefined") return;
     const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
@@ -139,7 +137,7 @@ export function UnifiedPortalLayout({
       return { target: "/login" };
     }
 
-    // Expired JWT with no refresh token cannot recover — force login immediately
+    // Expired JWT with no refresh token cannot recover; force login immediately
     if (isTokenExpired(token, 0) && !refreshToken) {
       return { target: "/login", expired: true };
     }
@@ -183,7 +181,6 @@ export function UnifiedPortalLayout({
   const redirectTarget = guardDecision?.target ?? null;
   const redirectExpired = Boolean(guardDecision?.expired);
 
-  // Strict Role, Agency, Token-Validity, and Sub-Route Boundary Guard
   useEffect(() => {
     if (!isInitialized || !redirectTarget) return;
     if (redirectTarget === "/login") {
@@ -196,7 +193,6 @@ export function UnifiedPortalLayout({
     }
   }, [isInitialized, redirectTarget, redirectExpired, logout, router]);
 
-  // Quick 650ms first-visit-per-session welcome splash once authorized
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!isInitialized || !isAuthenticated || redirectTarget) return;
@@ -211,7 +207,6 @@ export function UnifiedPortalLayout({
     return () => window.clearTimeout(timer);
   }, [isInitialized, isAuthenticated, redirectTarget]);
 
-  // Dynamically sync and verify live branch details from backend lookup when authorized
   useEffect(() => {
     if (
       !isAuthenticated ||
@@ -281,12 +276,12 @@ export function UnifiedPortalLayout({
 
   const handleLogout = async () => {
     const isConfirmed = await confirm({
-      title: "تسجيل الخروج من البوابة",
-      message: "هل أنت متأكد من رغبتك في إنهاء الجلسة وتسجيل الخروج من بوابة المنظومة؟",
+      title: "تسجيل الخروج",
+      message: "هل تريد إنهاء الجلسة وتسجيل الخروج؟",
       type: "danger",
       icon: <LogOut className="w-6 h-6 text-rose-600 dark:text-rose-400" />,
-      confirmText: "تأكيد تسجيل الخروج",
-      cancelText: "البقاء في البوابة",
+      confirmText: "تسجيل الخروج",
+      cancelText: "إلغاء",
     });
 
     if (!isConfirmed) return;
@@ -294,9 +289,7 @@ export function UnifiedPortalLayout({
     logout({ reason: "manual", redirect: true });
   };
 
-  // Determine navigation items based on Role and PortalType
   const getNavItems = () => {
-    // 1. Super Admin Level
     if (user.role === "SUPER_ADMIN") {
       return [
         {
@@ -332,7 +325,6 @@ export function UnifiedPortalLayout({
       ];
     }
 
-    // 2. Agency Admin (Level 2 - Branch / Agency Director)
     if (user.role === "ADMIN") {
       if (portalType === "passports") {
         return [
@@ -457,7 +449,6 @@ export function UnifiedPortalLayout({
         ];
       }
 
-      // Civil Registry Admin
       return [
         {
           label: "لوحة التحكم",
@@ -510,7 +501,6 @@ export function UnifiedPortalLayout({
       ];
     }
 
-    // 3. Operational Officer (Level 3 - Operations & Frontline)
     if (portalType === "passports") {
       return [
         {
@@ -598,7 +588,6 @@ export function UnifiedPortalLayout({
       ];
     }
 
-    // Civil Registry Officer
     return [
       {
         label: "لوحة التحكم",
@@ -650,9 +639,16 @@ export function UnifiedPortalLayout({
     return null;
   }
 
+  const currentPeriod = new Intl.DateTimeFormat("ar-YE", {
+    calendar: "gregory",
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+  }).format(new Date());
+
   const roleLabel =
     user.role === "SUPER_ADMIN"
-      ? "سوبر أدمن"
+      ? "المشرف العام"
       : user.role === "ADMIN"
       ? "أدمن المؤسسة"
       : "موظف مختص";
@@ -660,22 +656,14 @@ export function UnifiedPortalLayout({
   const branchDisplay =
     user.role === "SUPER_ADMIN"
       ? "الإشراف والرقابة المركزية"
-      : user.branchName || user.agency || "الفرع الرئيسي المعتمد";
+      : user.branchName || user.agency || "";
 
   const userInitials = getUserInitials(user.fullName);
 
-  // Desktop main offset for floating sidebar (16px outer gap + sidebar width + 16px breathing room)
-  const desktopPaddingClass = sidebarCollapsed
-    ? isRtl
-      ? "md:pr-[114px]"
-      : "md:pl-[114px]"
-    : isRtl
-    ? "md:pr-[308px]"
-    : "md:pl-[308px]";
+  const desktopPaddingClass = sidebarCollapsed ? "md:pr-[114px]" : "md:pr-[308px]";
 
   return (
     <div className="hw-canvas min-h-screen flex flex-col antialiased font-sans overflow-x-hidden">
-      {/* Quick 650ms first-visit-per-session welcome splash */}
       <AnimatePresence>
         {showWelcomeSplash && (
           <motion.div
@@ -686,20 +674,19 @@ export function UnifiedPortalLayout({
           >
             <IntroSplash
               compact
-              message={`مرحباً بك في ${portalTitle}`}
-              subtitle={portalSubtitle}
+              message={portalTitle}
+              subtitle={`${portalSubtitle} - ${currentPeriod}`}
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Mobile Header Bar */}
-      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-40 bg-[#052F31]/95 backdrop-blur-xl text-white border-b border-[#BFE5DF]/15 shadow-lg">
+      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-40 bg-[#052F31] text-white border-b border-[#BFE5DF]/15">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 rounded-xl text-white/85 hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-white/85 hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="فتح القائمة"
           >
             <Menu className="w-5 h-5" />
@@ -717,7 +704,7 @@ export function UnifiedPortalLayout({
           <button
             type="button"
             onClick={openSettings}
-            className="p-2 rounded-xl text-[#BFE5DF] hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-[#BFE5DF] hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="الإعدادات"
             title="الإعدادات والتفضيلات"
           >
@@ -726,7 +713,7 @@ export function UnifiedPortalLayout({
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-xl text-rose-300 hover:text-rose-100 hover:bg-rose-500/15 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-rose-300 hover:text-rose-100 hover:bg-rose-500/15 transition-colors cursor-pointer"
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
           >
@@ -735,7 +722,6 @@ export function UnifiedPortalLayout({
         </div>
       </header>
 
-      {/* Mobile Drawer Backdrop */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -749,27 +735,13 @@ export function UnifiedPortalLayout({
         )}
       </AnimatePresence>
 
-      {/* Floating Collapsible Dark-Teal Sidebar (Desktop Floating Rail/Card + Mobile Drawer) */}
       <aside
         className={`hw-sidebar fixed z-[60] text-white flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
-          top-0 bottom-0 w-72 ${isRtl ? "right-0" : "left-0"}
-          md:top-4 md:bottom-4 md:rounded-3xl ${isRtl ? "md:right-4" : "md:left-4"}
+          top-0 bottom-0 w-72 right-0
+          md:top-4 md:bottom-4 md:rounded-xl md:right-4
           ${sidebarCollapsed ? "md:w-[82px]" : "md:w-[272px]"}
-          ${
-            mobileMenuOpen
-              ? "translate-x-0"
-              : isRtl
-              ? "translate-x-full md:translate-x-0"
-              : "-translate-x-full md:translate-x-0"
-          }`}
+          ${mobileMenuOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}`}
       >
-        {/* Top Rim Highlight */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 inset-x-6 h-px bg-gradient-to-r from-transparent via-[#BFE5DF]/60 to-transparent"
-        />
-
-        {/* Brand Header (Clean: Logo, Title & Collapse Toggle — NO user card) */}
         <div
           className={`relative flex items-center border-b border-[#BFE5DF]/12 transition-all duration-300 ${
             sidebarCollapsed ? "md:flex-col md:gap-3 md:px-3 md:py-5 p-5" : "justify-between gap-3 p-5"
@@ -789,23 +761,21 @@ export function UnifiedPortalLayout({
             </div>
           </div>
 
-          {/* Mobile Close Button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden p-1.5 rounded-xl text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="md:hidden p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="إغلاق القائمة"
           >
             <X className="w-5 h-5" />
           </button>
 
-          {/* Desktop Collapse / Expand Toggle */}
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
             title={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة إلى شريط أيقونات"}
             aria-label={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة"}
-            className="hidden md:flex items-center justify-center w-8 h-8 rounded-xl bg-white/8 hover:bg-white/15 border border-[#BFE5DF]/15 text-[#BFE5DF] hover:text-white transition-all cursor-pointer shrink-0"
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 border border-[#BFE5DF]/15 text-[#BFE5DF] hover:text-white transition-all cursor-pointer shrink-0"
           >
             {sidebarCollapsed ? (
               <PanelRightOpen className="w-4 h-4" />
@@ -815,7 +785,6 @@ export function UnifiedPortalLayout({
           </button>
         </div>
 
-        {/* Navigation Items */}
         <nav
           className={`flex-1 py-4 flex flex-col gap-1.5 px-3 ${
             sidebarCollapsed ? "md:overflow-visible overflow-y-auto" : "overflow-y-auto hw-no-scrollbar"
@@ -823,7 +792,7 @@ export function UnifiedPortalLayout({
         >
           {!sidebarCollapsed && (
             <div className="px-3 pb-1 text-[10px] font-bold text-[#BFE5DF]/45 uppercase tracking-wider">
-              القوائم التشغيلية والخدمات
+              القائمة
             </div>
           )}
 
@@ -842,7 +811,7 @@ export function UnifiedPortalLayout({
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label={item.label}
-                  className={`relative flex items-center rounded-2xl text-sm font-medium transition-colors duration-200 ${
+                  className={`relative flex items-center rounded-lg text-sm font-medium transition-colors duration-200 ${
                     sidebarCollapsed
                       ? "md:justify-center md:px-0 md:py-3 px-3.5 py-2.5 gap-3"
                       : "gap-3 px-3.5 py-2.5"
@@ -852,7 +821,6 @@ export function UnifiedPortalLayout({
                       : "text-white/72 hover:text-white hover:bg-white/8"
                   }`}
                 >
-                  {/* Animated Active Pill */}
                   {item.active && (
                     <motion.span
                       layoutId="activePortalNav"
@@ -861,7 +829,7 @@ export function UnifiedPortalLayout({
                           ? { duration: 0.01 }
                           : { type: "spring", stiffness: 380, damping: 30 }
                       }
-                      className="absolute inset-0 rounded-2xl bg-gradient-to-l from-[#178A86]/90 via-[#147A77]/80 to-[#0C4A4E]/95 border border-[#BFE5DF]/30 shadow-[0_8px_22px_-8px_rgba(23,138,134,0.85)]"
+                      className="absolute inset-0 rounded-lg bg-[#147A77] border border-[#BFE5DF]/25"
                     />
                   )}
 
@@ -879,17 +847,14 @@ export function UnifiedPortalLayout({
                   </span>
                 </Link>
 
-                {/* Floating Glass Tooltip in Slim Icon Rail Mode */}
                 <AnimatePresence>
                   {showTooltip && (
                     <motion.div
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: isRtl ? 8 : -8, scale: 0.96 }}
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 8, scale: 0.96 }}
                       animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: isRtl ? 6 : -6, scale: 0.96 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 6, scale: 0.96 }}
                       transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                      className={`hidden md:flex items-center gap-2 pointer-events-none absolute top-1/2 -translate-y-1/2 z-[80] whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xl border border-[#BFE5DF]/25 bg-[#052F31]/95 text-white backdrop-blur-xl ${
-                        isRtl ? "right-[calc(100%+14px)]" : "left-[calc(100%+14px)]"
-                      }`}
+                      className="hidden md:flex items-center gap-2 pointer-events-none absolute top-1/2 -translate-y-1/2 z-[80] whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold shadow-xl border border-[#BFE5DF]/25 bg-[#052F31] text-white right-[calc(100%+14px)]"
                     >
                       <span>{item.label}</span>
                     </motion.div>
@@ -899,62 +864,47 @@ export function UnifiedPortalLayout({
             );
           })}
         </nav>
-
-        {/* Subtle Bottom Portal Pill (No user card — keeps sidebar ultra-clean) */}
-        <div className="p-3 border-t border-[#BFE5DF]/10">
-          <div
-            className={`flex items-center rounded-2xl bg-white/5 border border-[#BFE5DF]/10 px-3 py-2 text-[11px] text-[#BFE5DF]/80 ${
-              sidebarCollapsed ? "md:justify-center md:px-0" : "justify-between"
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] shrink-0" />
-              <span className={sidebarCollapsed ? "md:hidden" : "font-semibold"}>
-                نظام هويتي متصل
-              </span>
-            </span>
-          </div>
-        </div>
       </aside>
 
-      {/* Main Content Area */}
       <main
         className={`flex-1 min-h-screen flex flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${desktopPaddingClass}`}
       >
-        {/* Top Floating Glassmorphic Header & User Profile Strip */}
         <div className="sticky top-16 md:top-0 z-30 px-4 md:px-8 pt-3 md:pt-4">
-          <header className="hw-glass-card rounded-2xl px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            {/* Portal Context Identity (Left / Start) */}
+          <header className="hw-glass-card rounded-xl px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E6F1EE] to-[#BFE5DF]/65 dark:from-[#0C4A4E] dark:to-[#07383B] text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center shrink-0 shadow-xs">
-                <Layers className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-lg bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-extrabold text-[#163D42] dark:text-[#F1F6F4] truncate">
-                  {portalTitle}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-extrabold text-[#163D42] dark:text-[#F1F6F4] truncate">
+                    {portalTitle}
+                  </h2>
+                  <span className="hidden sm:inline-block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 tabular-nums shrink-0">
+                    {currentPeriod}
+                  </span>
+                </div>
                 <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 truncate">
                   {portalSubtitle}
                 </p>
               </div>
             </div>
 
-            {/* User Profile Strip + Settings & Logout Actions (Right / End) */}
             <div className="flex items-center gap-2.5 sm:gap-3 ms-auto">
-              {/* Branch Pill */}
-              <div
-                title={branchDisplay}
-                className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F1F6F4]/90 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-xs max-w-[260px]"
-              >
-                <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
-                <span className="font-semibold text-[#163D42] dark:text-[#E6F1EE] truncate">
-                  {branchDisplay}
-                </span>
-              </div>
+              {branchDisplay && (
+                <div
+                  title={branchDisplay}
+                  className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/15 text-xs max-w-[260px]"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+                  <span className="font-semibold text-[#163D42] dark:text-[#E6F1EE] truncate">
+                    {branchDisplay}
+                  </span>
+                </div>
+              )}
 
-              {/* User Avatar, Name, Job Title & Role Badge */}
-              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-2xl bg-white/70 dark:bg-[#07383B]/70 border border-[#E7EEEB] dark:border-[#BFE5DF]/15">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0C4A4E] to-[#052F31] dark:from-[#178A86] dark:to-[#0C4A4E] border border-[#BFE5DF]/40 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-xs">
+              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-xl bg-[#F7FAF9] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/15">
+                <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#178A86] border border-[#BFE5DF]/35 flex items-center justify-center font-bold text-white text-xs shrink-0">
                   {userInitials}
                 </div>
                 <div className="hidden sm:block min-w-0 max-w-[180px]">
@@ -963,7 +913,7 @@ export function UnifiedPortalLayout({
                       {user.fullName}
                     </p>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                      className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 ${
                         user.role === "SUPER_ADMIN"
                           ? "bg-[#052F31] text-[#BFE5DF] border border-[#BFE5DF]/25"
                           : user.role === "ADMIN"
@@ -980,7 +930,6 @@ export function UnifiedPortalLayout({
                 </div>
               </div>
 
-              {/* Settings Button */}
               <button
                 type="button"
                 onClick={openSettings}
@@ -992,13 +941,12 @@ export function UnifiedPortalLayout({
                 <span className="hidden xl:inline">الإعدادات</span>
               </button>
 
-              {/* Logout Button */}
               <button
                 type="button"
                 onClick={handleLogout}
                 title="تسجيل الخروج"
                 aria-label="تسجيل الخروج"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-rose-700 dark:text-rose-200 bg-rose-50/90 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/80 dark:border-rose-800/50 transition-all active:scale-[0.98] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/50 transition-colors active:scale-[0.98] cursor-pointer"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span className="hidden xl:inline">خروج</span>
@@ -1007,12 +955,11 @@ export function UnifiedPortalLayout({
           </header>
         </div>
 
-        {/* Inactivity Warning Banner (shown at 28 min before 30-min auto-logout) */}
         {inactivityWarning && (
           <div className="px-4 md:px-8 pt-3">
             <div
               role="alert"
-              className="rounded-2xl bg-[#FBFBF8]/95 dark:bg-[#052F31]/95 border border-[#C29B48]/40 backdrop-blur-md px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#163D42] dark:text-[#F1F6F4] shadow-sm"
+              className="rounded-xl bg-[#FBFBF8] dark:bg-[#052F31] border border-[#C29B48]/45 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#163D42] dark:text-[#F1F6F4]"
             >
               <div className="flex items-center gap-2 font-semibold">
                 <Clock className="w-4 h-4 text-[#C29B48] shrink-0" />
@@ -1023,7 +970,7 @@ export function UnifiedPortalLayout({
               <button
                 type="button"
                 onClick={extendSession}
-                className="px-3.5 py-1.5 rounded-full bg-[#0C4A4E] hover:bg-[#147A77] text-white font-bold transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[#0C4A4E] hover:bg-[#147A77] text-white font-bold transition-colors cursor-pointer"
               >
                 الاستمرار في الجلسة
               </button>
@@ -1031,13 +978,11 @@ export function UnifiedPortalLayout({
           </div>
         )}
 
-        {/* Portal Body Content wrapped in smooth PageTransition */}
         <div className="flex-1 p-4 md:p-8">
           <PageTransition key={pathname}>{children}</PageTransition>
         </div>
       </main>
 
-      {/* Central System & Appearance Settings Modal */}
       <SettingsModal />
     </div>
   );

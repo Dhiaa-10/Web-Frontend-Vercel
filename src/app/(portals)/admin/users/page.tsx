@@ -11,7 +11,6 @@ import {
   Phone,
   Mail,
   UserCheck,
-  ShieldAlert,
   Loader2,
 } from "lucide-react";
 import {
@@ -28,6 +27,27 @@ import {
   AnimatedCounter,
 } from "@/components/motion";
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof (err as { message?: unknown }).message === "string" &&
+    (err as { message: string }).message
+  ) {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
+const USER_STATUS_LABELS: Record<string, string> = {
+  Active: "مفعل",
+  PendingActivation: "قيد التفعيل",
+  Suspended: "معلّق",
+  Deactivated: "ملغي",
+};
+
 export default function AdminUsersManagementPage() {
   const { toast } = useNotification();
   const toastRef = useRef(toast);
@@ -36,21 +56,17 @@ export default function AdminUsersManagementPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filters
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("all");
 
-  // Activation Action State
   const [activatingNid, setActivatingNid] = useState<string | null>(null);
 
   const showNotification = useCallback(
-    (type: "success" | "error" | "info", message: string) => {
+    (type: "success" | "error", message: string) => {
       if (type === "success") {
         toastRef.current.success(message);
-      } else if (type === "error") {
-        toastRef.current.error(message);
       } else {
-        toastRef.current.info(message);
+        toastRef.current.error(message);
       }
     },
     []
@@ -68,9 +84,9 @@ export default function AdminUsersManagementPage() {
         } else {
           showNotification("error", res.message || "تعذر تحميل حسابات المستخدمين");
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to load user accounts:", err);
-        showNotification("error", err.message || "حدث خطأ أثناء جلب قائمة المستخدمين");
+        showNotification("error", getErrorMessage(err, "حدث خطأ أثناء جلب قائمة المستخدمين"));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -83,7 +99,6 @@ export default function AdminUsersManagementPage() {
     loadUsers();
   }, [loadUsers]);
 
-  // Handle immediate manual activation by SuperAdmin
   const handleActivateUser = async (user: RegisteredUserAccountDto) => {
     if (activatingNid) return;
     setActivatingNid(user.nationalNumber);
@@ -92,7 +107,6 @@ export default function AdminUsersManagementPage() {
       const res = await apiActivateCitizenAccount(user.nationalNumber);
       if (res.isSuccess) {
         showNotification("success", `تم تفعيل حساب المواطن (${user.fullName}) بنجاح.`);
-        // Update local state
         setUsers((prev) =>
           prev.map((u) =>
             u.nationalNumber === user.nationalNumber
@@ -103,15 +117,14 @@ export default function AdminUsersManagementPage() {
       } else {
         showNotification("error", res.message || "فشلت عملية التفعيل.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Activation failed:", err);
-      showNotification("error", err.message || "فشلت عملية التفعيل.");
+      showNotification("error", getErrorMessage(err, "فشلت عملية التفعيل."));
     } finally {
       setActivatingNid(null);
     }
   };
 
-  // Metrics calculation
   const metrics = useMemo(() => {
     const total = users.length;
     const active = users.filter((u) => u.status === "Active").length;
@@ -123,7 +136,6 @@ export default function AdminUsersManagementPage() {
     return { total, active, pending, suspended };
   }, [users]);
 
-  // Filtered list
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const matchesSearch =
@@ -142,17 +154,16 @@ export default function AdminUsersManagementPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-      {/* Header Bento Card */}
-      <BentoCard className="rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-[11px] font-bold text-[#052F31] dark:text-[#BFE5DF] tracking-wide">
-              الإدارة المركزية السيادية
+              الإدارة المركزية
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
-            حسابات المستخدمين الرقمية (Digital User Accounts)
+            حسابات المستخدمين الرقمية
           </h1>
           <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
             سجل الحسابات الإلكترونية المسجلة عبر تطبيق هويتي، مع إمكانية المراقبة والتفعيل المباشر.
@@ -174,75 +185,53 @@ export default function AdminUsersManagementPage() {
         </button>
       </BentoCard>
 
-      {/* Metrics Cards */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block">
-                إجمالي الحسابات
-              </span>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={metrics.total} />
-              </div>
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
+            <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-bold block mb-2">
+              إجمالي الحسابات
+            </span>
+            <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={metrics.total} />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block">
-                الحسابات النشطة والمفعلة
-              </span>
-              <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
-                <AnimatedCounter value={metrics.active} />
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block mb-1">
+              الحسابات النشطة والمفعلة
+            </span>
+            <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+              <AnimatedCounter value={metrics.active} />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#F1F6F4] dark:bg-[#147A77]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0">
-              <Clock className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block">
-                بانتظار التفعيل الحضوري
-              </span>
-              <div className="text-2xl font-black text-[#0C4A4E] dark:text-[#BFE5DF]">
-                <AnimatedCounter value={metrics.pending} />
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block mb-1">
+              بانتظار التفعيل الحضوري
+            </span>
+            <div className="text-2xl font-black text-[#0C4A4E] dark:text-[#BFE5DF] tabular-nums">
+              <AnimatedCounter value={metrics.pending} />
             </div>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block">
-                معلقة / غير نشطة
-              </span>
-              <div className="text-2xl font-black text-rose-700 dark:text-rose-300">
-                <AnimatedCounter value={metrics.suspended} />
-              </div>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs text-[#456A6D] dark:text-[#93B4B1] font-medium block mb-1">
+              معلقة / غير نشطة
+            </span>
+            <div className="text-2xl font-black text-rose-700 dark:text-rose-300 tabular-nums">
+              <AnimatedCounter value={metrics.suspended} />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Filters Toolbar */}
-      <BentoCard className="p-4 rounded-2xl flex flex-col lg:flex-row gap-4 items-center justify-between">
+      <BentoCard className="p-4 rounded-xl flex flex-col lg:flex-row gap-4 items-center justify-between">
         <div className="relative w-full lg:w-96">
           <Search className="w-4 h-4 text-[#6D898A] dark:text-[#93B4B1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -259,7 +248,7 @@ export default function AdminUsersManagementPage() {
             { value: "all", label: `الكل (${users.length})` },
             { value: "Active", label: "مفعل" },
             { value: "PendingActivation", label: "قيد التفعيل" },
-            { value: "Suspended", label: "معلق" },
+            { value: "Suspended", label: "معلّق" },
             { value: "Deactivated", label: "ملغي" },
           ].map((opt) => (
             <button
@@ -275,26 +264,22 @@ export default function AdminUsersManagementPage() {
         </div>
       </BentoCard>
 
-      {/* Users Table */}
-      <div className="hw-table-wrap rounded-3xl">
+      <div className="hw-table-wrap rounded-xl">
         {loading ? (
           <div className="p-16 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin text-[#147A77] mx-auto" />
             <p className="text-xs text-[#6D898A] dark:text-[#93B4B1] font-medium">
-              جاري تحميل سجلات المستخدمين من الباكند...
+              جاري تحميل حسابات المستخدمين...
             </p>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="p-16 text-center space-y-3">
             <Users className="w-12 h-12 text-slate-300 dark:text-[#BFE5DF]/30 mx-auto" />
             <h3 className="text-sm font-bold text-[#163D42] dark:text-[#F1F6F4]">
-              لا توجد حسابات مطابقة للبحث
-            </h3>
-            <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
               {searchTerm || selectedStatusFilter !== "all"
-                ? "جرب تغيير معايير البحث أو تصفية الحالات."
-                : "لم يتم تسجيل أي حسابات مستخدمين في النظام حتى الآن."}
-            </p>
+                ? "لا توجد حسابات مطابقة لمعايير البحث"
+                : "لم يتم تسجيل أي حسابات مستخدمين حتى الآن"}
+            </h3>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -318,24 +303,21 @@ export default function AdminUsersManagementPage() {
 
                   return (
                     <tr key={u.userId}>
-                      {/* Name & ID */}
                       <td className="p-4">
                         <div className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
                           {u.fullName}
                         </div>
                         <div className="text-[10px] font-mono text-[#6D898A] dark:text-[#93B4B1] mt-0.5">
-                          ID: {u.userId.slice(0, 13)}...
+                          {u.userId.slice(0, 13)}...
                         </div>
                       </td>
 
-                      {/* National Number */}
                       <td className="p-4">
-                        <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF] bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-500/20">
+                        <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF] bg-sky-500/10 px-2.5 py-1 rounded-lg border border-sky-500/20">
                           {u.nationalNumber}
                         </span>
                       </td>
 
-                      {/* Contact Info */}
                       <td className="p-4 space-y-1">
                         {u.email && (
                           <div className="flex items-center gap-1.5 text-[#456A6D] dark:text-[#BFE5DF]/85 text-[11px]">
@@ -346,7 +328,7 @@ export default function AdminUsersManagementPage() {
                         {u.phoneNumber && (
                           <div className="flex items-center gap-1.5 text-[#456A6D] dark:text-[#BFE5DF]/85 text-[11px]">
                             <Phone className="w-3.5 h-3.5 opacity-70 shrink-0" />
-                            <span className="font-mono">{u.phoneNumber}</span>
+                            <span className="font-mono tabular-nums">{u.phoneNumber}</span>
                           </div>
                         )}
                         {!u.email && !u.phoneNumber && (
@@ -354,12 +336,10 @@ export default function AdminUsersManagementPage() {
                         )}
                       </td>
 
-                      {/* Created At */}
-                      <td className="p-4 text-[#456A6D] dark:text-[#93B4B1] font-mono text-[11px]">
+                      <td className="p-4 text-[#456A6D] dark:text-[#93B4B1] font-mono tabular-nums text-[11px]">
                         <span dir="ltr">{formatDate(u.createdAt)}</span>
                       </td>
 
-                      {/* Status */}
                       <td className="p-4">
                         {isActive ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-bold text-[11px]">
@@ -374,17 +354,15 @@ export default function AdminUsersManagementPage() {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-bold text-[11px]">
                             <XCircle className="w-3 h-3" />
-                            <span>{u.status}</span>
+                            <span>{USER_STATUS_LABELS[u.status] || u.status}</span>
                           </span>
                         )}
                       </td>
 
-                      {/* Activated At */}
-                      <td className="p-4 text-[#456A6D] dark:text-[#93B4B1] font-mono text-[11px]">
+                      <td className="p-4 text-[#456A6D] dark:text-[#93B4B1] font-mono tabular-nums text-[11px]">
                         <span dir="ltr">{formatDate(u.activatedAt)}</span>
                       </td>
 
-                      {/* Actions */}
                       <td className="p-4 text-center">
                         {isPending ? (
                           <button

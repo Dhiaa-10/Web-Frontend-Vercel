@@ -12,7 +12,7 @@ export default function AdminLayout({
     <UnifiedPortalLayout
       portalType="admin"
       portalTitle="منظومة هويتي - الرقابة المركزية"
-      portalSubtitle="بوابة السوبر أدمن (Super Admin) - ديوان عام الوزارة"
+      portalSubtitle="بوابة المشرف العام - ديوان عام الوزارة"
     >
       {children}
     </UnifiedPortalLayout>

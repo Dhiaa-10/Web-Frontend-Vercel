@@ -8,13 +8,11 @@ import {
   RefreshCw,
   CheckCircle2,
   CreditCard,
-  MapPin,
   Eye,
   X,
   Loader2,
   Copy,
   Check,
-  UserCheck,
   Shield,
   BadgeCheck,
 } from "lucide-react";
@@ -30,17 +28,28 @@ import {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof (err as { message?: unknown }).message === "string"
+  ) {
+    return (err as { message: string }).message;
+  }
+  return "";
+}
+
 export default function CitizensRegistryPage() {
   const [citizens, setCitizens] = useState<CitizenLookup[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
   const [searchTerm, setSearchTerm] = useState("");
   const [governorateFilter, setGovernorateFilter] = useState<string>("all");
   const [genderFilter, setGenderFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  // Selected Citizen for ID Card Modal
   const [selectedCitizen, setSelectedCitizen] = useState<CitizenLookup | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -52,18 +61,17 @@ export default function CitizensRegistryPage() {
     try {
       const data = await adminService.getCitizens();
       setCitizens(data || []);
-    } catch (err: any) {
-      const msg: string = err?.message ?? "";
-      // 403 Forbidden — backend doesn't authorize SuperAdmin for this endpoint yet
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err);
+      // 403 Forbidden: SuperAdmin role may not be authorized for citizen records yet
       if (
         msg.includes("403") ||
         msg.toLowerCase().includes("forbidden") ||
-        msg.toLowerCase().includes("unauthorized") ||
-        msg.includes("Forbidden")
+        msg.toLowerCase().includes("unauthorized")
       ) {
         setPermissionError(
           "ليس لديك صلاحية الوصول إلى بيانات المواطنين حالياً.\n" +
-            "يرجى التواصل مع مسؤول النظام لتفعيل صلاحية (SuperAdmin) على مسار /api/v1/Person."
+            "يرجى التواصل مع مسؤول النظام لتفعيل الصلاحية المطلوبة."
         );
       } else {
         setPermissionError(`تعذّر تحميل بيانات المواطنين: ${msg || "خطأ غير متوقع"}`);
@@ -84,7 +92,6 @@ export default function CitizensRegistryPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Distinct governorates for filter
   const governorates = useMemo(() => {
     const set = new Set<string>();
     citizens.forEach((c) => {
@@ -95,7 +102,16 @@ export default function CitizensRegistryPage() {
     return Array.from(set);
   }, [citizens]);
 
-  // Filtered citizens
+  const activeCitizensCount = useMemo(
+    () => citizens.filter((c) => c.personStatus === "نشط").length,
+    [citizens]
+  );
+
+  const activeCitizensRate =
+    citizens.length > 0
+      ? Math.round((activeCitizensCount / citizens.length) * 100)
+      : 0;
+
   const filteredCitizens = useMemo(() => {
     return citizens.filter((c) => {
       const matchesSearch =
@@ -118,23 +134,18 @@ export default function CitizensRegistryPage() {
     });
   }, [citizens, searchTerm, governorateFilter, genderFilter, statusFilter]);
 
-  // Calculate age helper
   const calculateAge = (dobString: string): number | null => {
     if (!dobString) return null;
-    try {
-      const dob = new Date(dobString);
-      const diff = Date.now() - dob.getTime();
-      const ageDate = new Date(diff);
-      return Math.abs(ageDate.getUTCFullYear() - 1970);
-    } catch {
-      return null;
-    }
+    const dob = new Date(dobString);
+    if (Number.isNaN(dob.getTime())) return null;
+    const diff = Date.now() - dob.getTime();
+    const ageDate = new Date(diff);
+    return Math.abs(ageDate.getUTCFullYear() - 1970);
   };
 
   return (
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-      {/* Header Bento Card */}
-      <BentoCard className="rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <BentoCard className="rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -146,7 +157,7 @@ export default function CitizensRegistryPage() {
             السجل المركزي للمواطنين
           </h1>
           <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
-            استعراض السجلات الديموغرافية الموثقة للمواطنين في قاعدة البيانات المركزية ومتابعة الهوية الوطنية الموحدة.
+            استعراض بيانات المواطنين المسجلين في السجل المدني ومتابعة الهوية الوطنية.
           </p>
         </div>
 
@@ -164,18 +175,16 @@ export default function CitizensRegistryPage() {
         </div>
       </BentoCard>
 
-      {/* Loading State */}
       {loading && (
-        <BentoCard className="rounded-3xl flex flex-col items-center justify-center py-24 gap-4">
+        <BentoCard className="rounded-xl flex flex-col items-center justify-center py-24 gap-4">
           <Loader2 className="w-10 h-10 text-[#147A77] animate-spin" />
           <p className="text-sm text-[#6D898A] dark:text-[#93B4B1]">جاري تحميل بيانات المواطنين...</p>
         </BentoCard>
       )}
 
-      {/* Permission / Error Banner */}
       {!loading && permissionError && (
-        <BentoCard className="rounded-3xl border-amber-400/50 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/25 p-8 flex flex-col items-center gap-4 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/15 flex items-center justify-center">
+        <BentoCard className="rounded-xl border-amber-400/50 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/25 p-8 flex flex-col items-center gap-4 text-center">
+          <div className="w-16 h-16 rounded-xl bg-amber-500/15 flex items-center justify-center">
             <Shield className="w-8 h-8 text-amber-600 dark:text-amber-300" />
           </div>
           <div>
@@ -199,92 +208,67 @@ export default function CitizensRegistryPage() {
         </BentoCard>
       )}
 
-      {/* Main Content — only shown when data loaded successfully */}
       {!loading && !permissionError && (
         <>
-          {/* KPI Stats Cards */}
-          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StaggerItem>
-              <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                    إجمالي المواطنين المسجلين
-                  </div>
-                  <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                    <AnimatedCounter value={citizens.length} />
-                  </div>
-                  <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                    سجل مدني موثق في قاعدة البيانات
-                  </div>
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <StaggerItem className="sm:col-span-3 lg:col-span-2">
+              <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
+                <div className="text-xs font-bold text-[#456A6D] dark:text-[#93B4B1] mb-2">
+                  إجمالي المواطنين المسجلين
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-sky-500/12 text-sky-700 dark:text-sky-300 flex items-center justify-center">
-                  <Users className="w-6 h-6" />
+                <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+                  <AnimatedCounter value={citizens.length} />
+                </div>
+                <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-2">
+                  مسجل في السجل المدني
                 </div>
               </BentoCard>
             </StaggerItem>
 
-            <StaggerItem>
-              <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                    السجلات النشطة
-                  </div>
-                  <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300">
-                    <AnimatedCounter
-                      value={citizens.filter((c) => c.personStatus === "نشط").length}
-                    />
-                  </div>
-                  <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                    حسابات نشطة ومؤهلة للخدمات
-                  </div>
+            <StaggerItem className="lg:col-span-1">
+              <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+                <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+                  السجلات النشطة
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-                  <UserCheck className="w-6 h-6" />
+                <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums">
+                  <AnimatedCounter value={activeCitizensCount} />
+                </div>
+                <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+                  سجلات نشطة ومؤهلة للخدمات
                 </div>
               </BentoCard>
             </StaggerItem>
 
-            <StaggerItem>
-              <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                    المحافظات المغطاة
-                  </div>
-                  <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                    <AnimatedCounter value={governorates.length || 1} />
-                  </div>
-                  <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                    ضمن النطاق الجغرافي المسجل
-                  </div>
+            <StaggerItem className="lg:col-span-1">
+              <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+                <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+                  المحافظات المغطاة
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-                  <MapPin className="w-6 h-6" />
+                <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+                  <AnimatedCounter value={governorates.length} />
+                </div>
+                <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+                  ضمن النطاق الجغرافي المسجل
                 </div>
               </BentoCard>
             </StaggerItem>
 
-            <StaggerItem>
-              <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
-                    المطابقة الأمنية
-                  </div>
-                  <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                    <AnimatedCounter value={100} suffix="%" />
-                  </div>
-                  <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
-                    أرقام وطنية فريدة ومحققة
-                  </div>
+            <StaggerItem className="lg:col-span-1">
+              <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+                <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+                  نسبة السجلات النشطة
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-[#F1F6F4] dark:bg-[#147A77]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-                  <Shield className="w-6 h-6" />
+                <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+                  <AnimatedCounter value={activeCitizensRate} suffix="%" />
+                </div>
+                <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+                  من إجمالي السجلات المسجلة
                 </div>
               </BentoCard>
             </StaggerItem>
           </StaggerGrid>
 
-          {/* Filter and Search Bar */}
-          <BentoCard className="p-4 rounded-2xl flex flex-col lg:flex-row items-center justify-between gap-4">
+          <BentoCard className="p-4 rounded-xl flex flex-col lg:flex-row items-center justify-between gap-4">
             <div className="relative w-full lg:w-96">
               <Search className="w-4 h-4 text-[#6D898A] dark:text-[#93B4B1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -297,7 +281,6 @@ export default function CitizensRegistryPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
-              {/* Governorate Filter */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]">
                   المحافظة:
@@ -316,7 +299,6 @@ export default function CitizensRegistryPage() {
                 </select>
               </div>
 
-              {/* Gender Filter */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]">
                   الجنس:
@@ -332,7 +314,6 @@ export default function CitizensRegistryPage() {
                 </select>
               </div>
 
-              {/* Status Filter */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]">
                   الحالة:
@@ -351,15 +332,13 @@ export default function CitizensRegistryPage() {
             </div>
           </BentoCard>
 
-          {/* Citizens Table */}
-          <div className="hw-table-wrap rounded-3xl">
+          <div className="hw-table-wrap rounded-xl">
             {filteredCitizens.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#93B4B1]">
                 <Users className="w-12 h-12 text-slate-300 dark:text-[#BFE5DF]/30 mb-3" />
                 <p className="text-sm font-bold text-[#163D42] dark:text-[#F1F6F4]">
-                  لا يوجد مواطنين مطابقين لمعايير البحث
+                  لا يوجد مواطنون مطابقون لمعايير البحث
                 </p>
-                <p className="text-xs mt-1">جرب تغيير شروط البحث أو الفلترة</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -380,7 +359,6 @@ export default function CitizensRegistryPage() {
                       const age = calculateAge(citizen.dateOfBirth);
                       return (
                         <tr key={citizen.id}>
-                          {/* Name & Avatar */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
                               <div className="w-9 h-9 rounded-full bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] font-bold overflow-hidden shrink-0 relative flex items-center justify-center text-xs border border-[#052F31]/10 dark:border-[#BFE5DF]/20">
@@ -419,10 +397,9 @@ export default function CitizensRegistryPage() {
                             </div>
                           </td>
 
-                          {/* National Number */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/15 px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#BFE5DF] text-[11px] font-bold">
+                              <span className="font-mono tabular-nums bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/15 px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#BFE5DF] text-[11px] font-bold">
                                 {citizen.nationalNumber}
                               </span>
                               <button
@@ -440,21 +417,19 @@ export default function CitizensRegistryPage() {
                             </div>
                           </td>
 
-                          {/* DOB & Age */}
                           <td className="py-3.5 px-4">
                             <div className="flex flex-col text-[11px]">
-                              <span className="font-mono text-[#163D42] dark:text-[#F1F6F4]" dir="ltr">
+                              <span className="font-mono tabular-nums text-[#163D42] dark:text-[#F1F6F4]" dir="ltr">
                                 {formatDate(citizen.dateOfBirth)}
                               </span>
                               {age !== null && (
-                                <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1]">
+                                <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] tabular-nums">
                                   {age} سنة
                                 </span>
                               )}
                             </div>
                           </td>
 
-                          {/* Location */}
                           <td className="py-3.5 px-4">
                             <div className="flex flex-col text-[11px]">
                               <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
@@ -466,7 +441,6 @@ export default function CitizensRegistryPage() {
                             </div>
                           </td>
 
-                          {/* Gender & Blood Group */}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-2">
                               <span className="px-2 py-0.5 bg-[#F1F6F4] dark:bg-[#07383B] text-[#163D42] dark:text-[#BFE5DF] rounded-md text-[10px] font-semibold">
@@ -483,7 +457,6 @@ export default function CitizensRegistryPage() {
                             </div>
                           </td>
 
-                          {/* Status */}
                           <td className="py-3.5 px-4">
                             {citizen.personStatus === "نشط" ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
@@ -501,7 +474,6 @@ export default function CitizensRegistryPage() {
                             )}
                           </td>
 
-                          {/* Details Button */}
                           <td className="py-3.5 px-4 text-center">
                             <button
                               type="button"
@@ -523,7 +495,6 @@ export default function CitizensRegistryPage() {
         </>
       )}
 
-      {/* Digital National ID Preview Modal */}
       <AnimatePresence>
         {selectedCitizen && (
           <motion.div
@@ -538,9 +509,8 @@ export default function CitizensRegistryPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
             >
-              {/* Modal Header */}
               <div className="bg-[#052F31] text-white p-5 flex items-center justify-between border-b border-[#BFE5DF]/15">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 bg-white/10 rounded-xl">
@@ -562,9 +532,8 @@ export default function CitizensRegistryPage() {
                 </button>
               </div>
 
-              {/* ID Card Visual */}
               <div className="p-6 space-y-6">
-                <div className="hw-hero-card p-6 rounded-2xl">
+                <div className="hw-hero-card p-6 rounded-xl">
                   <div className="flex justify-between items-start mb-6">
                     <div>
                       <div className="text-[10px] text-[#BFE5DF] tracking-wider">الجمهورية اليمنية</div>
@@ -575,7 +544,7 @@ export default function CitizensRegistryPage() {
 
                   <div className="grid grid-cols-3 gap-4 items-center">
                     <div className="col-span-1 flex flex-col items-center">
-                      <div className="w-20 h-24 bg-white/10 rounded-xl border border-[#BFE5DF]/25 flex items-center justify-center text-white text-3xl font-black relative overflow-hidden shadow-inner">
+                      <div className="w-20 h-24 bg-white/10 rounded-xl border border-[#BFE5DF]/25 flex items-center justify-center text-white text-3xl font-black relative overflow-hidden">
                         {selectedCitizen.photoUrl ? (
                           <img
                             src={filesService.getFullUrl(selectedCitizen.photoUrl)}
@@ -641,12 +610,11 @@ export default function CitizensRegistryPage() {
                   </div>
                 </div>
 
-                {/* Detailed Breakdown */}
                 <div className="space-y-2 text-xs">
                   <h4 className="font-bold text-[#052F31] dark:text-[#F1F6F4] mb-2">
                     تفاصيل السجل الديموغرافي
                   </h4>
-                  <div className="hw-glass-subtle grid grid-cols-2 gap-3 p-4 rounded-2xl">
+                  <div className="hw-glass-subtle grid grid-cols-2 gap-3 p-4 rounded-xl">
                     <div>
                       <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
                         الاسم الأول:

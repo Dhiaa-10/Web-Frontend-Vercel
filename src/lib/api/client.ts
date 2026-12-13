@@ -40,10 +40,6 @@ export function getApiBaseUrl(): string {
   return serverUrl.replace(/\/+$/, "");
 }
 
-/**
- * Universal HTTP client for Hwyati ASP.NET Core Web API
- * Backend response shape: { isSuccess, statusCode, message, data, errors }
- */
 class ApiClient {
   private customBaseUrl?: string;
   private refreshPromise: Promise<string | null> | null = null;
@@ -81,7 +77,7 @@ class ApiClient {
       const latestToken = getToken();
       const latestRefreshToken = getRefreshToken();
 
-      // 1. Another tab already rotated the token after our 401
+      // Another tab already rotated the token after our 401
       if (
         failedAccessToken &&
         latestToken &&
@@ -91,12 +87,12 @@ class ApiClient {
         return latestToken;
       }
 
-      // 2. Proactive refresh: another tab already refreshed the token while we waited for the lock
+      // Proactive refresh: another tab already refreshed while waiting for the lock
       if (!failedAccessToken && latestToken && !isTokenExpired(latestToken, 30)) {
         return latestToken;
       }
 
-      // 3. Tokens are missing (e.g., verify-device session without refresh token, or another tab logged out)
+      // Missing tokens (e.g. verify-device session without refresh token, or another tab logged out)
       if (!latestToken || !latestRefreshToken) {
         clearAuthStorage();
         dispatchAuthExpired("missing_refresh_token");
@@ -200,7 +196,6 @@ class ApiClient {
     return this.refreshPromise;
   }
 
-  /** Parse response and throw on HTTP error or backend failure */
   private async handleResponse<T>(res: Response): Promise<ApiResponse<T>> {
     const text = await res.text();
 
@@ -249,7 +244,6 @@ class ApiClient {
     return json;
   }
 
-  /** Centralized request executor with 401 retry interceptor */
   private async request<T>(
     method: string,
     endpoint: string,
@@ -282,15 +276,13 @@ class ApiClient {
       endpoint.includes("/Auth/login") ||
       endpoint.includes("/Auth/verify-device");
 
-    // If 401 and not already retrying, attempt multi-tab-safe token refresh
     if (res.status === 401 && !isRetry && !isAuthEndpoint) {
       const newToken = await this.refreshToken(usedToken ?? undefined);
       if (newToken) {
-        // Re-execute with refreshed token
         return this.request<T>(method, endpoint, body, true);
       }
     } else if (res.status === 401 && isRetry && !isAuthEndpoint) {
-      // Even after refreshing, backend rejected the token — force session expiration
+      // Backend still rejected the token after refresh; force session expiration
       clearAuthStorage();
       dispatchAuthExpired("unauthorized_after_refresh");
     }

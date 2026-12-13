@@ -1,9 +1,3 @@
-/**
- * Huwiyati - Employees Management API Service (Real ASP.NET Core Backend)
- * Integrates with /api/v1/Employees
- * Requires Admin Role (Authorization: Bearer <token>)
- */
-
 import { apiClient } from "./client";
 import { Employee } from "@/types/admin";
 import { translateBackendError } from "@/lib/utils/errorTranslator";
@@ -63,10 +57,7 @@ function mapBackendEmployee(dto: BackendEmployeeDto): Employee {
 }
 
 class EmployeesService {
-  /**
-   * Fetch all employees in current Admin's branch.
-   * Backend uses the token UserId to strictly resolve the Admin's BranchId.
-   */
+  // Backend derives the Admin's BranchId from the JWT UserId claim.
   async getEmployees(): Promise<EmployeesFetchResult> {
     try {
       const res = await apiClient.get<BackendEmployeeDto[]>("/api/v1/Employees");
@@ -93,9 +84,6 @@ class EmployeesService {
     }
   }
 
-  /**
-   * Fetch single employee details by ID from current Admin's branch.
-   */
   async getEmployeeById(employeeId: string): Promise<{ isSuccess: boolean; employee?: Employee; message?: string }> {
     try {
       const res = await apiClient.get<BackendEmployeeDto>(`/api/v1/Employees/${employeeId}`);
@@ -122,10 +110,7 @@ class EmployeesService {
     }
   }
 
-  /**
-   * Assign an existing citizen as an employee to current Admin's branch.
-   * Backend requires only `nationalNumber`. Branch and EmployeeNumber are resolved automatically.
-   */
+  // Backend requires only nationalNumber; branch and employeeNumber are resolved server-side.
   async assignEmployee(nationalNumber: string): Promise<{ isSuccess: boolean; employee?: Employee; message: string }> {
     try {
       const res = await apiClient.post<BackendEmployeeDto>("/api/v1/Employees", {
@@ -154,9 +139,6 @@ class EmployeesService {
     }
   }
 
-  /**
-   * Deactivate an employee in the Admin's branch
-   */
   async deactivateEmployee(employeeId: string): Promise<{ isSuccess: boolean; message: string }> {
     try {
       const res = await apiClient.delete<void>(`/api/v1/Employees/${employeeId}`);
@@ -178,9 +160,6 @@ class EmployeesService {
     }
   }
 
-  /**
-   * Activate an employee in the Admin's branch
-   */
   async activateEmployee(employeeId: string): Promise<{ isSuccess: boolean; message: string }> {
     try {
       const res = await apiClient.post<void>(`/api/v1/Employees/${employeeId}/activate`, {});
@@ -202,9 +181,6 @@ class EmployeesService {
     }
   }
 
-  /**
-   * Transfer employee to a new branch
-   */
   async transferEmployee(employeeId: string, newBranchId: string): Promise<{ isSuccess: boolean; message: string }> {
     try {
       const res = await apiClient.put<BackendEmployeeDto>(`/api/v1/Employees/${employeeId}`, {

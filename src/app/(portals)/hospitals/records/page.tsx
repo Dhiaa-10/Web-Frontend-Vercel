@@ -29,6 +29,8 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
+  Droplets,
+  Pill,
 } from "lucide-react";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
@@ -113,13 +115,11 @@ export default function MedicalRecordsPage() {
   const [activeTab, setActiveTab] = useState<"diagnoses" | "operations" | "chronic">("diagnoses");
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Modals
   const [showAddDiagnosisModal, setShowAddDiagnosisModal] = useState(false);
   const [showAddOperationModal, setShowAddOperationModal] = useState(false);
   const [showAddChronicModal, setShowAddChronicModal] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
 
-  // Form states — start empty with clean reset helpers
   const [diagnosisForm, setDiagnosisForm] = useState<DiagnosisFormState>({ ...EMPTY_DIAGNOSIS_FORM });
   const [operationForm, setOperationForm] = useState<OperationFormState>({ ...EMPTY_OPERATION_FORM });
   const [chronicForm, setChronicForm] = useState<ChronicFormState>({ ...EMPTY_CHRONIC_FORM });
@@ -216,7 +216,7 @@ export default function MedicalRecordsPage() {
     } catch (err) {
       if (err instanceof ServiceUnavailableError) {
         setIsServiceUnavailable(true);
-        showToast("الخدمة غير متوفرة من الخادم حالياً", "error");
+        showToast("الخدمة غير متوفرة حالياً", "error");
       } else {
         showToast("خطأ أثناء البحث", "error");
       }
@@ -338,23 +338,21 @@ export default function MedicalRecordsPage() {
 
   return (
     <div className="space-y-6 pb-4">
-      {/* Top Hero Banner & Search */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/20 backdrop-blur-md mb-2.5 text-[#BFE5DF] text-xs font-bold">
               <Activity className="w-3.5 h-3.5 text-emerald-300" />
-              <span>المنظومة الوطنية الموحدة للسجلات الصحية الإلكترونية (EHR)</span>
+              <span>السجل الصحي الإلكتروني الموحد</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
               ملف السجل الطبي الموحد للمواطن
             </h1>
             <p className="text-[#BFE5DF]/80 text-xs md:text-sm mt-1">
-              ربط مركزي يتيح للأطباء المصرح لهم مراجعة التاريخ السريري، فصائل الدم، الحساسيات، والعمليات السابقة
+              مراجعة التاريخ السريري وفصيلة الدم والحساسيات والعمليات السابقة للأطباء المصرح لهم
             </p>
           </div>
 
-          {/* Quick Search Form */}
           <form onSubmit={handleSearch} autoComplete="off" className="flex items-center gap-2 max-w-md w-full">
             <div className="relative flex-1">
               <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#BFE5DF]/70 w-4 h-4" />
@@ -382,7 +380,6 @@ export default function MedicalRecordsPage() {
           </form>
         </div>
 
-        {/* Quick Patient Switcher Pills */}
         {allRecords.length > 0 && (
           <div className="mt-5 pt-4 border-t border-white/15 flex items-center gap-2 overflow-x-auto hw-no-scrollbar text-xs pb-1">
             <span className="text-[#BFE5DF] font-bold shrink-0 flex items-center gap-1.5">
@@ -398,7 +395,7 @@ export default function MedicalRecordsPage() {
                   onClick={() => setSelectedRecord(rec)}
                   className={`px-3.5 py-1.5 rounded-full border transition shrink-0 flex items-center gap-1.5 cursor-pointer text-xs font-bold backdrop-blur-md ${
                     isSelected
-                      ? "bg-white text-[#052F31] border-white shadow-sm"
+                      ? "bg-white text-[#052F31] border-white"
                       : "bg-white/10 text-white/90 border-white/15 hover:bg-white/20"
                   }`}
                 >
@@ -414,7 +411,6 @@ export default function MedicalRecordsPage() {
         )}
       </BentoCard>
 
-      {/* Service Unavailable Banner */}
       <AnimatePresence>
         {isServiceUnavailable && (
           <motion.div
@@ -423,16 +419,16 @@ export default function MedicalRecordsPage() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-2xl p-5 border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/30 flex items-start gap-4">
+            <BentoCard className="rounded-xl p-5 border border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/30 shadow-none flex items-start gap-4">
               <div className="p-2.5 bg-amber-500/15 rounded-xl text-amber-700 dark:text-amber-300 shrink-0">
                 <AlertCircle className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-bold text-sm text-amber-900 dark:text-amber-200">
-                  الخدمة غير متوفرة من الخادم حالياً
+                  الخدمة غير متوفرة حالياً
                 </h3>
                 <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-1 leading-relaxed">
-                  واجهات برمجة التطبيقات (API Endpoints) الخاصة بالسجلات الطبية الإلكترونية (EHR) والتشخيصات السريرية قيد التطوير في الخادم الخلفي. تم تعطيل البيانات الوهمية (Mock Data) استجابة للتحديث المباشر للمنظومة.
+                  خدمة السجلات الطبية غير متاحة حالياً.
                 </p>
               </div>
             </BentoCard>
@@ -440,82 +436,71 @@ export default function MedicalRecordsPage() {
         )}
       </AnimatePresence>
 
-      {/* Main Patient Content Area */}
       {selectedRecord ? (
         <>
-          {/* KPI Strip for Selected Patient */}
-          <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StaggerItem>
-              <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                    التشخيصات السريرية
-                  </span>
-                  <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                    <AnimatedCounter value={selectedRecord.diagnoses.length} />
-                  </div>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-                  <Activity className="w-5 h-5" />
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <StaggerItem className="sm:col-span-3 lg:col-span-2">
+              <BentoCard
+                interactive
+                className="rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none p-5 h-full flex flex-col justify-between"
+              >
+                <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+                  التشخيصات السريرية
+                </span>
+                <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                  <AnimatedCounter value={selectedRecord.diagnoses.length} />
                 </div>
               </BentoCard>
             </StaggerItem>
 
             <StaggerItem>
-              <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                    العمليات الجراحية
-                  </span>
-                  <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                    <AnimatedCounter value={selectedRecord.operations.length} />
-                  </div>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-300 flex items-center justify-center">
-                  <Crosshair className="w-5 h-5" />
+              <BentoCard
+                interactive
+                className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+              >
+                <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                  العمليات الجراحية
+                </span>
+                <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                  <AnimatedCounter value={selectedRecord.operations.length} />
                 </div>
               </BentoCard>
             </StaggerItem>
 
             <StaggerItem>
-              <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                    الأمراض المزمنة
-                  </span>
-                  <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                    <AnimatedCounter value={selectedRecord.chronicDiseases.length} />
-                  </div>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center">
-                  <Heart className="w-5 h-5" />
+              <BentoCard
+                interactive
+                className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+              >
+                <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                  الأمراض المزمنة
+                </span>
+                <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                  <AnimatedCounter value={selectedRecord.chronicDiseases.length} />
                 </div>
               </BentoCard>
             </StaggerItem>
 
             <StaggerItem>
-              <BentoCard interactive className="rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
-                    الحساسيات المسجلة
-                  </span>
-                  <div className="text-2xl font-black text-[#163D42] dark:text-white mt-0.5">
-                    <AnimatedCounter value={(selectedRecord.allergies || []).length} />
-                  </div>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5" />
+              <BentoCard
+                interactive
+                className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+              >
+                <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                  الحساسيات المسجلة
+                </span>
+                <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                  <AnimatedCounter value={(selectedRecord.allergies || []).length} />
                 </div>
               </BentoCard>
             </StaggerItem>
           </StaggerGrid>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Left/Sidebar: Patient Vital Profile & Emergency Sheet */}
             <div className="lg:col-span-1 space-y-5">
-              <BentoCard className="rounded-3xl p-5 relative overflow-hidden">
+              <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 relative overflow-hidden">
                 <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                  <div className="w-14 h-14 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center font-bold text-xl shadow-xs shrink-0">
+                  <div className="w-14 h-14 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center font-bold text-xl shrink-0">
                     {patientName.slice(0, 2)}
                   </div>
                   <div className="min-w-0">
@@ -524,31 +509,24 @@ export default function MedicalRecordsPage() {
                     </h3>
                     <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 flex items-center gap-1 mt-0.5">
                       <Shield className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
-                      <span className="font-mono tracking-wider">{patientNid}</span>
+                      <span className="font-mono tabular-nums tracking-wider">{patientNid}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Blood Group & Primary Lifesaving Metric */}
-                <div className="mt-4 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1">
-                      <Heart className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                      فصيلة الدم المعتمدة
-                    </div>
-                    <div
-                      className="text-2xl font-black text-rose-900 dark:text-rose-200 font-mono mt-0.5"
-                      dir="ltr"
-                    >
-                      {selectedRecord.bloodGroup}
-                    </div>
+                <div className="mt-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                  <div className="text-xs text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1.5">
+                    <Droplets className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    فصيلة الدم المعتمدة
                   </div>
-                  <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-xl font-bold">
-                    🩸
+                  <div
+                    className="text-3xl font-black text-rose-900 dark:text-rose-200 font-mono tabular-nums mt-1"
+                    dir="ltr"
+                  >
+                    {selectedRecord.bloodGroup}
                   </div>
                 </div>
 
-                {/* Allergies */}
                 <div className="mt-4">
                   <div className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -559,9 +537,10 @@ export default function MedicalRecordsPage() {
                       selectedRecord.allergies!.map((allergy, i) => (
                         <span
                           key={i}
-                          className="px-2.5 py-1 bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 rounded-full text-xs font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 rounded-full text-xs font-semibold"
                         >
-                          ⚠️ {allergy}
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          <span>{allergy}</span>
                         </span>
                       ))
                     ) : (
@@ -572,23 +551,21 @@ export default function MedicalRecordsPage() {
                   </div>
                 </div>
 
-                {/* Emergency Contact */}
                 <div className="mt-4 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 text-xs space-y-2">
                   <div className="text-[#6D898A] dark:text-[#93B4B1] font-semibold">
                     جهة الاتصال في الطوارئ:
                   </div>
-                  <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                  <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                     <div className="text-[#163D42] dark:text-white font-bold">
                       {selectedRecord.emergencyContactName || "غير محدد"}
                     </div>
-                    <div className="text-[#0C4A4E] dark:text-[#BFE5DF] font-mono flex items-center gap-1 font-bold">
+                    <div className="text-[#0C4A4E] dark:text-[#BFE5DF] font-mono tabular-nums flex items-center gap-1 font-bold">
                       <Phone className="w-3 h-3" />
                       <span>{selectedRecord.emergencyContactPhone || "غير مسجل"}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Citizen Visibility Toggle Switch */}
                 <div className="mt-5 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-[#163D42] dark:text-white">
@@ -605,7 +582,7 @@ export default function MedicalRecordsPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mb-3 leading-relaxed">
-                    يتيح هذا الخيار للمواطن مراجعة هذا السجل والتقارير الطبية في تطبيقه الشخصي.
+                    عرض السجل والتقارير الطبية للمواطن في تطبيق هويتي.
                   </p>
                   <button
                     onClick={handleToggleVisibility}
@@ -629,7 +606,6 @@ export default function MedicalRecordsPage() {
                   </button>
                 </div>
 
-                {/* Print / Report button */}
                 <div className="mt-3">
                   <button
                     onClick={() => setShowPrintModal(true)}
@@ -642,10 +618,8 @@ export default function MedicalRecordsPage() {
               </BentoCard>
             </div>
 
-            {/* Right/Main: Clinical Diagnoses, Operations & Chronic Conditions */}
             <div className="lg:col-span-3 space-y-4">
-              {/* Tabs Header */}
-              <BentoCard className="rounded-2xl p-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-2.5 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => setActiveTab("diagnoses")}
@@ -675,7 +649,6 @@ export default function MedicalRecordsPage() {
                   </button>
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex items-center gap-2">
                   {activeTab === "diagnoses" && (
                     <button onClick={openAddDiagnosisModal} className="hw-coral-btn py-2 px-4 text-xs">
@@ -699,7 +672,6 @@ export default function MedicalRecordsPage() {
               </BentoCard>
 
               <AnimatePresence mode="wait">
-                {/* TAB 1: Diagnoses List */}
                 {activeTab === "diagnoses" && (
                   <motion.div
                     key="tab-diagnoses"
@@ -711,7 +683,7 @@ export default function MedicalRecordsPage() {
                   >
                     {selectedRecord.diagnoses.length > 0 ? (
                       selectedRecord.diagnoses.map((diag) => (
-                        <BentoCard key={diag.id} interactive className="rounded-2xl p-5 space-y-3">
+                        <BentoCard key={diag.id} interactive className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2.5">
                               <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold">
@@ -750,7 +722,7 @@ export default function MedicalRecordsPage() {
                                   ? "تم الشفاء"
                                   : "تحت الملاحظة"}
                               </span>
-                              <span className="text-xs text-[#6D898A] dark:text-[#93B4B1] font-mono flex items-center gap-1">
+                              <span className="text-xs text-[#6D898A] dark:text-[#93B4B1] font-mono tabular-nums flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
                                 <span dir="ltr">
                                   {formatDate(diag.diagnosedAt || (diag as any).diagnosisDate)}
@@ -782,7 +754,7 @@ export default function MedicalRecordsPage() {
                         </BentoCard>
                       ))
                     ) : (
-                      <BentoCard className="rounded-2xl p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
+                      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
                         <Activity className="w-8 h-8 mx-auto mb-2 opacity-60" />
                         <p className="text-sm font-semibold">
                           لا توجد تشخيصات مسجلة لهذا المريض حتى الآن.
@@ -792,7 +764,6 @@ export default function MedicalRecordsPage() {
                   </motion.div>
                 )}
 
-                {/* TAB 2: Surgical Operations List */}
                 {activeTab === "operations" && (
                   <motion.div
                     key="tab-operations"
@@ -804,7 +775,7 @@ export default function MedicalRecordsPage() {
                   >
                     {selectedRecord.operations.length > 0 ? (
                       selectedRecord.operations.map((op) => (
-                        <BentoCard key={op.id} interactive className="rounded-2xl p-5 space-y-3">
+                        <BentoCard key={op.id} interactive className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2.5">
                               <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 flex items-center justify-center font-bold">
@@ -826,7 +797,7 @@ export default function MedicalRecordsPage() {
                               <span className="text-xs px-2.5 py-1 bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 text-[#163D42] dark:text-[#BFE5DF] rounded-full border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 font-bold">
                                 {op.anesthesiaType || "تخدير جراحي"}
                               </span>
-                              <span className="text-xs text-[#6D898A] dark:text-[#93B4B1] font-mono flex items-center gap-1">
+                              <span className="text-xs text-[#6D898A] dark:text-[#93B4B1] font-mono tabular-nums flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
                                 <span dir="ltr">{formatDate(op.operationDate)}</span>
                               </span>
@@ -860,7 +831,7 @@ export default function MedicalRecordsPage() {
                         </BentoCard>
                       ))
                     ) : (
-                      <BentoCard className="rounded-2xl p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
+                      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
                         <Crosshair className="w-8 h-8 mx-auto mb-2 opacity-60" />
                         <p className="text-sm font-semibold">
                           لا توجد عمليات جراحية مسجلة لهذا المريض.
@@ -870,7 +841,6 @@ export default function MedicalRecordsPage() {
                   </motion.div>
                 )}
 
-                {/* TAB 3: Chronic Diseases List */}
                 {activeTab === "chronic" && (
                   <motion.div
                     key="tab-chronic"
@@ -882,7 +852,7 @@ export default function MedicalRecordsPage() {
                   >
                     {selectedRecord.chronicDiseases.length > 0 ? (
                       selectedRecord.chronicDiseases.map((cd) => (
-                        <BentoCard key={cd.id} interactive className="rounded-2xl p-5 space-y-3">
+                        <BentoCard key={cd.id} interactive className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2.5">
                               <div className="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold">
@@ -895,7 +865,7 @@ export default function MedicalRecordsPage() {
                                 <div className="text-xs text-[#6D898A] dark:text-[#93B4B1] mt-0.5 flex items-center gap-2 flex-wrap">
                                   <span>
                                     تاريخ التشخيص:{" "}
-                                    <span dir="ltr" className="font-mono">
+                                    <span dir="ltr" className="font-mono tabular-nums">
                                       {formatDate(cd.diagnosedDate)}
                                     </span>
                                   </span>
@@ -949,9 +919,10 @@ export default function MedicalRecordsPage() {
                                 {cd.medications.map((med, i) => (
                                   <span
                                     key={i}
-                                    className="px-2.5 py-1 bg-white/80 dark:bg-[#052F31]/80 text-[#163D42] dark:text-[#F1F6F4] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-full text-xs font-medium"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/80 dark:bg-[#052F31]/80 text-[#163D42] dark:text-[#F1F6F4] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-full text-xs font-medium"
                                   >
-                                    💊 {med}
+                                    <Pill className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
+                                    <span>{med}</span>
                                   </span>
                                 ))}
                               </div>
@@ -960,7 +931,7 @@ export default function MedicalRecordsPage() {
                         </BentoCard>
                       ))
                     ) : (
-                      <BentoCard className="rounded-2xl p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
+                      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
                         <Heart className="w-8 h-8 mx-auto mb-2 opacity-60" />
                         <p className="text-sm font-semibold">
                           لا توجد أمراض مزمنة مسجلة لهذا المريض.
@@ -974,20 +945,20 @@ export default function MedicalRecordsPage() {
           </div>
         </>
       ) : (
-        <BentoCard className="rounded-3xl p-16 text-center text-[#6D898A] dark:text-[#93B4B1]">
+        <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-16 text-center text-[#6D898A] dark:text-[#93B4B1]">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center gap-3">
               <Loader2 className="w-10 h-10 animate-spin text-[#147A77]" />
-              <p className="text-xs">جاري الاستعلام من الخادم...</p>
+              <p className="text-xs">جاري تحميل السجلات...</p>
             </div>
           ) : isServiceUnavailable ? (
             <div className="flex flex-col items-center justify-center gap-2">
               <AlertCircle className="w-12 h-12 text-amber-600 dark:text-amber-400 mb-2" />
               <h3 className="text-[#163D42] dark:text-white text-base font-bold">
-                الخدمة غير متوفرة من الخادم حالياً
+                الخدمة غير متوفرة حالياً
               </h3>
               <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 max-w-md">
-                خدمة استعراض وإدارة السجلات الطبية الموحدة (EHR) قيد البناء في الخادم الخلفي. تم إيقاف البيانات التجريبية لعرض الحالة الفعلية للربط.
+                خدمة السجلات الطبية غير متاحة حالياً.
               </p>
             </div>
           ) : (
@@ -997,14 +968,13 @@ export default function MedicalRecordsPage() {
                 لا يوجد مريض محدد
               </h3>
               <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
-                يرجى البحث بالرقم الوطني للمريض (11 رقماً) لاستعراض السجل الطبي.
+                ابحث بالرقم الوطني للمريض لعرض السجل الطبي.
               </p>
             </div>
           )}
         </BentoCard>
       )}
 
-      {/* MODAL 1: Add Diagnosis */}
       <AnimatePresence>
         {showAddDiagnosisModal && (
           <motion.div
@@ -1019,7 +989,7 @@ export default function MedicalRecordsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2 text-white">
@@ -1167,7 +1137,6 @@ export default function MedicalRecordsPage() {
         )}
       </AnimatePresence>
 
-      {/* MODAL 2: Add Operation */}
       <AnimatePresence>
         {showAddOperationModal && (
           <motion.div
@@ -1182,7 +1151,7 @@ export default function MedicalRecordsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2 text-white">
@@ -1236,9 +1205,9 @@ export default function MedicalRecordsPage() {
                       className={MODAL_INPUT_CLS}
                     >
                       <option value="" disabled>اختر نوع التخدير...</option>
-                      <option value="تخدير كلي">تخدير كلي (General)</option>
-                      <option value="تخدير نصفي (Spinal)">تخدير نصفي (Spinal)</option>
-                      <option value="تخدير موضعي (Local)">تخدير موضعي (Local)</option>
+                      <option value="تخدير كلي">تخدير كلي</option>
+                      <option value="تخدير نصفي (Spinal)">تخدير نصفي</option>
+                      <option value="تخدير موضعي (Local)">تخدير موضعي</option>
                     </select>
                   </div>
                 </div>
@@ -1275,7 +1244,7 @@ export default function MedicalRecordsPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="لا توجد مضاعفات بحمد الله"
+                    placeholder="اذكر المضاعفات إن وجدت"
                     value={operationForm.complications || ""}
                     onChange={(e) => setOperationForm({ ...operationForm, complications: e.target.value })}
                     className={MODAL_INPUT_CLS}
@@ -1321,7 +1290,6 @@ export default function MedicalRecordsPage() {
         )}
       </AnimatePresence>
 
-      {/* MODAL 3: Add Chronic Disease */}
       <AnimatePresence>
         {showAddChronicModal && (
           <motion.div
@@ -1336,7 +1304,7 @@ export default function MedicalRecordsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden text-xs"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2 text-white">
@@ -1359,7 +1327,7 @@ export default function MedicalRecordsPage() {
                   <input
                     type="text"
                     required
-                    placeholder="مثال: ارتفاع ضغط الدم الأساسي (Hypertension)"
+                    placeholder="مثال: ارتفاع ضغط الدم الأساسي"
                     value={chronicForm.diseaseName}
                     onChange={(e) => setChronicForm({ ...chronicForm, diseaseName: e.target.value })}
                     className={MODAL_INPUT_CLS}
@@ -1383,9 +1351,9 @@ export default function MedicalRecordsPage() {
                       className={MODAL_INPUT_CLS}
                     >
                       <option value="" disabled>اختر شدة المرض...</option>
-                      <option value="Mild">خفيف (Mild)</option>
-                      <option value="Moderate">متوسط (Moderate)</option>
-                      <option value="Severe">شديد (Severe)</option>
+                      <option value="Mild">خفيف</option>
+                      <option value="Moderate">متوسط</option>
+                      <option value="Severe">شديد</option>
                     </select>
                   </div>
                   <div>
@@ -1475,7 +1443,6 @@ export default function MedicalRecordsPage() {
         )}
       </AnimatePresence>
 
-      {/* MODAL 4: Official Medical Summary Certificate Print / Preview */}
       <AnimatePresence>
         {showPrintModal && selectedRecord && (
           <motion.div
@@ -1490,7 +1457,7 @@ export default function MedicalRecordsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
             >
               <div className="hw-hero-card rounded-none border-0 p-5 flex items-center justify-between shrink-0">
                 <h3 className="font-bold text-sm flex items-center gap-2 text-white">
@@ -1505,7 +1472,6 @@ export default function MedicalRecordsPage() {
                 </button>
               </div>
 
-              {/* Official Report Preview Canvas */}
               <div className="p-6 overflow-y-auto space-y-4 text-xs text-[#163D42] dark:text-[#F1F6F4]">
                 <div className="flex items-center justify-between border-b-2 border-[#0C4A4E] dark:border-[#BFE5DF]/30 pb-3">
                   <div className="text-right">
@@ -1530,8 +1496,7 @@ export default function MedicalRecordsPage() {
                   </div>
                 </div>
 
-                {/* Patient Basic Data */}
-                <div className="hw-glass-subtle grid grid-cols-1 sm:grid-cols-3 gap-2 p-3.5 rounded-2xl">
+                <div className="hw-glass-subtle grid grid-cols-1 sm:grid-cols-3 gap-2 p-3.5 rounded-lg">
                   <div>
                     <span className="text-[#6D898A] dark:text-[#93B4B1]">اسم المريض: </span>
                     <span className="font-bold text-[#163D42] dark:text-white">{patientName}</span>
@@ -1553,7 +1518,6 @@ export default function MedicalRecordsPage() {
                   </div>
                 </div>
 
-                {/* Allergies & Alerts */}
                 <div>
                   <h5 className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF] border-b border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 pb-1 mb-1">
                     الحساسيات وموانع الأدوية:
@@ -1565,7 +1529,6 @@ export default function MedicalRecordsPage() {
                   </p>
                 </div>
 
-                {/* Diagnoses Summary */}
                 <div>
                   <h5 className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF] border-b border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 pb-1 mb-1">
                     أحدث التشخيصات السريرية:
@@ -1586,7 +1549,6 @@ export default function MedicalRecordsPage() {
                   </ul>
                 </div>
 
-                {/* Chronic Diseases */}
                 {selectedRecord.chronicDiseases.length > 0 && (
                   <div>
                     <h5 className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF] border-b border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 pb-1 mb-1">
@@ -1605,7 +1567,6 @@ export default function MedicalRecordsPage() {
                   </div>
                 )}
 
-                {/* Surgeries */}
                 {selectedRecord.operations.length > 0 && (
                   <div>
                     <h5 className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF] border-b border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 pb-1 mb-1">
@@ -1630,8 +1591,8 @@ export default function MedicalRecordsPage() {
 
                 <div className="pt-4 border-t border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 flex justify-between items-center text-[10px] text-[#6D898A] dark:text-[#93B4B1]">
                   <span>وثيقة معتمدة وموقعة إلكترونياً من المركز الوطني للمعلومات الصحية</span>
-                  <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
-                    VERIFIED BY HAWIYATI HEALTH NETWORK
+                  <span className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    موثّق عبر نظام هويتي الصحي
                   </span>
                 </div>
               </div>

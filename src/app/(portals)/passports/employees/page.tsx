@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-  Users,
   UserPlus,
   Search,
   CheckCircle2,
@@ -42,14 +41,12 @@ export default function PassportsEmployeesPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [branchName, setBranchName] = useState(user.branchName || "فرع الجوازات");
 
-  // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [fetchingDetails, setFetchingDetails] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Form states
   const [nationalNumber, setNationalNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -58,7 +55,6 @@ export default function PassportsEmployeesPage() {
     loadEmployees();
   }, []);
 
-  // Auto-dismiss feedback after 5 seconds
   useEffect(() => {
     if (!feedback) return;
     const t = setTimeout(() => setFeedback(null), 5000);
@@ -120,8 +116,8 @@ export default function PassportsEmployeesPage() {
         setModalError(errMsg);
         toast.error(errMsg);
       }
-    } catch (err: any) {
-      const errMsg = err?.message || "حدث خطأ أثناء تعيين الضابط.";
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "حدث خطأ أثناء تعيين الضابط.";
       setModalError(errMsg);
       toast.error(errMsg);
     } finally {
@@ -135,7 +131,7 @@ export default function PassportsEmployeesPage() {
       title: isCurrentlyActive ? "تأكيد تعطيل صلاحيات الضابط" : "تأكيد تنشيط صلاحيات الضابط",
       message: isCurrentlyActive
         ? `هل أنت متأكد من تجميد صلاحيات الضابط (${emp.fullName})؟ لن يتمكن من إصدار الجوازات أو التحقق من المنافذ حتى إعادة تنشيطه.`
-        : `هل أنت متأكد من إعادة تنشيط وتفعيل حساب الضابط (${emp.fullName})؟`,
+        : `هل أنت متأكد من إعادة تنشيط حساب الضابط (${emp.fullName})؟`,
       type: isCurrentlyActive ? "warning" : "info",
       confirmText: isCurrentlyActive ? "نعم، تجميد الصلاحيات" : "نعم، تنشيط الحساب",
       cancelText: "إلغاء",
@@ -229,15 +225,14 @@ export default function PassportsEmployeesPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Glass Header */}
-      <BentoCard className="p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/10 dark:bg-[#178A86]/20 text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2">
             <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
-            <span>صلاحيات مدير المؤسسة / مدير الفرع (مستوى 2)</span>
+            <span>إدارة كادر الفرع</span>
           </div>
           <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
-            إدارة ضباط وكوادر الجوازات — {branchName}
+            إدارة ضباط وكوادر الجوازات - {branchName}
           </h1>
           <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
             إدارة كادر مصلحة الهجرة والجوازات لفرع ({branchName}) وتكليف ضباط جدد ومتابعة مهامهم الميدانية
@@ -260,7 +255,6 @@ export default function PassportsEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Feedback */}
       <AnimatePresence>
         {feedback && (
           <motion.div
@@ -268,7 +262,7 @@ export default function PassportsEmployeesPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl border text-xs flex items-center justify-between backdrop-blur-md ${
+            className={`p-4 rounded-xl border shadow-lg text-xs flex items-center justify-between backdrop-blur-md ${
               feedback.type === "success"
                 ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-200"
                 : "bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-200"
@@ -292,82 +286,72 @@ export default function PassportsEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* KPI Bento Grid */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
-                إجمالي الكادر والضباط
-              </span>
-              <div className="text-2xl font-black text-[#163D42] dark:text-white mt-1 flex items-baseline gap-1.5">
-                <AnimatedCounter value={employees.length} />
-                <span className="text-xs font-bold text-[#6D898A] dark:text-[#BFE5DF]/70">ضابطاً</span>
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <Users className="w-5 h-5" />
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard
+            interactive
+            className="p-5 md:p-6 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/85 font-bold">
+              إجمالي الكادر والضباط
+            </span>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5 flex items-baseline gap-1.5">
+              <AnimatedCounter value={employees.length} />
+              <span className="text-xs font-bold text-[#6D898A] dark:text-[#BFE5DF]/70">ضابطاً</span>
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
-                ضباط على رأس العمل (نشط)
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
+              ضباط على رأس العمل
+            </span>
+            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5 flex items-baseline gap-1.5">
+              <AnimatedCounter value={activeCount} />
+              <span className="text-xs font-bold text-emerald-600/80 dark:text-emerald-300/80">
+                نشط
               </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 mt-1 flex items-baseline gap-1.5">
-                <AnimatedCounter value={activeCount} />
-                <span className="text-xs font-bold text-emerald-600/80 dark:text-emerald-300/80">
-                  نشط
-                </span>
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
-              <CheckCircle2 className="w-5 h-5" />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
-                حسابات موقوفة مؤقتاً
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
+              حسابات موقوفة مؤقتاً
+            </span>
+            <div className="text-2xl font-bold text-rose-600 dark:text-rose-300 tabular-nums mt-1.5 flex items-baseline gap-1.5">
+              <AnimatedCounter value={suspendedCount} />
+              <span className="text-xs font-bold text-rose-600/80 dark:text-rose-300/80">
+                موقوف
               </span>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-300 mt-1 flex items-baseline gap-1.5">
-                <AnimatedCounter value={suspendedCount} />
-                <span className="text-xs font-bold text-rose-600/80 dark:text-rose-300/80">
-                  موقوف
-                </span>
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-300">
-              <AlertCircle className="w-5 h-5" />
             </div>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
-                نسبة الجاهزية التشغيلية
-              </span>
-              <div className="text-2xl font-black text-[#0C4A4E] dark:text-[#BFE5DF] mt-1">
-                <AnimatedCounter value={readinessPercent} suffix="%" />
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <ShieldCheck className="w-5 h-5" />
+          <BentoCard
+            interactive
+            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+          >
+            <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
+              نسبة الجاهزية التشغيلية
+            </span>
+            <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tabular-nums mt-1.5">
+              <AnimatedCounter value={readinessPercent} suffix="%" />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Filter and Search */}
-      <BentoCard variant="subtle" className="p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+      <BentoCard variant="subtle" className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
           <input
@@ -400,8 +384,7 @@ export default function PassportsEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Officers Table */}
-      <BentoCard className="rounded-3xl overflow-hidden">
+      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none overflow-hidden">
         <div className="hw-table-wrap rounded-none border-0 shadow-none">
           <table className="w-full text-right text-xs">
             <thead>
@@ -438,7 +421,7 @@ export default function PassportsEmployeesPage() {
                   <tr key={emp.id}>
                     <td className="py-3.5 px-5 font-bold text-[#163D42] dark:text-white">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0C4A4E] to-[#178A86] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-xs shrink-0">
                           {emp.fullName.slice(0, 2)}
                         </div>
                         <div>
@@ -449,10 +432,10 @@ export default function PassportsEmployeesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-5 font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
                       {emp.employeeNumber}
                     </td>
-                    <td className="py-3.5 px-5 font-mono text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-5 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
                       {emp.nationalNumber}
                     </td>
                     <td className="py-3.5 px-5 font-medium text-[#163D42] dark:text-white">
@@ -462,7 +445,7 @@ export default function PassportsEmployeesPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80 space-y-0.5">
-                      <div className="flex items-center gap-1 font-mono text-[11px]">
+                      <div className="flex items-center gap-1 font-mono tabular-nums text-[11px]">
                         <Phone className="w-3 h-3 text-[#6D898A]" />
                         <span>{emp.phoneNumber || "—"}</span>
                       </div>
@@ -512,7 +495,6 @@ export default function PassportsEmployeesPage() {
         </div>
       </BentoCard>
 
-      {/* Add Officer Modal */}
       <AnimatePresence>
         {addModalOpen && (
           <motion.div
@@ -527,7 +509,7 @@ export default function PassportsEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <h3 className="text-sm font-bold text-[#163D42] dark:text-white flex items-center gap-2">
@@ -543,15 +525,8 @@ export default function PassportsEmployeesPage() {
               </div>
 
               <form onSubmit={handleCreate} autoComplete="off" className="space-y-4 text-xs">
-                <div className="hw-mint-card p-3.5 rounded-2xl space-y-1">
-                  <p className="font-bold flex items-center gap-1.5 text-xs text-[#052F31] dark:text-white">
-                    <CheckCircle2 className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
-                    <span>التحقق من الهوية الوطنية والسجل المدني</span>
-                  </p>
-                  <p className="text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF]/85 leading-relaxed">
-                    أدخل الرقم الوطني للمواطن (11 خانة). يتحقق النظام آلياً من سجله المدني ووجود حساب
-                    مفعل له، ثم يلحقه بكادر الجوازات ويصدر رقمه الوظيفي الرسمي.
-                  </p>
+                <div className="hw-mint-card p-3 rounded-lg text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF]/85 leading-relaxed">
+                  يشترط وجود حساب مفعّل للمواطن في السجل المدني لإلحاقه بكادر الجوازات.
                 </div>
 
                 <div className="space-y-1.5">
@@ -573,7 +548,7 @@ export default function PassportsEmployeesPage() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
                     <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
@@ -599,7 +574,6 @@ export default function PassportsEmployeesPage() {
         )}
       </AnimatePresence>
 
-      {/* Officer Dossier Details Modal */}
       <AnimatePresence>
         {detailsModalOpen && selectedEmployee && (
           <motion.div
@@ -614,7 +588,7 @@ export default function PassportsEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -627,7 +601,7 @@ export default function PassportsEmployeesPage() {
                     </h3>
                     <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                       {fetchingDetails
-                        ? "جاري مزامنة أحدث بيانات من الخادم..."
+                        ? "جاري تحديث البيانات..."
                         : "سجل موثق من السجل المدني ومصلحة الجوازات"}
                     </p>
                   </div>
@@ -640,9 +614,8 @@ export default function PassportsEmployeesPage() {
                 </button>
               </div>
 
-              {/* Officer Main Badge */}
-              <div className="hw-mint-card p-4 rounded-2xl flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#052F31] to-[#147A77] text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+              <div className="hw-mint-card p-4 rounded-xl flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-base shrink-0">
                   {selectedEmployee.fullName.slice(0, 2)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -656,7 +629,7 @@ export default function PassportsEmployeesPage() {
                   </div>
                   <div className="text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF] mt-0.5 flex items-center gap-2">
                     <span>الرقم الوظيفي:</span>
-                    <span className="font-mono font-bold">{selectedEmployee.employeeNumber}</span>
+                    <span className="font-mono tabular-nums font-bold">{selectedEmployee.employeeNumber}</span>
                   </div>
                 </div>
                 <span
@@ -670,17 +643,16 @@ export default function PassportsEmployeesPage() {
                 </span>
               </div>
 
-              {/* Details Grid */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     الرقم الوطني الموحد
                   </span>
-                  <span className="font-mono font-bold text-[#163D42] dark:text-white text-xs">
+                  <span className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white text-xs">
                     {selectedEmployee.nationalNumber}
                   </span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     الفرع الملحق به
                   </span>
@@ -688,16 +660,16 @@ export default function PassportsEmployeesPage() {
                     {selectedEmployee.branchName || branchName}
                   </span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     رقم الهاتف
                   </span>
-                  <div className="flex items-center gap-1.5 font-mono text-xs text-[#163D42] dark:text-white">
+                  <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs text-[#163D42] dark:text-white">
                     <Phone className="w-3 h-3 text-[#6D898A]" />
                     <span>{selectedEmployee.phoneNumber || "غير مسجل"}</span>
                   </div>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     البريد الإلكتروني
                   </span>
@@ -706,7 +678,7 @@ export default function PassportsEmployeesPage() {
                     <span className="truncate">{selectedEmployee.email || "غير مسجل"}</span>
                   </div>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     المؤسسة التابعة
                   </span>
@@ -714,27 +686,24 @@ export default function PassportsEmployeesPage() {
                     {selectedEmployee.organizationName || "مصلحة الهجرة والجوازات"}
                   </span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                <div className="hw-glass-subtle p-3 rounded-lg space-y-1">
                   <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
                     تاريخ الالتحاق والتكليف
                   </span>
                   <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-white">
                     <Calendar className="w-3 h-3 text-[#6D898A]" />
-                    <span dir="ltr" className="font-mono">
+                    <span dir="ltr" className="font-mono tabular-nums">
                       {formatDate(selectedEmployee.createdAt)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Security note */}
-              <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-2xl text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
-                <span className="font-bold block mb-0.5">ℹ️ تنبيه إداري ونظامي:</span>
-                البيانات الشخصية والاسم الرباعي مستخرجة مركزياً من السجل المدني ولا يمكن تعديلها يدوياً
-                من صلاحيات الفرع.
+              <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-lg text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
+                <span className="font-bold block mb-0.5">تنبيه:</span>
+                البيانات الشخصية مستمدة من السجل المدني ولا تُعدَّل من صلاحيات الفرع.
               </div>
 
-              {/* Modal Actions */}
               <div className="flex items-center justify-between pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                 <button
                   type="button"

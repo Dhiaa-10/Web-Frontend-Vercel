@@ -20,7 +20,6 @@ import {
   updateLastActivity,
   clearAuthStorage,
   isTokenExpired,
-  type AuthExpiredEventDetail,
 } from "@/lib/api/tokenStorage";
 import { apiClient } from "@/lib/api/client";
 import { globalNotification } from "@/context/NotificationContext";
@@ -37,12 +36,7 @@ export interface UserSession {
   branchName: string;
   branchId: string;
   jobTitle: string;
-  /**
-   * "login_page"        → user authenticated via the login screen
-   *                       → portal navigation is LOCKED to their own portal
-   * "super_admin_switch" → SuperAdmin jumped into this portal from the admin panel
-   *                       → full cross-portal switcher is available
-   */
+  // "login_page" locks navigation to the user's portal; "super_admin_switch" allows cross-portal switching.
   loginSource: "login_page" | "super_admin_switch";
 }
 
@@ -61,11 +55,11 @@ interface AuthContextType {
   logout: (options?: LogoutOptions) => void;
 }
 
-const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
-const INACTIVITY_WARNING_MS = 28 * 60 * 1000; // Warn at 28 minutes (2 minutes before auto-logout)
-const ACTIVITY_THROTTLE_MS = 15 * 1000; // Sync activity to localStorage at most every 15s
-const SESSION_CHECK_INTERVAL_MS = 30 * 1000; // Periodic check every 30s
-const PROACTIVE_REFRESH_BUFFER_SECONDS = 60; // Refresh JWT proactively in its final 60s
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const INACTIVITY_WARNING_MS = 28 * 60 * 1000;
+const ACTIVITY_THROTTLE_MS = 15 * 1000;
+const SESSION_CHECK_INTERVAL_MS = 30 * 1000;
+const PROACTIVE_REFRESH_BUFFER_SECONDS = 60;
 
 export const EMPTY_USER: UserSession = {
   fullName: "",
@@ -151,11 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     pathnameRef.current = pathname;
   }, [pathname]);
 
-  /**
-   * Complete client-side logout (Backend AuthController has no server-side revoke/logout endpoint).
-   * Clears accessToken, refreshToken, authSession, and lastActivity, resets React state,
-   * and redirects via router.replace("/login").
-   */
+  // Backend AuthController has no server-side revoke/logout endpoint; logout is client-side.
   const logout = useCallback(
     (options?: LogoutOptions) => {
       const reason = options?.reason ?? "manual";
@@ -187,10 +177,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [router]
   );
 
-  /**
-   * Validates the current stored session, inactivity window, and JWT expiry.
-   * Attempts a silent multi-tab-safe refresh if the JWT is expired or near expiry.
-   */
   const verifySessionHealth = useCallback(
     async (options?: { isInit?: boolean }) => {
       if (typeof window === "undefined") return;
@@ -199,7 +185,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const refreshToken = getRefreshToken();
       const storedSession = parseStoredSession(window.localStorage.getItem(AUTH_SESSION_KEY));
 
-      // No valid stored session or missing access token
       if (!token || !storedSession) {
         if (isAuthenticatedRef.current) {
           clearAuthStorage();
@@ -225,7 +210,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Check 30-minute inactivity timeout (shared across all tabs)
       const lastActivity = getLastActivity();
       if (lastActivity !== null) {
         const elapsed = Date.now() - lastActivity;
@@ -251,7 +235,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updateLastActivity();
       }
 
-      // Check JWT expiration — proactively refresh if expired or within buffer window
       if (isTokenExpired(token, PROACTIVE_REFRESH_BUFFER_SECONDS)) {
         if (!refreshToken) {
           // Session has no refresh token (e.g. verify-device) and JWT is expired
@@ -274,7 +257,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Token and session are healthy
       hasNotifiedExpiryRef.current = false;
       setUser(storedSession);
       setIsAuthenticated(true);
@@ -282,7 +264,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [logout, router]
   );
 
-  // 1. Initial session hydration + JWT expiry verification on mount
   useEffect(() => {
     let cancelled = false;
 
@@ -309,15 +290,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [verifySessionHealth]);
 
-  // 2. Listen to global `hwyati:auth-expired` and `hwyati:auth-cleared` events
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const handleAuthExpired = (_event: Event) => {
-      const detail = (_event as CustomEvent<AuthExpiredEventDetail>).detail;
-      if (detail?.reason) {
-        console.info("[Auth] Session expired:", detail.reason);
-      }
+    const handleAuthExpired = () => {
       logout({
         reason: "expired",
         redirect: !isPublicRoute(pathnameRef.current),
@@ -339,7 +315,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [logout]);
 
-  // 3. Re-validate token & session on visibilitychange, window focus, and pageshow (BFCache guard)
+  // Re-validate session when tab regains focus or restores from BFCache
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -370,21 +346,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [verifySessionHealth]);
 
-  // 4. Cross-Tab Sync via `window.addEventListener("storage", ...)`
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.storageArea !== window.localStorage) return;
 
-      // Another tab recorded user activity — clear any local inactivity warning
       if (event.key === LAST_ACTIVITY_KEY && event.newValue) {
         inactivityWarningShownRef.current = false;
         setInactivityWarning(false);
         return;
       }
 
-      // Auth token, session, or full storage changed in another tab
       if (
         event.key === null ||
         event.key === AUTH_TOKEN_KEY ||
@@ -394,7 +367,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const storedSession = parseStoredSession(window.localStorage.getItem(AUTH_SESSION_KEY));
 
         if (!token || !storedSession) {
-          // Another tab logged out or cleared the session
           if (isAuthenticatedRef.current) {
             setUser(EMPTY_USER);
             setIsAuthenticated(false);
@@ -409,7 +381,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Another tab logged in or switched user/role/agency
         const prev = userRef.current;
         const wasAuthenticated = isAuthenticatedRef.current;
         const identityChanged =
@@ -446,7 +417,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  // 5. 30-Minute Inactivity Auto-Logout + Cross-Tab Activity Tracking + Periodic Health Check
   const extendSession = useCallback(() => {
     const now = Date.now();
     lastActivityWriteRef.current = now;
@@ -458,14 +428,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined" || !isAuthenticated) return;
 
-    // Seed initial activity timestamp when becoming authenticated
     if (getLastActivity() === null) {
       updateLastActivity();
     }
 
     const recordActivity = () => {
       const now = Date.now();
-      // Immediately clear warning banner on any user interaction
       if (inactivityWarningShownRef.current) {
         inactivityWarningShownRef.current = false;
         setInactivityWarning(false);
@@ -504,8 +472,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.clearInterval(intervalId);
     };
   }, [isAuthenticated, verifySessionHealth]);
-
-  // ── Session Mutators ────────────────────────────────────────────────────────
 
   const saveUser = useCallback((newUser: UserSession) => {
     setUser(newUser);

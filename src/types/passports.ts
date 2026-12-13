@@ -6,11 +6,8 @@ export type TravelMovementType = "Entry" | "Exit";
 export type BorderPortType = "Airport" | "LandPort" | "SeaPort";
 export type WatchlistStatus = "Clear" | "Banned" | "UnderInvestigation";
 
-/**
- * Passport Entity matching ERD.sql
- */
 export interface PassportRecord {
-  id: string; // Guid
+  id: string;
   personId: string;
   nationalNumber: string;
   fullName: string;
@@ -18,7 +15,7 @@ export interface PassportRecord {
   dateOfBirth: string;
   gender: "Male" | "Female";
   photoUrl: string;
-  passportNumber: string; // e.g. "08451234"
+  passportNumber: string;
   passportType: PassportType;
   passportTypeLabel: string;
   issuingBranchId: string;
@@ -32,18 +29,15 @@ export interface PassportRecord {
   createdAt: string;
 }
 
-/**
- * TravelRecord Entity matching ERD.sql
- */
 export interface TravelRecord {
-  id: string; // Guid
+  id: string;
   personId: string;
   nationalNumber: string;
   fullName: string;
   passportNumber: string;
-  movementType: TravelMovementType; // Entry | Exit
-  destinationOrOriginCountry: string; // Country traveled to or arrived from
-  portName: string; // e.g. "مطار صنعاء الدولي", "منفذ الوديعة البري"
+  movementType: TravelMovementType;
+  destinationOrOriginCountry: string;
+  portName: string;
   portType: BorderPortType;
   flightOrVehicleNumber?: string;
   officerUserId: string;
@@ -53,12 +47,9 @@ export interface TravelRecord {
   securityNotes?: string;
 }
 
-/**
- * ServiceRequest joined with Passport renewal/issuance details
- */
 export interface PassportRequest {
-  id: string; // Guid
-  requestNumber: string; // e.g. "REQ-PASS-2026-00301"
+  id: string;
+  requestNumber: string;
   personId: string;
   nationalNumber: string;
   fullName: string;
@@ -69,7 +60,7 @@ export interface PassportRequest {
   branchName: string;
   status: "Pending" | "UnderReview" | "Approved" | "Rejected" | "Printed" | "Cancelled";
   previousPassportNumber?: string;
-  urgentPriority: boolean; // المستعجل
+  urgentPriority: boolean;
   fee: number;
   isPaid: boolean;
   submissionDate: string;
@@ -83,9 +74,6 @@ export interface PassportRequest {
   }[];
 }
 
-/**
- * Passports Director / Admin Telemetry
- */
 export interface PassportsDirectorMetrics {
   totalIssuedPassports: number;
   issuedTodayCount: number;
@@ -106,8 +94,6 @@ export interface PassportsDirectorMetrics {
     exitCount: number;
   }[];
 }
-
-// ======================== Live Backend DTOs & Commands ========================
 
 export interface BackendPassportDto {
   id: string;
@@ -162,8 +148,6 @@ export interface AddTravelRecordCommand {
   entryDate: string;
   exitDate?: string | null;
 }
-
-// ======================== Legacy Compatibility Types ========================
 
 export interface PassportRequestFilterParams extends PaginationParams {
   status?: string;

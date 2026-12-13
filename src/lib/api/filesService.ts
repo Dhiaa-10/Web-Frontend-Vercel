@@ -79,10 +79,6 @@ class FilesService {
     return data.data;
   }
 
-  /**
-   * رفع صورة شخصية للمواطن
-   * POST /api/v1/files/upload-photo
-   */
   public async uploadPhoto(file: File): Promise<string> {
     return this.uploadFile(
       "/api/v1/files/upload-photo",
@@ -92,10 +88,6 @@ class FilesService {
     );
   }
 
-  /**
-   * رفع مستند مسحوب ضوئياً (مثل عقد زواج أو تقرير طبي)
-   * POST /api/v1/files/upload-document
-   */
   public async uploadDocument(file: File): Promise<string> {
     return this.uploadFile(
       "/api/v1/files/upload-document",
@@ -105,9 +97,6 @@ class FilesService {
     );
   }
 
-  /**
-   * دالة مساعدة لتوليد الرابط الكامل للصورة
-   */
   public getFullUrl(relativePath?: string | null): string {
     if (!relativePath || !relativePath.trim()) return "";
     if (

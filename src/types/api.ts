@@ -1,9 +1,3 @@
-/**
- * Unified API Response Envelopes
- * Matches ASP.NET Core ApiResponse<T> wrapper:
- * { isSuccess, statusCode, message, data, errors }
- */
-
 export interface ApiResponse<T> {
   isSuccess: boolean;
   statusCode: number;

@@ -20,8 +20,6 @@ import {
   AlertCircle,
   Building,
   User,
-  UserCheck,
-  Layers,
 } from "lucide-react";
 import { adminService, CitizenLookup } from "@/lib/api/adminService";
 import {
@@ -60,6 +58,20 @@ const EMPTY_EDIT_FORM: UpdateBranchDto = {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof (err as { message?: unknown }).message === "string" &&
+    (err as { message: string }).message
+  ) {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
 function AgenciesAndBranchesContent() {
   const searchParams = useSearchParams();
   const initialOrgId = searchParams.get("orgId") || "all";
@@ -75,13 +87,11 @@ function AgenciesAndBranchesContent() {
 
   const { toast, confirm } = useNotification();
 
-  // Notifications
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
-  // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<OrganizationBranch | null>(null);
@@ -89,11 +99,9 @@ function AgenciesAndBranchesContent() {
   const [addError, setAddError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
-  // Form State for Add
   const [directorNationalNumber, setDirectorNationalNumber] = useState("");
   const [branchForm, setBranchForm] = useState<CreateBranchDto>({ ...EMPTY_BRANCH_FORM });
 
-  // Form State for Edit
   const [editForm, setEditForm] = useState<UpdateBranchDto>({ ...EMPTY_EDIT_FORM });
 
   const openAddModal = () => {
@@ -136,7 +144,7 @@ function AgenciesAndBranchesContent() {
       setBranches(branchesRes);
       setAdmins(adminsRes);
       setCitizens(citizensRes);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error loading branches data:", err);
       setNotification({
         type: "error",
@@ -151,14 +159,13 @@ function AgenciesAndBranchesContent() {
     loadData();
   }, []);
 
-  // Live lookup for citizen when typing director national ID
   const matchedCitizen = useMemo(() => {
     const trimmed = directorNationalNumber.trim();
     if (trimmed.length < 5) return null;
     return citizens.find((c) => c.nationalNumber === trimmed) || null;
   }, [directorNationalNumber, citizens]);
 
-  // Map each branch ID to its administrator (prioritizing active ones)
+  // Prefer active admin when multiple records exist for a branch
   const branchAdminsMap = useMemo(() => {
     const map = new Map<string, OrganizationAdmin>();
     admins.forEach((a) => {
@@ -178,13 +185,11 @@ function AgenciesAndBranchesContent() {
     setSubmitting(true);
     setAddError(null);
     try {
-      // 1. Create the branch in the backend
       const createdBranch = await adminService.createBranch(branchForm);
 
       let adminAssignedMessage = "";
       const trimmedDirector = directorNationalNumber.trim();
 
-      // 2. If director National ID is provided, assign them immediately
       if (trimmedDirector && createdBranch?.id) {
         try {
           await adminService.assignAdmin({
@@ -193,13 +198,13 @@ function AgenciesAndBranchesContent() {
           });
           const directorName = matchedCitizen ? matchedCitizen.fullName : trimmedDirector;
           adminAssignedMessage = ` وتكليف المدير (${directorName}) للفرع بنجاح.`;
-        } catch (adminErr: any) {
+        } catch (adminErr: unknown) {
           console.warn("Could not assign director:", adminErr);
-          adminAssignedMessage = ` (ملاحظة: تم إنشاء الفرع بنجاح، ولكن تعذر تكليف المدير: ${adminErr?.message || "تحقق من حساب المستخدم ورقم الهوية"}).`;
+          adminAssignedMessage = `، ولكن تعذر تكليف المدير: ${getErrorMessage(adminErr, "تحقق من حساب المستخدم والرقم الوطني")}.`;
         }
       }
 
-      const successMsg = `تم إنشاء الفرع "${branchForm.branchName}"${adminAssignedMessage || " بنجاح في قاعدة البيانات."}`;
+      const successMsg = `تم إنشاء الفرع "${branchForm.branchName}"${adminAssignedMessage || " بنجاح."}`;
       toast.success(successMsg);
       setNotification({
         type: "success",
@@ -207,8 +212,8 @@ function AgenciesAndBranchesContent() {
       });
       closeAddModal();
       await loadData();
-    } catch (err: any) {
-      const errMsg = err?.message || "فشلت عملية إنشاء الفرع في الخادم.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "فشلت عملية إنشاء الفرع في الخادم.");
       setAddError(errMsg);
       toast.error(errMsg);
       setNotification({
@@ -250,8 +255,8 @@ function AgenciesAndBranchesContent() {
       });
       closeEditModal();
       await loadData();
-    } catch (err: any) {
-      const errMsg = err?.message || "فشلت عملية تحديث بيانات الفرع.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "فشلت عملية تحديث بيانات الفرع.");
       setEditError(errMsg);
       toast.error(errMsg);
       setNotification({
@@ -265,11 +270,11 @@ function AgenciesAndBranchesContent() {
 
   const handleDeleteBranch = async (branch: OrganizationBranch) => {
     const isConfirmed = await confirm({
-      title: "تأكيد تعطيل / تجميد الفرع",
-      message: `هل أنت متأكد من تعطيل وتجميد الفرع "${branch.branchName}"؟ سيتم إيقاف صلاحيات التشغيل وإصدار المعاملات التابعة له مؤقتاً.`,
+      title: "تأكيد تعطيل الفرع",
+      message: `هل أنت متأكد من تعطيل الفرع "${branch.branchName}"؟ سيتم إيقاف المعاملات التابعة له مؤقتاً.`,
       type: "danger",
-      confirmText: "نعم، تعطيل الفرع",
-      cancelText: "تراجع وإلغاء",
+      confirmText: "تأكيد التعطيل",
+      cancelText: "إلغاء",
     });
 
     if (!isConfirmed) return;
@@ -283,8 +288,8 @@ function AgenciesAndBranchesContent() {
         message: successMsg,
       });
       await loadData();
-    } catch (err: any) {
-      const errMsg = err?.message || "فشل تعطيل الفرع.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "فشل تعطيل الفرع.");
       toast.error(errMsg);
       setNotification({
         type: "error",
@@ -296,9 +301,9 @@ function AgenciesAndBranchesContent() {
   const handleRestoreBranch = async (branch: OrganizationBranch) => {
     const isConfirmed = await confirm({
       title: "تأكيد إعادة تفعيل الفرع",
-      message: `هل ترغب في إعادة تنشيط وتشغيل الفرع "${branch.branchName}" واستئناف استقبال المعاملات؟`,
+      message: `هل ترغب في إعادة تفعيل الفرع "${branch.branchName}" واستئناف المعاملات؟`,
       type: "info",
-      confirmText: "نعم، إعادة التفعيل",
+      confirmText: "تأكيد التفعيل",
       cancelText: "إلغاء",
     });
 
@@ -313,8 +318,8 @@ function AgenciesAndBranchesContent() {
         message: successMsg,
       });
       await loadData();
-    } catch (err: any) {
-      const errMsg = err?.message || "فشلت إعادة تفعيل الفرع.";
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "فشلت إعادة تفعيل الفرع.");
       toast.error(errMsg);
       setNotification({
         type: "error",
@@ -323,7 +328,6 @@ function AgenciesAndBranchesContent() {
     }
   };
 
-  // Filtered branches
   const filteredBranches = useMemo(() => {
     return branches.filter((b) => {
       const matchesOrg =
@@ -358,20 +362,19 @@ function AgenciesAndBranchesContent() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-      {/* Header Bento Card */}
-      <BentoCard className="rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <BentoCard className="rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-[11px] font-bold text-[#052F31] dark:text-[#BFE5DF] tracking-wide">
-              الهيكل التنظيمي السيادي
+              الهيكل التنظيمي المركزي
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
             إدارة الهيئات والفروع الحكومية
           </h1>
           <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
-            استعراض الفروع المعتمدة في قاعدة البيانات المركزية، افتتاح فروع جديدة، وضبط التفعيل.
+            استعراض الفروع المعتمدة، إضافة فروع جديدة، وإدارة حالة التفعيل.
           </p>
         </div>
 
@@ -396,78 +399,56 @@ function AgenciesAndBranchesContent() {
         </div>
       </BentoCard>
 
-      {/* KPI Summary Strip */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
-                القطاعات السيادية
-              </span>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={organizations.length} />
-              </div>
-              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">هيئات حكومية مركزية</span>
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <StaggerItem className="sm:col-span-3 lg:col-span-2">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#93B4B1] block mb-2">
+              إجمالي الفروع المسجلة
+            </span>
+            <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={branches.length} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <Layers className="w-5 h-5" />
-            </div>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-2">في عموم المحافظات</span>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
-                إجمالي الفروع المسجلة
-              </span>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={branches.length} />
-              </div>
-              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">في عموم المحافظات</span>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+              القطاعات الحكومية
+            </span>
+            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={organizations.length} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#F1F6F4] dark:bg-[#147A77]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-              <Building2 className="w-5 h-5" />
-            </div>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">هيئات حكومية مركزية</span>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
-                الفروع النشطة
-              </span>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300">
-                <AnimatedCounter value={activeBranchesCount} />
-              </div>
-              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">تستقبل المعاملات حالياً</span>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+              الفروع النشطة
+            </span>
+            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums">
+              <AnimatedCounter value={activeBranchesCount} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">تستقبل المعاملات حالياً</span>
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem>
-          <BentoCard interactive className="p-5 rounded-2xl flex items-center justify-between">
-            <div>
-              <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
-                فروع بمدير مكلّف
-              </span>
-              <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4]">
-                <AnimatedCounter value={managedBranchesCount} />
-              </div>
-              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">مربوطة بقيادة إدارية</span>
+        <StaggerItem className="lg:col-span-1">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+              فروع بمدير مكلّف
+            </span>
+            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+              <AnimatedCounter value={managedBranchesCount} />
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-purple-500/12 text-purple-700 dark:text-purple-300 flex items-center justify-center">
-              <UserCheck className="w-5 h-5" />
-            </div>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">مربوطة بقيادة إدارية</span>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      {/* Notification Banner */}
       <AnimatePresence>
         {notification && (
           <motion.div
@@ -475,7 +456,7 @@ function AgenciesAndBranchesContent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
+            className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
               notification.type === "success"
                 ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/25"
                 : "bg-rose-500/10 text-rose-800 dark:text-rose-200 border-rose-500/25"
@@ -500,17 +481,16 @@ function AgenciesAndBranchesContent() {
         )}
       </AnimatePresence>
 
-      {/* 4 Sovereign Government Organizations Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         <button
           type="button"
           onClick={() => setSelectedOrgFilter("all")}
           data-active={selectedOrgFilter === "all"}
-          className="hw-pill-btn rounded-2xl p-3 flex-col items-center justify-center gap-0.5 h-auto"
+          className="hw-pill-btn rounded-xl p-3 flex-col items-center justify-center gap-0.5 h-auto"
         >
           <p className="text-xs font-bold">كافة القطاعات</p>
           <p
-            className={`text-[11px] ${
+            className={`text-[11px] tabular-nums ${
               selectedOrgFilter === "all"
                 ? "text-[#BFE5DF]"
                 : "text-[#6D898A] dark:text-[#93B4B1]"
@@ -529,11 +509,11 @@ function AgenciesAndBranchesContent() {
               key={org.id}
               onClick={() => setSelectedOrgFilter(org.id)}
               data-active={isSelected}
-              className="hw-pill-btn rounded-2xl p-3 flex-col items-center justify-center gap-0.5 h-auto min-w-0"
+              className="hw-pill-btn rounded-xl p-3 flex-col items-center justify-center gap-0.5 h-auto min-w-0"
             >
               <p className="text-xs font-bold truncate max-w-full">{org.name}</p>
               <p
-                className={`text-[11px] ${
+                className={`text-[11px] tabular-nums ${
                   isSelected
                     ? "text-[#BFE5DF]"
                     : "text-[#6D898A] dark:text-[#93B4B1]"
@@ -546,8 +526,7 @@ function AgenciesAndBranchesContent() {
         })}
       </div>
 
-      {/* Search & Filters */}
-      <BentoCard className="p-4 rounded-2xl flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <BentoCard className="p-4 rounded-xl flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#93B4B1] pointer-events-none" />
           <input
@@ -573,18 +552,17 @@ function AgenciesAndBranchesContent() {
         </div>
       </BentoCard>
 
-      {/* Branches Table */}
-      <div className="hw-table-wrap rounded-3xl">
+      <div className="hw-table-wrap rounded-xl">
         <div className="p-4 sm:px-6 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/12 flex items-center justify-between bg-white/40 dark:bg-[#042426]/40">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#052F31] dark:text-[#BFE5DF] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#052F31] dark:text-[#BFE5DF] flex items-center justify-center">
               <Building className="w-4 h-4" />
             </div>
-            <h2 className="text-sm font-bold text-[#052F31] dark:text-[#F1F6F4]">
+            <h2 className="text-sm font-bold text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
               قائمة الفروع والمراكز المعتمدة ({filteredBranches.length})
             </h2>
           </div>
-          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 font-mono">
+          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 font-mono tabular-nums">
             {activeBranchesCount} فرع نشط
           </span>
         </div>
@@ -607,7 +585,7 @@ function AgenciesAndBranchesContent() {
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#147A77]" />
-                    <span>جاري تحميل بيانات الفروع من قاعدة البيانات...</span>
+                    <span>جاري تحميل بيانات الفروع...</span>
                   </td>
                 </tr>
               ) : filteredBranches.length === 0 ? (
@@ -628,7 +606,7 @@ function AgenciesAndBranchesContent() {
                     <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#93B4B1]">
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
-                        <span>{b.governorate} {b.district ? `— ${b.district}` : ""}</span>
+                        <span>{b.governorate} {b.district ? `- ${b.district}` : ""}</span>
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-[#6D898A] dark:text-[#93B4B1] max-w-xs truncate">
@@ -720,7 +698,6 @@ function AgenciesAndBranchesContent() {
         </div>
       </div>
 
-      {/* Modal: Add New Branch */}
       <AnimatePresence>
         {isAddModalOpen && (
           <motion.div
@@ -735,11 +712,11 @@ function AgenciesAndBranchesContent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
                     <Building2 className="w-5 h-5" />
                   </div>
                   <div>
@@ -747,7 +724,7 @@ function AgenciesAndBranchesContent() {
                       إضافة فرع حكومي جديد
                     </h3>
                     <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
-                      تسجيل فرع جديد وربطه بإحدى الهيئات الأربع في قاعدة البيانات
+                      تسجيل فرع جديد وربطه بإحدى الهيئات الحكومية
                     </p>
                   </div>
                 </div>
@@ -787,7 +764,7 @@ function AgenciesAndBranchesContent() {
                   <input
                     type="text"
                     required
-                    placeholder="مثال: فرع الصافية النموذجي"
+                    placeholder="مثال: فرع الصافية"
                     value={branchForm.branchName}
                     onChange={(e) => setBranchForm({ ...branchForm, branchName: e.target.value })}
                     className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
@@ -849,24 +826,15 @@ function AgenciesAndBranchesContent() {
                   />
                 </div>
 
-                {/* Assign Branch Director (Optional) */}
                 <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF]">
-                      تعيين مدير للفرع (اختياري)
-                    </label>
-                    <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF] bg-[#F1F6F4] dark:bg-[#07383B] px-2.5 py-0.5 rounded-full font-medium">
-                      اختياري
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
-                    يمكنك تكليف مدير للفرع مباشرة بإدخال الرقم الوطني للمواطن، أو تخطي هذه الخطوة وتعيينه لاحقاً من قائمة الإداريين.
-                  </p>
+                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    الرقم الوطني لمدير الفرع (اختياري)
+                  </label>
                   <div className="relative">
                     <input
                       type="text"
                       maxLength={11}
-                      placeholder="أدخل الرقم الوطني للمواطن المراد تعيينه كمدير (11 رقماً)"
+                      placeholder="الرقم الوطني (11 رقماً)"
                       value={directorNationalNumber}
                       onChange={(e) => setDirectorNationalNumber(e.target.value.replace(/\D/g, ""))}
                       className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 pl-10 text-xs text-[#163D42] dark:text-[#F1F6F4] font-mono focus:border-[#147A77] focus:outline-hidden"
@@ -885,12 +853,12 @@ function AgenciesAndBranchesContent() {
                             <div>
                               <span className="font-bold">{matchedCitizen.fullName}</span>
                               <span className="text-[10px] text-emerald-600 dark:text-emerald-300 block">
-                                حساب مواطن مؤكد • الرقم الوطني: {matchedCitizen.nationalNumber}
+                                الرقم الوطني: {matchedCitizen.nationalNumber}
                               </span>
                             </div>
                           </div>
                           <span className="text-[10px] px-2 py-0.5 bg-emerald-500/15 font-bold rounded-md">
-                            جاهز للتكليف كمدير
+                            موثق
                           </span>
                         </div>
                       ) : (
@@ -933,7 +901,6 @@ function AgenciesAndBranchesContent() {
         )}
       </AnimatePresence>
 
-      {/* Modal: Edit Branch */}
       <AnimatePresence>
         {isEditModalOpen && selectedBranch && (
           <motion.div
@@ -948,11 +915,11 @@ function AgenciesAndBranchesContent() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center">
                     <Edit2 className="w-5 h-5" />
                   </div>
                   <div>

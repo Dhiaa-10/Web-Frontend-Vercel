@@ -45,7 +45,6 @@ function ActivationsContent() {
   const [accountInfo, setAccountInfo] = useState<CitizenAccountStatusDto | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  // Activation state
   const [activating, setActivating] = useState(false);
 
   useAutoRefresh(() => {
@@ -107,15 +106,15 @@ function ActivationsContent() {
           grandfatherName: acc.personFullName?.split(" ")[2] || "",
           familyName: acc.personFullName?.split(" ")[3] || "",
           fullName: acc.personFullName || "مواطن مسجل",
-          motherName: "غير مسجل",
-          dateOfBirth: "—",
-          placeOfBirth: "—",
+          motherName: "",
+          dateOfBirth: "",
+          placeOfBirth: "",
           gender: "Male",
-          nationality: "يمني",
+          nationality: "",
           maritalStatus: "Single",
-          bloodType: "—",
-          governorate: "—",
-          district: "—",
+          bloodType: "",
+          governorate: "",
+          district: "",
           addressDetails: "",
           photoUrl: "",
           personStatus: "Active",
@@ -124,7 +123,7 @@ function ActivationsContent() {
             : ("PendingActivation" as const),
           phoneNumber: acc.phoneNumber || "",
           email: acc.email || "",
-          biometricRegistered: true,
+          biometricRegistered: false,
           createdAt: acc.createdAt || new Date().toISOString(),
         };
         setCitizen(fallbackCitizen);
@@ -145,7 +144,6 @@ function ActivationsContent() {
     }
   }, [initialNid]);
 
-  // Confirm Activation
   const handleActivateCitizen = async () => {
     if (!citizen) return;
     if (!accountInfo?.hasRegisteredAccount) {
@@ -175,8 +173,9 @@ function ActivationsContent() {
           : prev
       );
       showNotification("success", res.message);
-    } catch (err: any) {
-      showNotification("error", err.message || "فشلت عملية التفعيل.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "فشلت عملية التفعيل.";
+      showNotification("error", msg);
     } finally {
       setActivating(false);
     }
@@ -184,16 +183,15 @@ function ActivationsContent() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Hero Header */}
-      <BentoCard variant="hero" className="rounded-3xl p-6 md:p-7">
+      <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-[#147A77] animate-pulse" />
-              <span>بوابة التحقق الحضوري الميداني</span>
+              <span>التحقق الحضوري وتفعيل الحسابات</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
-              تفعيل حسابات المواطنين (In-Person Account Activation)
+              تفعيل حسابات المواطنين
             </h1>
             <p className="text-sm text-[#BFE5DF]/85">
               التحقق من بيانات المواطن الحاضر في الفرع بالرقم الوطني لتفعيل دخوله إلى تطبيق هويتي الرقمي.
@@ -213,7 +211,7 @@ function ActivationsContent() {
                 <span>تحديث</span>
               </button>
             )}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 border border-[#BFE5DF]/20 text-xs text-[#BFE5DF] font-semibold">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-[#BFE5DF]/20 text-xs text-[#BFE5DF] font-semibold">
               <ShieldCheck className="w-4 h-4 text-[#BFE5DF]" />
               <span>{user?.branchName || "الفرع المركزي"}</span>
             </div>
@@ -221,8 +219,7 @@ function ActivationsContent() {
         </div>
       </BentoCard>
 
-      {/* Search Bar */}
-      <BentoCard className="p-6 rounded-3xl">
+      <BentoCard className="p-6 rounded-xl shadow-none">
         <div className="flex flex-col md:flex-row gap-4 items-end">
           <div className="flex-1 w-full relative">
             <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-2">
@@ -236,9 +233,9 @@ function ActivationsContent() {
                 onChange={(e) => setNationalIdSearch(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 placeholder="أدخل الرقم الوطني للمواطن (11 رقماً)..."
-                className="w-full bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-2xl px-4 py-3.5 text-base font-mono font-bold text-[#163D42] dark:text-white placeholder:text-[#6D898A] dark:placeholder:text-[#BFE5DF]/50 focus:outline-none focus:border-[#147A77] transition-all"
+                className="w-full bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl px-4 py-3.5 text-base font-mono tabular-nums font-bold text-[#163D42] dark:text-white placeholder:text-[#6D898A] dark:placeholder:text-[#BFE5DF]/50 focus:outline-none focus:border-[#147A77] transition-all"
               />
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono tabular-nums">
                 {nationalIdSearch.length}/11
               </span>
             </div>
@@ -260,7 +257,6 @@ function ActivationsContent() {
         </div>
       </BentoCard>
 
-      {/* Main Content Area */}
       <AnimatePresence mode="wait">
         {notFound ? (
           <motion.div
@@ -270,7 +266,7 @@ function ActivationsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="p-12 rounded-3xl text-center border-dashed border-rose-300 dark:border-rose-700/50">
+            <BentoCard className="p-12 rounded-xl text-center border-dashed border-rose-300 dark:border-rose-700/50 shadow-none">
               <XCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
               <h3 className="text-base font-bold text-[#163D42] dark:text-white">
                 لم يتم العثور على سجل بالرقم الوطني المدخل
@@ -289,9 +285,7 @@ function ActivationsContent() {
             transition={{ duration: 0.25, ease: EASE_SMOOTH }}
             className="space-y-6"
           >
-            {/* Profile Card */}
-            <BentoCard className="p-6 rounded-3xl relative">
-              {/* Status Badge */}
+            <BentoCard className="p-6 rounded-xl relative shadow-none">
               <div className="sm:absolute sm:top-6 sm:left-6 mb-4 sm:mb-0">
                 {!accountInfo?.hasRegisteredAccount ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-xs">
@@ -312,8 +306,7 @@ function ActivationsContent() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-6">
-                {/* Photo */}
-                <div className="w-32 h-40 rounded-2xl overflow-hidden border-2 border-[#E7EEEB] dark:border-[#BFE5DF]/20 shadow-sm shrink-0 bg-[#F1F6F4] dark:bg-[#07383B] relative flex items-center justify-center">
+                <div className="w-32 h-40 rounded-xl overflow-hidden border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shrink-0 bg-[#F1F6F4] dark:bg-[#07383B] relative flex items-center justify-center">
                   {citizen.photoUrl ? (
                     <img
                       src={filesService.getFullUrl(citizen.photoUrl)}
@@ -338,7 +331,6 @@ function ActivationsContent() {
                   </div>
                 </div>
 
-                {/* Info Table */}
                 <div className="flex-1 space-y-4">
                   <div>
                     <h3 className="text-lg font-extrabold text-[#163D42] dark:text-white">
@@ -346,7 +338,7 @@ function ActivationsContent() {
                     </h3>
                     <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5">
                       الرقم الوطني الموحد:{" "}
-                      <strong className="font-mono text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <strong className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF]">
                         {citizen.nationalNumber}
                       </strong>
                     </p>
@@ -355,39 +347,68 @@ function ActivationsContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">اسم الأم:</span>
-                      <strong className="text-[#163D42] dark:text-white">{citizen.motherName}</strong>
+                      <strong className="text-[#163D42] dark:text-white">
+                        {hasIdCard && citizen.motherName ? citizen.motherName : "غير مسجل"}
+                      </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">تاريخ ومحل الميلاد:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        <span dir="ltr" className="font-mono inline-block">
-                          {formatDate(citizen.dateOfBirth)}
-                        </span>{" "}
-                        ({citizen.placeOfBirth})
+                        {hasIdCard && citizen.dateOfBirth && citizen.dateOfBirth !== "—" ? (
+                          <>
+                            <span dir="ltr" className="font-mono tabular-nums inline-block">
+                              {formatDate(citizen.dateOfBirth)}
+                            </span>
+                            {citizen.placeOfBirth && citizen.placeOfBirth !== "—"
+                              ? ` (${citizen.placeOfBirth})`
+                              : ""}
+                          </>
+                        ) : (
+                          "غير مسجل"
+                        )}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">الجنسية والحالة الاجتماعية:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        {citizen.nationality} - {citizen.maritalStatus === "Married" ? "متزوج" : "أعزب"}
+                        {hasIdCard
+                          ? `${citizen.nationality || "غير مسجل"} - ${
+                              citizen.maritalStatus === "Married"
+                                ? "متزوج"
+                                : citizen.maritalStatus === "Divorced"
+                                  ? "مطلق"
+                                  : citizen.maritalStatus === "Widowed"
+                                    ? "أرمل"
+                                    : citizen.maritalStatus === "Single"
+                                      ? "أعزب"
+                                      : "غير مسجل"
+                            }`
+                          : "غير مسجل"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">فصيلة الدم:</span>
                       <strong className="text-rose-700 dark:text-rose-300 font-mono font-bold">
-                        {citizen.bloodType}
+                        {hasIdCard && citizen.bloodType && citizen.bloodType !== "—"
+                          ? citizen.bloodType
+                          : "غير مسجل"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">محل الإقامة الحالي:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        {citizen.governorate} - {citizen.district}
+                        {hasIdCard &&
+                        [citizen.governorate, citizen.district].filter((v) => v && v !== "—").length > 0
+                          ? [citizen.governorate, citizen.district]
+                              .filter((v) => v && v !== "—")
+                              .join(" - ")
+                          : "غير مسجل"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">رقم هاتف التواصل:</span>
-                      <strong className="font-mono text-[#163D42] dark:text-white">
-                        {citizen.phoneNumber}
+                      <strong className="font-mono tabular-nums text-[#163D42] dark:text-white">
+                        {citizen.phoneNumber || "غير مسجل"}
                       </strong>
                     </div>
                   </div>
@@ -395,8 +416,7 @@ function ActivationsContent() {
               </div>
             </BentoCard>
 
-            {/* Account Status Card from Identity */}
-            <BentoCard className="p-5 rounded-3xl">
+            <BentoCard className="p-5 rounded-xl shadow-none">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 mb-4">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF]" />
@@ -443,7 +463,7 @@ function ActivationsContent() {
                     <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
                       رقم هاتف التطبيق:
                     </span>
-                    <strong className="text-[#163D42] dark:text-white font-mono">
+                    <strong className="text-[#163D42] dark:text-white font-mono tabular-nums">
                       {accountInfo.phoneNumber || "غير مسجل"}
                     </strong>
                   </div>
@@ -451,7 +471,7 @@ function ActivationsContent() {
                     <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
                       تاريخ التسجيل / التفعيل:
                     </span>
-                    <strong className="text-[#163D42] dark:text-white font-mono">
+                    <strong className="text-[#163D42] dark:text-white font-mono tabular-nums">
                       {accountInfo.activatedAt ? (
                         <>
                           مفعل:{" "}
@@ -473,15 +493,14 @@ function ActivationsContent() {
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/40 p-3.5 rounded-2xl border border-amber-200 dark:border-amber-700/40">
-                  لم يقم المواطن بإنشاء حساب إلكتروني عبر تطبيق هويتي حتى الآن. يمكن تفعيل حسابه بعد أن يكمل التسجيل الأولي من التطبيق، أو يتم تفعيله مسبقاً وسيرتبط حسابه تلقائياً عند التسجيل.
+                <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/40 p-3.5 rounded-xl border border-amber-200 dark:border-amber-700/40">
+                  لم يسجّل المواطن في تطبيق هويتي بعد.
                 </p>
               )}
             </BentoCard>
 
-            {/* Missing National ID Card Shortcut */}
             {!hasIdCard && (
-              <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
                   <CreditCard className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div>
@@ -500,7 +519,6 @@ function ActivationsContent() {
               </div>
             )}
 
-            {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-1">
               {!accountInfo?.hasRegisteredAccount ? (
                 <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#BFE5DF] text-xs font-bold">
@@ -521,10 +539,10 @@ function ActivationsContent() {
                   ) : (
                     <UserCheck className="w-5 h-5" />
                   )}
-                  <span>تفعيل الحساب الرقمي للمواطن (موافق)</span>
+                  <span>تفعيل الحساب الرقمي للمواطن</span>
                 </button>
               ) : (
-                <div className="w-full p-4 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-2xl flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
+                <div className="w-full p-4 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-xl flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <span>
                     هذا الحساب مفعل بالفعل ومصرح له بالدخول لخدمات تطبيق هويتي.
@@ -541,14 +559,11 @@ function ActivationsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="p-12 rounded-3xl text-center">
+            <BentoCard className="p-12 rounded-xl text-center shadow-none">
               <UserCheck className="w-16 h-16 text-[#147A77]/45 dark:text-[#BFE5DF]/40 mx-auto mb-4" />
               <h3 className="text-base font-bold text-[#163D42] dark:text-white">
-                أدخل الرقم الوطني للمواطن لبدء عملية التفعيل
+                ابحث بالرقم الوطني لعرض بيانات المواطن وحالة حسابه
               </h3>
-              <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 mt-1 max-w-md mx-auto">
-                يقوم النظام بالتحقق التلقائي من السجل المدني وبيانات الحساب الرقمي للمواطن لتفعيل حسابه.
-              </p>
             </BentoCard>
           </motion.div>
         )}

@@ -41,7 +41,9 @@ function mapBackendToPassportRequest(dto: ServiceRequestDto): PassportRequest {
   if (dto.requestDataJson) {
     try {
       parsed = JSON.parse(dto.requestDataJson);
-    } catch {}
+    } catch {
+      parsed = {};
+    }
   }
 
   const sType: PassportRequest["serviceType"] =
@@ -56,7 +58,7 @@ function mapBackendToPassportRequest(dto: ServiceRequestDto): PassportRequest {
     requestNumber: dto.requestNumber,
     personId: dto.personId,
     nationalNumber: dto.nationalNumber || "",
-    fullName: dto.personFullName || "مواطن يمني",
+    fullName: dto.personFullName || "",
     photoUrl: parsed.photoUrl ? filesService.getFullUrl(parsed.photoUrl) : "",
     serviceType: sType,
     serviceName: dto.serviceTypeName || "جواز سفر إلكتروني",
@@ -109,7 +111,7 @@ function mapBackendPassportToRecord(dto: BackendPassportDto): PassportRecord {
     personId: dto.personId,
     nationalNumber: dto.nationalNumber,
     fullName: dto.personFullName,
-    motherName: "مسجلة بالسجل المدني",
+    motherName: "",
     dateOfBirth: "",
     gender: "Male",
     photoUrl: filesService.getFullUrl(dto.photoUrl) || "",
@@ -139,9 +141,9 @@ function mapBackendTravelToRecord(dto: BackendTravelRecordDto): TravelRecord {
     destinationOrOriginCountry: dto.country,
     portName: dto.issuingBranchName || "منفذ عبور حدودي",
     portType: "Airport",
-    flightOrVehicleNumber: "رحلة نظامية",
+    flightOrVehicleNumber: "",
     officerUserId: "",
-    officerName: "مأمور الجوازات المناوب",
+    officerName: "",
     timestamp: dto.entryDate || dto.createdAt,
     isFlagged: false,
     securityNotes: dto.exitDate ? `تاريخ المغادرة: ${dto.exitDate}` : undefined,
@@ -169,10 +171,6 @@ export interface IPassportsService {
 }
 
 class LivePassportsService implements IPassportsService {
-  // ==========================================
-  // 1. Passports Endpoints (/api/v1/passports)
-  // ==========================================
-
   public async getPassports(search?: string, status?: string): Promise<PassportRecord[]> {
     const res = await apiClient.get<BackendPassportDto[]>("/api/v1/passports");
     let items = (res.data || []).map(mapBackendPassportToRecord);
@@ -231,10 +229,6 @@ class LivePassportsService implements IPassportsService {
     }
   }
 
-  // ==========================================
-  // 2. Travel Records Endpoints (/api/v1/travel-records)
-  // ==========================================
-
   public async addTravelRecord(command: AddTravelRecordCommand): Promise<void> {
     try {
       await apiClient.post("/api/v1/travel-records", command);
@@ -272,21 +266,17 @@ class LivePassportsService implements IPassportsService {
 
   public async getTravelRecords(params?: TravelRecordFilterParams): Promise<PaginatedResponse<TravelRecord>> {
     try {
-      // If a specific passport or national number search is given, try direct endpoint first
       let items: TravelRecord[] = [];
       const query = params?.search?.trim();
 
       if (query && /^\d+$/.test(query)) {
         if (query.length === 11) {
-          // National number lookup
           items = await this.getTravelRecordsByPerson(query);
         } else {
-          // Likely passport number
           items = await this.getTravelRecordsByPassport(query);
         }
       }
 
-      // If no query or direct query didn't return, fetch travel records across all active passports
       if (items.length === 0) {
         const passports = await this.getPassports();
         const recordsNested = await Promise.all(
@@ -301,7 +291,6 @@ class LivePassportsService implements IPassportsService {
         items = Array.from(map.values());
       }
 
-      // Apply client-side filters
       if (params?.search) {
         const q = params.search.trim().toLowerCase();
         items = items.filter(
@@ -322,7 +311,6 @@ class LivePassportsService implements IPassportsService {
         items = items.filter((t) => t.portName === params.portName);
       }
 
-      // Sort by timestamp descending
       items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
       const totalCount = items.length;
@@ -393,10 +381,6 @@ class LivePassportsService implements IPassportsService {
     };
   }
 
-  // ==========================================
-  // 3. Dynamic Live Telemetry & Metrics (No Mock)
-  // ==========================================
-
   public async getDirectorMetrics(branchId?: string): Promise<PassportsDirectorMetrics> {
     try {
       const [allPassports, travelResponse, branchRequests] = await Promise.all([
@@ -417,7 +401,6 @@ class LivePassportsService implements IPassportsService {
         (r) => r.status === "Pending" || r.status === "UnderReview"
       ).length;
 
-      // Group branches
       const branchMap = new Map<string, { count: number; daily: number; name: string }>();
       passports.forEach((p) => {
         const bName = p.issuingBranchName || "فرع الجوازات الرئيسي";
@@ -435,7 +418,6 @@ class LivePassportsService implements IPassportsService {
         status: "Optimal" as const,
       }));
 
-      // Port movements
       const portMap = new Map<string, { entry: number; exit: number }>();
       travelResponse.items.forEach((t) => {
         const cur = portMap.get(t.portName) || { entry: 0, exit: 0 };
@@ -473,10 +455,6 @@ class LivePassportsService implements IPassportsService {
       };
     }
   }
-
-  // ==========================================
-  // 4. Compatibility Methods for Requests
-  // ==========================================
 
   public async getPassportRequests(params?: PassportRequestFilterParams): Promise<PaginatedResponse<PassportRequest>> {
     try {

@@ -24,32 +24,25 @@ const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
 const ACCENT_STYLES: Record<
   CapsuleBarAccent,
-  { fill: string; dot: string; glow: string; badge: string }
+  { fill: string; dot: string; badge: string }
 > = {
   teal: {
-    fill: "bg-gradient-to-t from-[#052F31] via-[#0C4A4E] to-[#178A86] dark:from-[#0C4A4E] dark:via-[#147A77] dark:to-[#22A8A3]",
+    fill: "bg-[#0C4A4E] dark:bg-[#178A86]",
     dot: "bg-[#BFE5DF] ring-2 ring-[#0C4A4E]/40 dark:ring-[#052F31]",
-    glow: "group-hover:shadow-[0_0_20px_-4px_rgba(20,122,119,0.55)]",
     badge: "text-[#0C4A4E] dark:text-[#BFE5DF]",
   },
   coral: {
-    fill: "bg-gradient-to-t from-[#0C4A4E] via-[#147A77] to-[#178A86]",
+    fill: "bg-[#147A77] dark:bg-[#178A86]",
     dot: "bg-[#FCE1A8] ring-2 ring-[#0C4A4E]/45",
-    glow: "group-hover:shadow-[0_0_22px_-4px_rgba(20,122,119,0.55)]",
     badge: "text-[#0C4A4E] dark:text-[#BFE5DF]",
   },
   mint: {
-    fill: "bg-gradient-to-t from-[#147A77] via-[#45B0A8] to-[#BFE5DF]",
+    fill: "bg-[#178A86] dark:bg-[#45B0A8]",
     dot: "bg-white ring-2 ring-[#147A77]/35",
-    glow: "group-hover:shadow-[0_0_20px_-4px_rgba(191,229,223,0.75)]",
     badge: "text-[#147A77] dark:text-[#BFE5DF]",
   },
 };
 
-/**
- * Signature Dashboard vertical pill/capsule bar chart with animated capsule fills,
- * circular indicator dots, and floating glass hover tooltips.
- */
 export function CapsuleBarChart({
   items,
   height = 190,
@@ -94,7 +87,6 @@ export function CapsuleBarChart({
               tabIndex={0}
               className="group relative flex-1 min-w-0 flex flex-col items-center gap-2.5 focus:outline-none"
             >
-              {/* Glass Tooltip */}
               <AnimatePresence>
                 {isHovered && (
                   <motion.div
@@ -118,12 +110,10 @@ export function CapsuleBarChart({
                 )}
               </AnimatePresence>
 
-              {/* Pill Track */}
               <div
                 style={{ height }}
-                className="relative w-full max-w-[44px] rounded-full p-1 bg-[#F1F6F4]/90 dark:bg-[#031F21]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/12 shadow-inner flex items-end justify-center overflow-hidden transition-colors group-hover:border-[#147A77]/35 dark:group-hover:border-[#BFE5DF]/30"
+                className="relative w-full max-w-[40px] rounded-lg p-1 bg-[#F1F6F4] dark:bg-[#031F21] border border-[#E2EAE7] dark:border-[#BFE5DF]/14 flex items-end justify-center overflow-hidden transition-colors group-hover:border-[#147A77]/45 dark:group-hover:border-[#BFE5DF]/35"
               >
-                {/* Animated Capsule Fill */}
                 <motion.div
                   initial={prefersReduced ? { height: `${percent}%` } : { height: "6%" }}
                   animate={{ height: `${percent}%` }}
@@ -133,12 +123,10 @@ export function CapsuleBarChart({
                     ease: EASE_SMOOTH,
                   }}
                   className={cn(
-                    "relative w-full rounded-full flex flex-col items-center justify-start pt-1.5 transition-shadow duration-200",
-                    styles.fill,
-                    styles.glow
+                    "relative w-full rounded-md flex flex-col items-center justify-start pt-1.5 transition-colors duration-200",
+                    styles.fill
                   )}
                 >
-                  {/* Signature Indicator Dot */}
                   <span
                     className={cn(
                       "w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-200 group-hover:scale-115",
@@ -148,7 +136,6 @@ export function CapsuleBarChart({
                 </motion.div>
               </div>
 
-              {/* Numeric Value + Label */}
               <div className="w-full text-center space-y-0.5 px-0.5">
                 <div className="text-[11px] font-extrabold tabular-nums text-[#163D42] dark:text-[#F1F6F4]">
                   {item.value.toLocaleString("en-US")}
