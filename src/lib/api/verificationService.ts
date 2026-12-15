@@ -15,16 +15,81 @@ export interface DocumentVerificationResultDto {
   verificationTimestamp: string;
 }
 
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 class VerificationService {
   private get baseUrl() {
     return getApiBaseUrl();
   }
 
-  public extractPayloadToken(input: string): string {
-    const trimmed = input.trim();
-    if (trimmed.includes("/verify/")) {
-      return trimmed.split("/verify/").pop()?.split("?")[0] || trimmed;
+  public extractPayloadToken(input: string, depth = 0): string {
+    let trimmed = input.trim();
+    if (!trimmed) return "";
+
+    if (/^https?%3A%2F%2F/i.test(trimmed) && depth < 2) {
+      trimmed = safeDecodeURIComponent(trimmed).trim();
     }
+
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
+      try {
+        const parsed = new URL(trimmed, "https://placeholder.local");
+        const queryPayload = parsed.searchParams.get("payload")?.trim();
+        if (queryPayload) {
+          return depth < 2
+            ? this.extractPayloadToken(queryPayload, depth + 1)
+            : queryPayload;
+        }
+
+        const pathname = parsed.pathname;
+        const verifyIdx = pathname.indexOf("/verify/");
+        if (verifyIdx !== -1) {
+          const segment = pathname
+            .slice(verifyIdx + "/verify/".length)
+            .replace(/\/+$/, "");
+          if (!segment) return "";
+          const decoded = safeDecodeURIComponent(segment).trim();
+          if (
+            depth < 2 &&
+            /^https?:\/\//i.test(decoded) &&
+            decoded.includes("/verify")
+          ) {
+            return this.extractPayloadToken(decoded, depth + 1);
+          }
+          return decoded;
+        }
+
+        if (pathname.replace(/\/+$/, "") === "/verify") {
+          return "";
+        }
+      } catch {
+        // Fall through to string-based extraction
+      }
+    }
+
+    const verifyIdx = trimmed.indexOf("/verify/");
+    if (verifyIdx !== -1) {
+      const afterVerify = trimmed
+        .slice(verifyIdx + "/verify/".length)
+        .split(/[?#]/)[0]
+        .replace(/\/+$/, "");
+      if (!afterVerify) return "";
+      const decoded = safeDecodeURIComponent(afterVerify).trim();
+      if (
+        depth < 2 &&
+        /^https?:\/\//i.test(decoded) &&
+        decoded.includes("/verify")
+      ) {
+        return this.extractPayloadToken(decoded, depth + 1);
+      }
+      return decoded;
+    }
+
     return trimmed;
   }
 

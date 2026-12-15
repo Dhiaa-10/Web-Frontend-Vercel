@@ -39,8 +39,11 @@ const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   nationalidcard: "بطاقة شخصية",
+  nationalid: "بطاقة شخصية",
   passport: "جواز سفر إلكتروني",
   familycard: "بطاقة عائلية",
+  familyrecord: "بطاقة عائلية",
+  family: "بطاقة عائلية",
   birthcertificate: "شهادة ميلاد",
   deathcertificate: "شهادة وفاة",
   drivinglicense: "رخصة قيادة",
@@ -359,6 +362,8 @@ export default function VerificationView({ initialPayload }: VerificationViewPro
     const token = verificationService.extractPayloadToken(raw);
 
     if (!token) {
+      setLoading(false);
+      setResult(null);
       setError("يرجى إدخال رمز التحقق أو مسح الرمز من الوثيقة.");
       return;
     }
@@ -379,6 +384,7 @@ export default function VerificationView({ initialPayload }: VerificationViewPro
 
   useEffect(() => {
     if (initialPayload) {
+      setPayloadInput(initialPayload);
       handleVerify(initialPayload);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

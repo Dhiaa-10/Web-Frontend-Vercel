@@ -20,7 +20,62 @@ export interface QrCodeModalProps {
   documentType: string;
   documentNumber: string;
   holderName: string;
-  qrPayload?: string;
+  qrPayload?: string | null;
+  verificationUrl?: string | null;
+}
+
+function isAbsoluteHttpUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
+function resolveVerificationLinks(
+  verificationUrlProp?: string | null,
+  qrPayload?: string | null,
+  documentNumber?: string
+): { qrValue: string; openHref: string; displayUrl: string } {
+  const trimmedVerificationUrl = verificationUrlProp?.trim() || "";
+  const trimmedPayload = qrPayload?.trim() || "";
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+
+  if (trimmedVerificationUrl) {
+    if (isAbsoluteHttpUrl(trimmedVerificationUrl)) {
+      return {
+        qrValue: trimmedVerificationUrl,
+        openHref: trimmedVerificationUrl,
+        displayUrl: trimmedVerificationUrl,
+      };
+    }
+
+    const normalizedPath = trimmedVerificationUrl.startsWith("/")
+      ? trimmedVerificationUrl
+      : `/verify/${encodeURIComponent(trimmedVerificationUrl)}`;
+    const fullUrl = baseUrl ? `${baseUrl}${normalizedPath}` : normalizedPath;
+    return {
+      qrValue: fullUrl,
+      openHref: normalizedPath,
+      displayUrl: fullUrl,
+    };
+  }
+
+  if (trimmedPayload && isAbsoluteHttpUrl(trimmedPayload)) {
+    return {
+      qrValue: trimmedPayload,
+      openHref: trimmedPayload,
+      displayUrl: trimmedPayload,
+    };
+  }
+
+  const fallbackPayload = trimmedPayload || documentNumber?.trim() || "";
+  const verifyPath = fallbackPayload.startsWith("/verify/")
+    ? fallbackPayload
+    : `/verify/${encodeURIComponent(fallbackPayload)}`;
+  const fallbackUrl = baseUrl ? `${baseUrl}${verifyPath}` : verifyPath;
+
+  return {
+    qrValue: fallbackUrl,
+    openHref: verifyPath,
+    displayUrl: fallbackUrl,
+  };
 }
 
 export function QrCodeModal({
@@ -31,6 +86,7 @@ export function QrCodeModal({
   documentNumber,
   holderName,
   qrPayload,
+  verificationUrl: verificationUrlProp,
 }: QrCodeModalProps) {
   const [copied, setCopied] = useState(false);
   const prefersReduced = useReducedMotion();
@@ -47,10 +103,11 @@ export function QrCodeModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  const payload = qrPayload || documentNumber;
-  const verifyPath = `/verify/${encodeURIComponent(payload)}`;
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const verificationUrl = baseUrl ? `${baseUrl}${verifyPath}` : verifyPath;
+  const {
+    qrValue,
+    openHref,
+    displayUrl: verificationUrl,
+  } = resolveVerificationLinks(verificationUrlProp, qrPayload, documentNumber);
 
   const handleCopy = async () => {
     try {
@@ -150,7 +207,7 @@ export function QrCodeModal({
             <div className="flex flex-col items-center justify-center p-4 sm:p-5 bg-[#F1F6F4] dark:bg-[#07383B] rounded-xl border border-[#E2EAE7] dark:border-[#BFE5DF]/15">
               <div className="p-3 bg-white rounded-xl border border-[#E2EAE7]">
                 <QRCodeSVG
-                  value={verificationUrl}
+                  value={qrValue}
                   size={180}
                   level="M"
                   includeMargin={true}
@@ -199,7 +256,7 @@ export function QrCodeModal({
 
             <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12">
               <Link
-                href={verifyPath}
+                href={openHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 py-2.5 px-4 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors"
