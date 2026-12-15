@@ -141,6 +141,80 @@ function normalizeDateForInput(val?: string | null): string {
   return formatted === "—" ? "" : formatted;
 }
 
+interface StoredPhotoValidity {
+  hasPhoto: boolean;
+  hasTimestamp: boolean;
+  isKnownValid: boolean;
+  isExpired: boolean;
+  updatedAtFormatted: string | null;
+  validUntilFormatted: string | null;
+}
+
+function evaluateStoredPhotoValidity(
+  photoUrl?: string | null,
+  photoUpdatedAt?: string | null
+): StoredPhotoValidity {
+  const hasPhoto = Boolean(photoUrl && photoUrl.trim());
+  if (!hasPhoto) {
+    return {
+      hasPhoto: false,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: false,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  if (photoUpdatedAt === undefined) {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: false,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  if (photoUpdatedAt === null || photoUpdatedAt === "") {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: true,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  const updated = new Date(photoUpdatedAt);
+  if (Number.isNaN(updated.getTime())) {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: true,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  const validUntil = new Date(updated);
+  validUntil.setFullYear(validUntil.getFullYear() + 5);
+  validUntil.setMonth(validUntil.getMonth() + 6);
+
+  const isKnownValid = Date.now() <= validUntil.getTime();
+  return {
+    hasPhoto: true,
+    hasTimestamp: true,
+    isKnownValid,
+    isExpired: !isKnownValid,
+    updatedAtFormatted: formatDate(updated),
+    validUntilFormatted: formatDate(validUntil),
+  };
+}
+
 function IdCardsContent() {
   const { user } = useAuth();
   const { toast } = useNotification();
@@ -167,8 +241,16 @@ function IdCardsContent() {
     hasActiveCard: boolean;
     hasAccount: boolean;
     accountStatus?: string | null;
+    photoUrl?: string | null;
+    photoUpdatedAt?: string | null;
   } | null>(null);
   const [renewModalOpen, setRenewModalOpen] = useState(false);
+  const [renewStoredPhoto, setRenewStoredPhoto] = useState<{
+    nationalNumber?: string;
+    photoUrl?: string | null;
+    photoUpdatedAt?: string | null;
+  }>({});
+  const [lookedUpRenewCard, setLookedUpRenewCard] = useState<NationalIdCardDto | null>(null);
   const [viewCardModal, setViewCardModal] = useState<NationalIdCardDto | null>(null);
   const [qrModalCard, setQrModalCard] = useState<NationalIdCardDto | null>(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -201,6 +283,10 @@ function IdCardsContent() {
   const [uploadingEditPhoto, setUploadingEditPhoto] = useState(false);
   const [searchingCitizenForEdit, setSearchingCitizenForEdit] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>(createEmptyEditForm);
+  const [editStoredPhoto, setEditStoredPhoto] = useState<{
+    photoUrl?: string | null;
+    photoUpdatedAt?: string | null;
+  }>({});
 
   const openIssueModal = () => {
     setIssueForm(createEmptyIssueForm());
@@ -224,6 +310,8 @@ function IdCardsContent() {
   const closeRenewModal = () => {
     setRenewModalOpen(false);
     setRenewForm(createEmptyRenewForm());
+    setRenewStoredPhoto({});
+    setLookedUpRenewCard(null);
     setModalError(null);
     setUploadingRenewPhoto(false);
   };
@@ -231,6 +319,7 @@ function IdCardsContent() {
   const closeEditModal = () => {
     setEditModalOpen(false);
     setEditForm(createEmptyEditForm());
+    setEditStoredPhoto({});
     setModalError(null);
     setUploadingEditPhoto(false);
   };
@@ -267,6 +356,10 @@ function IdCardsContent() {
     setUploadingEditPhoto(false);
     if (card) {
       const parts = card.fullName ? card.fullName.trim().split(/\s+/) : [];
+      setEditStoredPhoto({
+        photoUrl: card.photoUrl || null,
+        photoUpdatedAt: card.photoUpdatedAt,
+      });
       setEditForm({
         nationalNumber: card.nationalNumber,
         firstName: (card as any).firstName || parts[0] || "",
@@ -282,13 +375,18 @@ function IdCardsContent() {
         governorate: card.governorate && card.governorate !== "—" ? card.governorate : "",
         district: card.district && card.district !== "—" ? card.district : "",
         addressDetails: card.addressDetails || "",
-        photoUrl: card.photoUrl || "",
+        // Keep photoUrl empty unless a NEW photo is uploaded so existing PhotoUpdatedAt stays unchanged
+        photoUrl: "",
       });
 
       civilRegistryService
         .searchCitizenByNationalId(card.nationalNumber)
         .then((c) => {
           if (c) {
+            setEditStoredPhoto((prev) => ({
+              photoUrl: prev.photoUrl || c.photoUrl || null,
+              photoUpdatedAt: prev.photoUpdatedAt !== undefined ? prev.photoUpdatedAt : c.photoUpdatedAt,
+            }));
             setEditForm((prev) => ({
               ...prev,
               firstName: prev.firstName || c.firstName,
@@ -301,12 +399,12 @@ function IdCardsContent() {
               governorate: c.governorate && c.governorate !== "—" ? c.governorate : prev.governorate,
               district: c.district && c.district !== "—" ? c.district : prev.district,
               addressDetails: c.addressDetails || prev.addressDetails,
-              photoUrl: prev.photoUrl || c.photoUrl || "",
             }));
           }
         })
         .catch(() => {});
     } else {
+      setEditStoredPhoto({});
       setEditForm(createEmptyEditForm());
     }
     setEditModalOpen(true);
@@ -323,6 +421,11 @@ function IdCardsContent() {
       const matched = cards.find((c) => c.nationalNumber === natNum.trim());
       const citizen = await civilRegistryService.searchCitizenByNationalId(natNum.trim());
       if (citizen) {
+        setEditStoredPhoto({
+          photoUrl: citizen.photoUrl || matched?.photoUrl || null,
+          photoUpdatedAt:
+            citizen.photoUpdatedAt !== undefined ? citizen.photoUpdatedAt : matched?.photoUpdatedAt,
+        });
         setEditForm((prev) => ({
           ...prev,
           firstName: citizen.firstName || (matched ? matched.fullName.split(" ")[0] : prev.firstName),
@@ -338,21 +441,24 @@ function IdCardsContent() {
             citizen.governorate && citizen.governorate !== "—" ? citizen.governorate : prev.governorate,
           district: citizen.district && citizen.district !== "—" ? citizen.district : prev.district,
           addressDetails: citizen.addressDetails || prev.addressDetails,
-          photoUrl: citizen.photoUrl || (matched ? matched.photoUrl || "" : prev.photoUrl),
         }));
         showNotification("info", `تم استرجاع بيانات المواطن: ${citizen.fullName}`);
       } else if (matched) {
         const parts = matched.fullName.trim().split(/\s+/);
+        setEditStoredPhoto({
+          photoUrl: matched.photoUrl || null,
+          photoUpdatedAt: matched.photoUpdatedAt,
+        });
         setEditForm((prev) => ({
           ...prev,
           firstName: parts[0] || "",
           fatherName: parts[1] || "",
           grandfatherName: parts[2] || parts[1] || "",
           familyName: parts.length > 3 ? parts.slice(3).join(" ") : parts[parts.length - 1] || "",
-          photoUrl: matched.photoUrl || "",
         }));
         showNotification("info", `تم استرجاع بيانات البطاقة: ${matched.fullName}`);
       } else {
+        setEditStoredPhoto({});
         showNotification("error", "لم يتم العثور على قيد مواطن نشط بهذا الرقم الوطني.");
       }
     } catch {
@@ -401,7 +507,7 @@ function IdCardsContent() {
         governorate: editForm.governorate.trim(),
         district: editForm.district.trim(),
         addressDetails: editForm.addressDetails.trim(),
-        photoUrl: editForm.photoUrl || undefined,
+        photoUrl: editForm.photoUrl.trim() || undefined,
       };
 
       const updated = await civilRegistryService.updatePersonData(cmd);
@@ -414,7 +520,7 @@ function IdCardsContent() {
                 fullName:
                   updated?.fullName ||
                   `${cmd.firstName} ${cmd.fatherName} ${cmd.grandfatherName} ${cmd.familyName}`.trim(),
-                photoUrl: cmd.photoUrl !== undefined ? cmd.photoUrl : c.photoUrl,
+                photoUrl: updated?.photoUrl ?? (cmd.photoUrl !== undefined ? cmd.photoUrl : c.photoUrl),
               }
             : c
         )
@@ -439,15 +545,24 @@ function IdCardsContent() {
     setModalError(null);
     setUploadingRenewPhoto(false);
     if (card) {
+      setRenewStoredPhoto({
+        nationalNumber: card.nationalNumber,
+        photoUrl: card.photoUrl ?? null,
+        photoUpdatedAt: card.photoUpdatedAt,
+      });
+      setLookedUpRenewCard(card);
       setRenewForm({
         nationalNumber: card.nationalNumber,
         maritalStatus: (card.maritalStatus as MaritalStatusType) || "",
         governorate: card.governorate && card.governorate !== "—" ? card.governorate : "",
         district: card.district && card.district !== "—" ? card.district : "",
         addressDetails: card.addressDetails || "",
-        photoUrl: card.photoUrl || "",
+        // Do NOT pre-fill with old photoUrl; only send photoUrl if a new photo is uploaded
+        photoUrl: "",
       });
     } else {
+      setRenewStoredPhoto({});
+      setLookedUpRenewCard(null);
       setRenewForm(createEmptyRenewForm());
     }
     setRenewModalOpen(true);
@@ -528,6 +643,12 @@ function IdCardsContent() {
       }
 
       const hasActiveCard = historyCards.some((c) => c.status === "Active");
+      const latestHistoryCard =
+        historyCards.length > 0
+          ? [...historyCards].sort(
+              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            )[0]
+          : undefined;
       setExistingPersonLookup({
         personId: statusRes.data.personId,
         fullName: statusRes.data.personFullName,
@@ -535,6 +656,8 @@ function IdCardsContent() {
         hasActiveCard,
         hasAccount: statusRes.data.hasRegisteredAccount,
         accountStatus: statusRes.data.status,
+        photoUrl: latestHistoryCard?.photoUrl || null,
+        photoUpdatedAt: latestHistoryCard?.photoUpdatedAt,
       });
 
       if (hasActiveCard) {
@@ -588,6 +711,11 @@ function IdCardsContent() {
     return matchesSearch && matchesStatus;
   });
 
+  const existingPhotoValidity = evaluateStoredPhotoValidity(
+    existingPersonLookup?.photoUrl,
+    existingPersonLookup?.photoUpdatedAt
+  );
+
   const handleIssueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchCivilRegistryDefault) {
@@ -604,7 +732,29 @@ function IdCardsContent() {
         showNotification("error", "هذا المواطن لديه بطاقة شخصية نشطة بالفعل.");
         return;
       }
+      if (existingPhotoValidity.isExpired && !issueForm.photoUrl.trim()) {
+        showNotification(
+          "error",
+          "الصورة الشخصية المحفوظة منتهية الصلاحية (تجاوزت 5 سنوات و6 أشهر أو غير محدثة). يرجى رفع صورة شخصية جديدة."
+        );
+        return;
+      }
+      if (
+        issueForm.photoUrl.trim() &&
+        existingPersonLookup.photoUrl &&
+        issueForm.photoUrl.trim() === existingPersonLookup.photoUrl.trim()
+      ) {
+        showNotification("error", "يرجى رفع صورة شخصية جديدة ومختلفة عن الصورة السابقة.");
+        return;
+      }
     } else {
+      if (!issueForm.photoUrl.trim()) {
+        showNotification(
+          "error",
+          "الصورة الشخصية مطلوبة عند إصدار بطاقة لمواطن جديد بدون قيد مسبق."
+        );
+        return;
+      }
       if (!issueForm.firstName.trim() || !issueForm.fatherName.trim() || !issueForm.familyName.trim()) {
         showNotification("error", "يرجى ملء الاسم الرباعي كاملاً.");
         return;
@@ -681,6 +831,22 @@ function IdCardsContent() {
       showNotification("error", "يرجى اختيار الحالة الاجتماعية.");
       return;
     }
+    const previousPhotoUrl = (
+      matchedRenewCard?.photoUrl ??
+      (renewStoredPhoto.nationalNumber === renewNat ? renewStoredPhoto.photoUrl : undefined) ??
+      ""
+    ).trim();
+    if (renewPhotoValidity.isExpired && !renewForm.photoUrl.trim()) {
+      showNotification(
+        "error",
+        "انتهت صلاحية الصورة الشخصية المحفوظة (تجاوزت 5 سنوات و6 أشهر أو غير محدثة)؛ يرجى رفع صورة شخصية جديدة للتجديد."
+      );
+      return;
+    }
+    if (renewForm.photoUrl.trim() && previousPhotoUrl && renewForm.photoUrl.trim() === previousPhotoUrl) {
+      showNotification("error", "يجب رفع صورة شخصية جديدة ومختلفة عن الصورة السابقة.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -690,7 +856,7 @@ function IdCardsContent() {
         governorate: renewForm.governorate.trim(),
         district: renewForm.district.trim(),
         addressDetails: renewForm.addressDetails.trim(),
-        photoUrl: renewForm.photoUrl || undefined,
+        photoUrl: renewForm.photoUrl.trim() || undefined,
         issuingBranchId: branchCivilRegistryDefault,
       };
 
@@ -731,13 +897,66 @@ function IdCardsContent() {
   const expiredCardsCount = branchCards.filter((c) => c.status === "Expired").length;
 
   const renewNat = renewForm.nationalNumber.trim();
-  const matchedRenewCard = renewNat ? cards.find((c) => c.nationalNumber === renewNat) : undefined;
+  const matchedRenewCard = renewNat
+    ? cards.find((c) => c.nationalNumber === renewNat) ??
+      (lookedUpRenewCard?.nationalNumber === renewNat ? lookedUpRenewCard : undefined)
+    : undefined;
   const renewDaysRemaining = matchedRenewCard ? getDaysRemaining(matchedRenewCard.expiryDate) : 0;
   const isRenewDisallowed = Boolean(
     matchedRenewCard &&
       (matchedRenewCard.status === "Active" || !matchedRenewCard.status) &&
       renewDaysRemaining > 90
   );
+  const renewMatchedStored =
+    renewStoredPhoto.nationalNumber === renewNat ? renewStoredPhoto : undefined;
+  const renewEffectiveStoredPhotoUrl = matchedRenewCard?.photoUrl ?? renewMatchedStored?.photoUrl;
+  const renewEffectivePhotoUpdatedAt =
+    matchedRenewCard !== undefined
+      ? matchedRenewCard.photoUpdatedAt
+      : renewMatchedStored?.photoUpdatedAt;
+  const renewPhotoValidity = evaluateStoredPhotoValidity(
+    renewEffectiveStoredPhotoUrl,
+    renewEffectivePhotoUpdatedAt
+  );
+  const editPhotoValidity = evaluateStoredPhotoValidity(
+    editStoredPhoto.photoUrl,
+    editStoredPhoto.photoUpdatedAt
+  );
+
+  useEffect(() => {
+    if (!renewModalOpen || renewNat.length !== 11) return;
+    const localCard = cards.find((c) => c.nationalNumber === renewNat);
+    if (localCard) {
+      setRenewStoredPhoto({
+        nationalNumber: localCard.nationalNumber,
+        photoUrl: localCard.photoUrl ?? null,
+        photoUpdatedAt: localCard.photoUpdatedAt,
+      });
+      return;
+    }
+    if (lookedUpRenewCard?.nationalNumber === renewNat) return;
+
+    let cancelled = false;
+    civilRegistryService
+      .getNationalIdCardHistory(renewNat)
+      .then((history) => {
+        if (cancelled || !history || history.length === 0) return;
+        const latest = [...history].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        )[0];
+        setLookedUpRenewCard(latest);
+        setRenewStoredPhoto({
+          nationalNumber: latest.nationalNumber,
+          photoUrl: latest.photoUrl ?? null,
+          photoUpdatedAt: latest.photoUpdatedAt,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [renewModalOpen, renewNat, cards, lookedUpRenewCard]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -1213,9 +1432,11 @@ function IdCardsContent() {
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
                   <div className="relative w-24 h-28 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
-                    {issueForm.photoUrl ? (
+                    {issueForm.photoUrl || (issueMode === "existing" && existingPersonLookup?.photoUrl) ? (
                       <img
-                        src={filesService.getFullUrl(issueForm.photoUrl)}
+                        src={filesService.getFullUrl(
+                          issueForm.photoUrl || existingPersonLookup?.photoUrl || ""
+                        )}
                         alt="الصورة الشخصية"
                         className="w-full h-full object-cover"
                       />
@@ -1235,17 +1456,56 @@ function IdCardsContent() {
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
                       <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
-                        الصورة الشخصية البيومترية للمواطن
+                        الصورة الشخصية البيومترية للمواطن{" "}
+                        {issueMode === "new" || existingPhotoValidity.isExpired ? (
+                          <span className="text-rose-600 dark:text-rose-400">* (مطلوبة)</span>
+                        ) : (
+                          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 font-normal">
+                            (اختياري إذا توفرت صورة صالحة)
+                          </span>
+                        )}
                       </label>
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                         الحد الأقصى 3 ميجابايت (JPG, PNG, WEBP) - خلفية بيضاء.
                       </p>
+                      {issueMode === "new" && !issueForm.photoUrl && (
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1 font-medium">
+                          إلزامية عند إصدار بطاقة لمواطن جديد بدون سجل مدني مسبق.
+                        </p>
+                      )}
+                      {issueMode === "existing" && existingPersonLookup && !issueForm.photoUrl && (
+                        <div className="mt-1.5 text-[11px]">
+                          {existingPhotoValidity.isKnownValid && (
+                            <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                              توجد صورة محفوظة صالحة (محدثة في{" "}
+                              <span dir="ltr" className="font-mono">
+                                {existingPhotoValidity.updatedAtFormatted}
+                              </span>
+                              ، صالحة حتى{" "}
+                              <span dir="ltr" className="font-mono">
+                                {existingPhotoValidity.validUntilFormatted}
+                              </span>
+                              ) — يمكن المتابعة دون رفع صورة جديدة.
+                            </p>
+                          )}
+                          {existingPhotoValidity.isExpired && (
+                            <p className="text-rose-700 dark:text-rose-300 font-bold">
+                              الصورة المحفوظة منتهية الصلاحية (تجاوزت 5 سنوات و6 أشهر أو بلا تاريخ تحديث) — يلزم رفع صورة شخصية جديدة.
+                            </p>
+                          )}
+                          {!existingPhotoValidity.hasPhoto && (
+                            <p className="text-amber-700 dark:text-amber-300 font-medium">
+                              لا توجد صورة ظاهرة في سجل البطاقات؛ إذا لم تتوفر صورة حديثة في القيد المدني فيجب رفع صورة جديدة.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
                       <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{issueForm.photoUrl ? "تغيير الصورة" : "رفع صورة شخصية"}</span>
+                        <span>{issueForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة شخصية"}</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp,image/jpg"
@@ -1646,9 +1906,11 @@ function IdCardsContent() {
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
                   <div className="relative w-20 h-24 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
-                    {renewForm.photoUrl ? (
+                    {renewForm.photoUrl || renewEffectiveStoredPhotoUrl ? (
                       <img
-                        src={filesService.getFullUrl(renewForm.photoUrl)}
+                        src={filesService.getFullUrl(
+                          renewForm.photoUrl || renewEffectiveStoredPhotoUrl || ""
+                        )}
                         alt="الصورة الشخصية"
                         className="w-full h-full object-cover"
                       />
@@ -1667,13 +1929,53 @@ function IdCardsContent() {
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
-                      تحديث الصورة الشخصية (اختياري)
+                      تحديث الصورة الشخصية{" "}
+                      {renewPhotoValidity.isExpired ? (
+                        <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                      ) : (
+                        <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 font-normal">
+                          (اختياري)
+                        </span>
+                      )}
                     </label>
+
+                    {!renewForm.photoUrl && (
+                      <div className="text-[11px] leading-relaxed">
+                        {renewPhotoValidity.isKnownValid && (
+                          <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                            الصورة المحفوظة صالحة (محدثة في{" "}
+                            <span dir="ltr" className="font-mono">
+                              {renewPhotoValidity.updatedAtFormatted}
+                            </span>
+                            ، صالحة حتى{" "}
+                            <span dir="ltr" className="font-mono">
+                              {renewPhotoValidity.validUntilFormatted}
+                            </span>
+                            ) — سيتم اعتمادها تلقائياً عند عدم رفع صورة جديدة.
+                          </p>
+                        )}
+                        {renewPhotoValidity.isExpired && (
+                          <p className="text-rose-700 dark:text-rose-300 font-bold">
+                            انتهت صلاحية الصورة المحفوظة (تجاوزت 5 سنوات و6 أشهر أو بلا تاريخ تحديث) — يجب رفع صورة شخصية جديدة ومختلفة.
+                          </p>
+                        )}
+                        {!renewPhotoValidity.isKnownValid && !renewPhotoValidity.isExpired && (
+                          <p className="text-[#6D898A] dark:text-[#BFE5DF]/75">
+                            تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وبخلاف ذلك يلزم رفع صورة حديثة.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {renewForm.photoUrl && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                        سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
+                      </p>
+                    )}
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
                       <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{renewForm.photoUrl ? "تغيير الصورة" : "رفع صورة حديثة"}</span>
+                        <span>{renewForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة حديثة"}</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp,image/jpg"
@@ -1688,7 +1990,7 @@ function IdCardsContent() {
                           onClick={() => setRenewForm((prev) => ({ ...prev, photoUrl: "" }))}
                           className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-xs font-semibold rounded-full border border-rose-200 dark:border-rose-700/40 transition-colors cursor-pointer"
                         >
-                          إزالة
+                          تراجع عن الجديدة
                         </button>
                       )}
                     </div>
@@ -1981,7 +2283,7 @@ function IdCardsContent() {
           documentType="البطاقة الشخصية"
           documentNumber={qrModalCard.nationalNumber}
           holderName={qrModalCard.fullName}
-          qrPayload={qrModalCard.qrCodePayload || qrModalCard.nationalNumber}
+          qrPayload={qrModalCard.verificationUrl || qrModalCard.qrCodePayload || qrModalCard.nationalNumber}
         />
       )}
 
@@ -2059,9 +2361,11 @@ function IdCardsContent() {
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
                   <div className="relative w-20 h-24 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
-                    {editForm.photoUrl ? (
+                    {editForm.photoUrl || editStoredPhoto.photoUrl ? (
                       <img
-                        src={filesService.getFullUrl(editForm.photoUrl)}
+                        src={filesService.getFullUrl(
+                          editForm.photoUrl || editStoredPhoto.photoUrl || ""
+                        )}
                         alt="الصورة الشخصية"
                         className="w-full h-full object-cover"
                       />
@@ -2082,11 +2386,33 @@ function IdCardsContent() {
                     <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
                       تحديث الصورة الشخصية البيومترية (اختياري)
                     </label>
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 leading-relaxed">
+                      {editForm.photoUrl
+                        ? "سيتم استبدال الصورة الحالية وتحديث تاريخ صلاحية الصورة."
+                        : "يمكنك تعديل البيانات (مثل العنوان أو الحالة الاجتماعية) دون إعادة رفع الصورة، وستبقى الصورة الحالية وتاريخ تحديثها دون تغيير."}
+                    </p>
+                    {editPhotoValidity.updatedAtFormatted && !editForm.photoUrl && (
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/80">
+                        آخر تحديث للصورة:{" "}
+                        <span dir="ltr" className="font-mono font-semibold">
+                          {editPhotoValidity.updatedAtFormatted}
+                        </span>
+                        {editPhotoValidity.validUntilFormatted && (
+                          <>
+                            {" "}
+                            • صالحة حتى{" "}
+                            <span dir="ltr" className="font-mono font-semibold">
+                              {editPhotoValidity.validUntilFormatted}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    )}
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
                       <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{editForm.photoUrl ? "تغيير الصورة" : "رفع صورة حديثة"}</span>
+                        <span>{editForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة جديدة"}</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp,image/jpg"
@@ -2101,7 +2427,7 @@ function IdCardsContent() {
                           onClick={() => setEditForm((prev) => ({ ...prev, photoUrl: "" }))}
                           className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-xs font-semibold rounded-full border border-rose-200 dark:border-rose-700/40 transition-colors cursor-pointer"
                         >
-                          إزالة
+                          تراجع عن الجديدة
                         </button>
                       )}
                     </div>

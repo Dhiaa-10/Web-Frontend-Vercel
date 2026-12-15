@@ -27,7 +27,9 @@ import {
   Search,
   Baby,
   RefreshCw,
+  QrCode,
 } from "lucide-react";
+import { QrCodeModal } from "@/components/shared/QrCodeModal";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
 import { DateInput } from "@/components/ui";
@@ -93,6 +95,7 @@ export default function HospitalVitalEventsPage() {
 
   const [deathForm, setDeathForm] = useState({ ...EMPTY_DEATH_FORM });
   const [deceasedName, setDeceasedName] = useState<string>("");
+  const [qrModalEvent, setQrModalEvent] = useState<VitalEvent | null>(null);
 
   const resetBirthForm = () => {
     setBirthForm({ ...EMPTY_BIRTH_FORM });
@@ -841,6 +844,13 @@ export default function HospitalVitalEventsPage() {
               </div>
 
               <form onSubmit={handleSubmitDeath} autoComplete="off" className="space-y-5 text-xs">
+                <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 text-rose-900 dark:text-rose-200 leading-relaxed flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <span>
+                    تنبيه رسمي: عند اعتماد بلاغ الوفاة وإصدار شهادة الوفاة من مصلحة الأحوال المدنية، يتم تلقائياً تحويل سجل المواطن إلى متوفى، وإيقاف البطاقة الشخصية وجواز السفر، وتعليق الحساب الرقمي وإلغاء جميع الجلسات والأجهزة الموثوقة، وإيقاف الحساب الوظيفي وسحب أي صلاحيات إدارية مرتبطة به.
+                  </span>
+                </div>
+
                 <div className="hw-glass-subtle p-4 rounded-xl">
                   <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
                     الرقم الوطني للمتوفى * (11 رقماً)
@@ -1120,13 +1130,26 @@ export default function HospitalVitalEventsPage() {
                             {ev.approvedByOfficer || "النظام الآلي الموحد"}
                           </td>
                           <td className="p-3.5 text-center">
-                            <button
-                              onClick={() => window.print()}
-                              className="hw-pill-btn text-[11px] py-1 px-3"
-                            >
-                              <Printer className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
-                              <span>طباعة إخطار</span>
-                            </button>
+                            <div className="flex items-center justify-center gap-1.5">
+                              {(ev.verificationUrl || ev.qrCodePayload) && (
+                                <button
+                                  type="button"
+                                  onClick={() => setQrModalEvent(ev)}
+                                  className="hw-pill-btn text-[11px] py-1 px-2.5"
+                                  title="فحص رمز QR والتحقق الرسمي"
+                                >
+                                  <QrCode className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
+                                  <span>QR</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => window.print()}
+                                className="hw-pill-btn text-[11px] py-1 px-3"
+                              >
+                                <Printer className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
+                                <span>طباعة إخطار</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -1138,6 +1161,18 @@ export default function HospitalVitalEventsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {qrModalEvent && (
+        <QrCodeModal
+          isOpen={!!qrModalEvent}
+          onClose={() => setQrModalEvent(null)}
+          title={qrModalEvent.eventType === "Death" ? "رمز التحقق لشهادة الوفاة" : "رمز التحقق لشهادة الميلاد"}
+          documentType={qrModalEvent.eventType === "Death" ? "شهادة وفاة رسمية" : "شهادة ميلاد رسمية"}
+          documentNumber={qrModalEvent.certificateNumber}
+          holderName={qrModalEvent.subjectName}
+          qrPayload={qrModalEvent.verificationUrl || qrModalEvent.qrCodePayload || qrModalEvent.certificateNumber}
+        />
+      )}
     </div>
   );
 }
