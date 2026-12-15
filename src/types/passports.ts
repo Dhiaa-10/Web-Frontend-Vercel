@@ -24,6 +24,8 @@ export interface PassportRecord {
   expiryDate: string;
   status: PassportStatus;
   qrPayload: string;
+  verificationUrl?: string | null;
+  photoUpdatedAt?: string | null;
   isWatchlistBanned: boolean;
   watchlistReason?: string;
   createdAt: string;
@@ -31,10 +33,12 @@ export interface PassportRecord {
 
 export interface TravelRecord {
   id: string;
+  passportId?: string;
   personId: string;
   nationalNumber: string;
   fullName: string;
   passportNumber: string;
+  issuingBranchId?: string;
   movementType: TravelMovementType;
   destinationOrOriginCountry: string;
   portName: string;
@@ -42,6 +46,8 @@ export interface TravelRecord {
   flightOrVehicleNumber?: string;
   officerUserId: string;
   officerName: string;
+  entryDate?: string;
+  exitDate?: string | null;
   timestamp: string;
   isFlagged: boolean;
   securityNotes?: string;
@@ -101,11 +107,13 @@ export interface BackendPassportDto {
   personFullName: string;
   nationalNumber: string;
   photoUrl?: string | null;
+  photoUpdatedAt?: string | null;
   passportNumber: string;
   passportType: "Regular" | "Diplomatic" | "Special" | number;
   issueDate: string;
   expiryDate: string;
   qrCodePayload?: string | null;
+  verificationUrl?: string | null;
   status: "Active" | "Expired" | "Canceled" | number;
   issuingBranchId: string;
   issuingBranchName: string;

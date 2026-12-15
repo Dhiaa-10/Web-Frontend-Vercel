@@ -115,6 +115,7 @@ function mapBackendPassportToRecord(dto: BackendPassportDto): PassportRecord {
     dateOfBirth: "",
     gender: "Male",
     photoUrl: filesService.getFullUrl(dto.photoUrl) || "",
+    photoUpdatedAt: dto.photoUpdatedAt ?? null,
     passportNumber: dto.passportNumber,
     passportType: pType,
     passportTypeLabel: typeLabels[pType],
@@ -124,6 +125,7 @@ function mapBackendPassportToRecord(dto: BackendPassportDto): PassportRecord {
     expiryDate: dto.expiryDate,
     status: pStatus,
     qrPayload: dto.qrCodePayload || `HWY-PASS-${dto.passportNumber}-${dto.nationalNumber}`,
+    verificationUrl: dto.verificationUrl ?? null,
     isWatchlistBanned: false,
     createdAt: dto.createdAt,
   };
@@ -133,10 +135,12 @@ function mapBackendTravelToRecord(dto: BackendTravelRecordDto): TravelRecord {
   const movementType: TravelMovementType = dto.exitDate ? "Exit" : "Entry";
   return {
     id: dto.id,
+    passportId: dto.passportId,
     personId: dto.personId,
     nationalNumber: dto.nationalNumber,
     fullName: dto.personFullName,
     passportNumber: dto.passportNumber,
+    issuingBranchId: dto.issuingBranchId,
     movementType,
     destinationOrOriginCountry: dto.country,
     portName: dto.issuingBranchName || "منفذ عبور حدودي",
@@ -144,6 +148,8 @@ function mapBackendTravelToRecord(dto: BackendTravelRecordDto): TravelRecord {
     flightOrVehicleNumber: "",
     officerUserId: "",
     officerName: "",
+    entryDate: dto.entryDate,
+    exitDate: dto.exitDate ?? null,
     timestamp: dto.entryDate || dto.createdAt,
     isFlagged: false,
     securityNotes: dto.exitDate ? `تاريخ المغادرة: ${dto.exitDate}` : undefined,
@@ -213,7 +219,11 @@ class LivePassportsService implements IPassportsService {
 
   public async issuePassport(command: IssuePassportCommand): Promise<BackendPassportDto> {
     try {
-      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports", command);
+      const payload: IssuePassportCommand = {
+        ...command,
+        photoUrl: command.photoUrl?.trim() ? command.photoUrl.trim() : null,
+      };
+      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports", payload);
       return res.data!;
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
@@ -222,7 +232,11 @@ class LivePassportsService implements IPassportsService {
 
   public async renewPassport(command: RenewPassportCommand): Promise<BackendPassportDto> {
     try {
-      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports/renew", command);
+      const payload: RenewPassportCommand = {
+        ...command,
+        photoUrl: command.photoUrl?.trim() ? command.photoUrl.trim() : null,
+      };
+      const res = await apiClient.post<BackendPassportDto>("/api/v1/passports/renew", payload);
       return res.data!;
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
@@ -231,7 +245,11 @@ class LivePassportsService implements IPassportsService {
 
   public async addTravelRecord(command: AddTravelRecordCommand): Promise<void> {
     try {
-      await apiClient.post("/api/v1/travel-records", command);
+      const payload: AddTravelRecordCommand = {
+        ...command,
+        exitDate: command.exitDate?.trim() ? command.exitDate.trim() : null,
+      };
+      await apiClient.post("/api/v1/travel-records", payload);
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
     }
@@ -349,12 +367,13 @@ class LivePassportsService implements IPassportsService {
     if (!dto.issuingBranchId) {
       throw new Error("معرّف فرع الجوازات مطلوب لتسجيل حركة السفر.");
     }
+    const todayDate = new Date().toISOString().split("T")[0];
     await this.addTravelRecord({
       passportNumber: dto.passportNumber,
       issuingBranchId: dto.issuingBranchId,
       country: dto.destinationOrOriginCountry,
-      entryDate: new Date().toISOString().split("T")[0],
-      exitDate: dto.movementType === "Exit" ? new Date().toISOString().split("T")[0] : null,
+      entryDate: todayDate,
+      exitDate: dto.movementType === "Exit" ? todayDate : null,
     });
 
     const refreshed = await this.getTravelRecordsByPassport(dto.passportNumber);
@@ -364,12 +383,15 @@ class LivePassportsService implements IPassportsService {
       nationalNumber: "",
       fullName: "",
       passportNumber: dto.passportNumber,
+      issuingBranchId: dto.issuingBranchId,
       movementType: dto.movementType,
       destinationOrOriginCountry: dto.destinationOrOriginCountry,
       portName: dto.portName,
       portType: dto.portType,
       officerUserId: dto.officerUserId,
       officerName: dto.officerName,
+      entryDate: todayDate,
+      exitDate: dto.movementType === "Exit" ? todayDate : null,
       timestamp: new Date().toISOString(),
       isFlagged: false,
     };

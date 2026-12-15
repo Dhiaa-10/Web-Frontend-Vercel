@@ -40,6 +40,26 @@ import {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function isPhotoOlderThanFiveYearsSixMonths(photoUpdatedAt?: string | null): boolean | null {
+  if (!photoUpdatedAt) return null;
+  const updated = new Date(photoUpdatedAt);
+  if (Number.isNaN(updated.getTime())) return null;
+  const now = new Date();
+  const targetYear = now.getFullYear() - 5;
+  const targetMonthZeroIndexed = now.getMonth() - 6;
+  const normalized = new Date(targetYear, targetMonthZeroIndexed, 1);
+  const maxDay = new Date(normalized.getFullYear(), normalized.getMonth() + 1, 0).getDate();
+  const cutoff = new Date(
+    normalized.getFullYear(),
+    normalized.getMonth(),
+    Math.min(now.getDate(), maxDay),
+    now.getHours(),
+    now.getMinutes(),
+    now.getSeconds()
+  );
+  return updated < cutoff;
+}
+
 interface PassportActionFormState {
   nationalNumber: string;
   passportType: PassportType | "";
@@ -74,8 +94,12 @@ export default function IssuedPassportsPage() {
 
   const [renewForm, setRenewForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
 
+  const [issueLookupPassport, setIssueLookupPassport] = useState<PassportRecord | null>(null);
+  const [renewLookupPassport, setRenewLookupPassport] = useState<PassportRecord | null>(null);
+
   const openIssueModal = () => {
     setIssueForm({ ...EMPTY_PASSPORT_FORM });
+    setIssueLookupPassport(null);
     setModalError(null);
     setAlertFeedback(null);
     setIssueModalOpen(true);
@@ -84,11 +108,13 @@ export default function IssuedPassportsPage() {
   const closeIssueModal = () => {
     setIssueModalOpen(false);
     setIssueForm({ ...EMPTY_PASSPORT_FORM });
+    setIssueLookupPassport(null);
     setModalError(null);
   };
 
   const openRenewModal = () => {
     setRenewForm({ ...EMPTY_PASSPORT_FORM });
+    setRenewLookupPassport(null);
     setModalError(null);
     setAlertFeedback(null);
     setRenewModalOpen(true);
@@ -97,6 +123,7 @@ export default function IssuedPassportsPage() {
   const closeRenewModal = () => {
     setRenewModalOpen(false);
     setRenewForm({ ...EMPTY_PASSPORT_FORM });
+    setRenewLookupPassport(null);
     setModalError(null);
   };
 
@@ -105,11 +132,13 @@ export default function IssuedPassportsPage() {
 
   const handleIssuePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingIssuePhoto(true);
     try {
       const path = await filesService.uploadPhoto(file);
       setIssueForm((prev) => ({ ...prev, photoUrl: path }));
+      setModalError(null);
       setAlertFeedback({ type: "success", message: "تم رفع صورة الجواز الشخصية بنجاح." });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "فشل رفع الصورة الشخصية.";
@@ -121,11 +150,13 @@ export default function IssuedPassportsPage() {
 
   const handleRenewPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingRenewPhoto(true);
     try {
       const path = await filesService.uploadPhoto(file);
       setRenewForm((prev) => ({ ...prev, photoUrl: path }));
+      setModalError(null);
       setAlertFeedback({ type: "success", message: "تم رفع الصورة الشخصية المحدثة للجواز بنجاح." });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "فشل رفع الصورة الشخصية.";
@@ -176,6 +207,64 @@ export default function IssuedPassportsPage() {
 
   useAutoRefresh(loadPassports);
 
+  useEffect(() => {
+    if (!issueModalOpen) return;
+    const nn = issueForm.nationalNumber.trim();
+    if (nn.length !== 11) {
+      setIssueLookupPassport(null);
+      return;
+    }
+    const localMatch = passports.find((p) => p.nationalNumber === nn) ?? null;
+    setIssueLookupPassport(localMatch);
+
+    let cancelled = false;
+    passportsService
+      .getPassportHistory(nn)
+      .then((records) => {
+        if (!cancelled && records.length > 0) {
+          setIssueLookupPassport(records[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [issueModalOpen, issueForm.nationalNumber, passports]);
+
+  useEffect(() => {
+    if (!renewModalOpen) return;
+    const nn = renewForm.nationalNumber.trim();
+    if (nn.length !== 11) {
+      setRenewLookupPassport(null);
+      return;
+    }
+    const localMatch = passports.find((p) => p.nationalNumber === nn) ?? null;
+    setRenewLookupPassport(localMatch);
+
+    let cancelled = false;
+    passportsService
+      .getPassportHistory(nn)
+      .then((records) => {
+        if (!cancelled && records.length > 0) {
+          setRenewLookupPassport(records[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [renewModalOpen, renewForm.nationalNumber, passports]);
+
+  const issuePhotoExpired = React.useMemo(
+    () => isPhotoOlderThanFiveYearsSixMonths(issueLookupPassport?.photoUpdatedAt),
+    [issueLookupPassport?.photoUpdatedAt]
+  );
+
+  const renewPhotoExpired = React.useMemo(
+    () => isPhotoOlderThanFiveYearsSixMonths(renewLookupPassport?.photoUpdatedAt),
+    [renewLookupPassport?.photoUpdatedAt]
+  );
+
   const branchPassports = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
       return passports;
@@ -221,6 +310,27 @@ export default function IssuedPassportsPage() {
       return;
     }
 
+    const uploadedPhoto = issueForm.photoUrl.trim();
+    if (issuePhotoExpired === true) {
+      if (!uploadedPhoto) {
+        showAlertFeedback(
+          "error",
+          "انتهت صلاحية الصورة الشخصية المحفوظة (أكثر من 5 سنوات و6 أشهر). يرجى رفع صورة شخصية جديدة."
+        );
+        return;
+      }
+      if (
+        issueLookupPassport?.photoUrl &&
+        filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(issueLookupPassport.photoUrl)
+      ) {
+        showAlertFeedback(
+          "error",
+          "لا يمكن إعادة استخدام نفس الصورة السابقة بعد تجاوز 5 سنوات و6 أشهر؛ يرجى رفع صورة شخصية جديدة."
+        );
+        return;
+      }
+    }
+
     setActionLoading(true);
     setModalError(null);
     setAlertFeedback(null);
@@ -228,7 +338,7 @@ export default function IssuedPassportsPage() {
       const newPass = await passportsService.issuePassport({
         nationalNumber: issueForm.nationalNumber.trim(),
         passportType: issueForm.passportType,
-        photoUrl: issueForm.photoUrl || null,
+        photoUrl: uploadedPhoto || null,
         issuingBranchId: branchId,
       });
 
@@ -261,6 +371,27 @@ export default function IssuedPassportsPage() {
       return;
     }
 
+    const uploadedPhoto = renewForm.photoUrl.trim();
+    if (renewPhotoExpired === true) {
+      if (!uploadedPhoto) {
+        showAlertFeedback(
+          "error",
+          "انتهت صلاحية الصورة الشخصية المحفوظة (أكثر من 5 سنوات و6 أشهر). يرجى رفع صورة شخصية جديدة لإتمام التجديد."
+        );
+        return;
+      }
+      if (
+        renewLookupPassport?.photoUrl &&
+        filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(renewLookupPassport.photoUrl)
+      ) {
+        showAlertFeedback(
+          "error",
+          "لا يمكن إعادة استخدام نفس الصورة السابقة بعد تجاوز 5 سنوات و6 أشهر؛ يرجى رفع صورة شخصية جديدة."
+        );
+        return;
+      }
+    }
+
     setActionLoading(true);
     setModalError(null);
     setAlertFeedback(null);
@@ -269,7 +400,7 @@ export default function IssuedPassportsPage() {
         nationalNumber: renewForm.nationalNumber.trim(),
         issuingBranchId: branchId,
         passportType: renewForm.passportType,
-        photoUrl: renewForm.photoUrl || null,
+        photoUrl: uploadedPhoto || null,
       });
 
       showAlertFeedback(
@@ -723,6 +854,17 @@ export default function IssuedPassportsPage() {
                         alt="الصورة الشخصية"
                         className="w-full h-full object-cover"
                       />
+                    ) : issueLookupPassport?.photoUrl ? (
+                      <>
+                        <img
+                          src={filesService.getFullUrl(issueLookupPassport.photoUrl)}
+                          alt="الصورة المحفوظة"
+                          className="w-full h-full object-cover opacity-85"
+                        />
+                        <span className="absolute bottom-0 inset-x-0 bg-black/65 text-[9px] text-center text-white py-0.5">
+                          محفوظة
+                        </span>
+                      </>
                     ) : (
                       <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
@@ -739,11 +881,31 @@ export default function IssuedPassportsPage() {
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
                       <label className="block text-xs font-bold text-[#163D42] dark:text-white">
-                        الصورة الشخصية البيومترية للجواز *
+                        الصورة الشخصية البيومترية للجواز{" "}
+                        {issuePhotoExpired === true ? (
+                          <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                        ) : (
+                          <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
+                            (اختياري عند توفر صورة حديثة)
+                          </span>
+                        )}
                       </label>
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-                        خلفية بيضاء بدقة عالية مطابقة لمعايير ICAO للجوازات (الحد الأقصى 3 ميجابايت)
+                        تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وإذا تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة (حد أقصى 3 ميجابايت).
                       </p>
+                      {issueLookupPassport?.photoUpdatedAt && (
+                        <p
+                          className={`text-[11px] font-semibold mt-1 ${
+                            issuePhotoExpired
+                              ? "text-rose-700 dark:text-rose-300"
+                              : "text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          {issuePhotoExpired
+                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${formatDate(issueLookupPassport.photoUpdatedAt)} — أقدم من 5 سنوات و6 أشهر).`
+                            : `الصورة المحفوظة سارية (تحديث: ${formatDate(issueLookupPassport.photoUpdatedAt)} — ضمن 5 سنوات و6 أشهر).`}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
@@ -887,6 +1049,17 @@ export default function IssuedPassportsPage() {
                         alt="الصورة الشخصية"
                         className="w-full h-full object-cover"
                       />
+                    ) : renewLookupPassport?.photoUrl ? (
+                      <>
+                        <img
+                          src={filesService.getFullUrl(renewLookupPassport.photoUrl)}
+                          alt="الصورة المحفوظة"
+                          className="w-full h-full object-cover opacity-85"
+                        />
+                        <span className="absolute bottom-0 inset-x-0 bg-black/65 text-[9px] text-center text-white py-0.5">
+                          محفوظة
+                        </span>
+                      </>
                     ) : (
                       <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
@@ -903,11 +1076,31 @@ export default function IssuedPassportsPage() {
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
                       <label className="block text-xs font-bold text-[#163D42] dark:text-white">
-                        تحديث الصورة الشخصية للجواز (اختياري)
+                        تحديث الصورة الشخصية للجواز{" "}
+                        {renewPhotoExpired === true ? (
+                          <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                        ) : (
+                          <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
+                            (اختياري إذا كانت الصورة المحفوظة حديثة)
+                          </span>
+                        )}
                       </label>
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-                        تُعتمد الصورة السابقة تلقائياً عند عدم الرفع.
+                        تُعتمد الصورة المحفوظة إذا كانت أحدث من 5 سنوات و6 أشهر؛ وفي حال تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة ومختلفة.
                       </p>
+                      {renewLookupPassport?.photoUpdatedAt && (
+                        <p
+                          className={`text-[11px] font-semibold mt-1 ${
+                            renewPhotoExpired
+                              ? "text-rose-700 dark:text-rose-300"
+                              : "text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          {renewPhotoExpired
+                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${formatDate(renewLookupPassport.photoUpdatedAt)} — أقدم من 5 سنوات و6 أشهر).`
+                            : `الصورة المحفوظة سارية (تحديث: ${formatDate(renewLookupPassport.photoUpdatedAt)} — ضمن 5 سنوات و6 أشهر).`}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
@@ -1283,7 +1476,11 @@ export default function IssuedPassportsPage() {
           documentType={`جواز سفر يمني (${qrModalPassport.passportTypeLabel})`}
           documentNumber={qrModalPassport.passportNumber}
           holderName={qrModalPassport.fullName}
-          qrPayload={qrModalPassport.qrPayload || qrModalPassport.passportNumber}
+          qrPayload={
+            qrModalPassport.verificationUrl ||
+            qrModalPassport.qrPayload ||
+            qrModalPassport.passportNumber
+          }
         />
       )}
     </div>

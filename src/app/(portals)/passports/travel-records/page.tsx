@@ -27,7 +27,7 @@ import {
   TravelMovementType,
 } from "@/types/passports";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import {
   BentoCard,
   StaggerGrid,
@@ -73,13 +73,16 @@ export default function TravelRecordsAndPortsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [scannedPassportNumber, setScannedPassportNumber] = useState("");
   const [activePassport, setActivePassport] = useState<PassportRecord | null>(null);
+  const [passportTravelRecords, setPassportTravelRecords] = useState<TravelRecord[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
 
-  const [movementType, setMovementType] = useState<TravelMovementType | "">("");
+  const [movementType, setMovementType] = useState<TravelMovementType | "">("Entry");
   const [selectedPort, setSelectedPort] = useState("");
   const [country, setCountry] = useState("");
   const [flightNumber, setFlightNumber] = useState("");
+  const [entryDate, setEntryDate] = useState(() => formatDate(new Date()));
+  const [exitDate, setExitDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -128,22 +131,29 @@ export default function TravelRecordsAndPortsPage() {
     setScanMessage("جاري التحقق من بيانات الجواز...");
     setModalError(null);
     try {
-      const p = await passportsService.getPassportByNumber(passNum.trim());
-      if (p) {
-        setActivePassport(p);
-        setScanMessage(null);
-      } else {
+      let resolved: PassportRecord | null = await passportsService.getPassportByNumber(passNum.trim());
+      if (!resolved) {
         const history = await passportsService.getPassportHistory(passNum.trim());
         if (history.length > 0) {
-          setActivePassport(history[0]);
-          setScanMessage(null);
-        } else {
-          setActivePassport(null);
-          setScanMessage("لم يتم العثور على جواز سفر مطابق.");
+          resolved = history[0];
         }
+      }
+
+      if (resolved) {
+        setActivePassport(resolved);
+        setScanMessage(null);
+        const existingForPass = await passportsService
+          .getTravelRecordsByPassport(resolved.passportNumber)
+          .catch(() => []);
+        setPassportTravelRecords(existingForPass);
+      } else {
+        setActivePassport(null);
+        setPassportTravelRecords([]);
+        setScanMessage("لم يتم العثور على جواز سفر مطابق.");
       }
     } catch {
       setActivePassport(null);
+      setPassportTravelRecords([]);
       setScanMessage("تعذر التحقق من بيانات الجواز.");
     } finally {
       setIsScanning(false);
@@ -151,16 +161,21 @@ export default function TravelRecordsAndPortsPage() {
   };
 
   const resetMovementForm = () => {
-    setMovementType("");
+    setMovementType("Entry");
     setSelectedPort("");
     setCountry("");
     setFlightNumber("");
+    setEntryDate(formatDate(new Date()));
+    setExitDate("");
     setModalError(null);
   };
 
   const openMovementModal = () => {
     setModalError(null);
     setScanMessage(null);
+    setEntryDate(formatDate(new Date()));
+    setExitDate("");
+    setMovementType("Entry");
     setIsModalOpen(true);
   };
 
@@ -172,10 +187,81 @@ export default function TravelRecordsAndPortsPage() {
 
   const handleClearSelectedPassport = () => {
     setActivePassport(null);
+    setPassportTravelRecords([]);
     setScannedPassportNumber("");
     setScanMessage(null);
     setModalError(null);
   };
+
+  const existingRecordsForActivePassport = useMemo(() => {
+    if (!activePassport) return [];
+    const byId = new Map<string, TravelRecord>();
+    for (const r of records) {
+      if (r.passportNumber === activePassport.passportNumber) {
+        byId.set(r.id, r);
+      }
+    }
+    for (const r of passportTravelRecords) {
+      byId.set(r.id, r);
+    }
+    return Array.from(byId.values());
+  }, [activePassport, records, passportTravelRecords]);
+
+  const travelRuleViolations = useMemo(() => {
+    if (!activePassport) return [];
+    const violations: string[] = [];
+
+    if (activePassport.status !== "Active") {
+      violations.push("يمكن فقط تسجيل حركة سفر لجواز سفر نشط وسارٍ.");
+    }
+
+    const cleanEntry = entryDate.trim();
+    const cleanExit = exitDate.trim();
+
+    if (cleanEntry) {
+      const issueStr = formatDate(activePassport.issueDate);
+      const expiryStr = formatDate(activePassport.expiryDate);
+      if (issueStr !== "—" && expiryStr !== "—" && (cleanEntry < issueStr || cleanEntry > expiryStr)) {
+        violations.push(
+          `تاريخ الدخول (${cleanEntry}) خارج فترة صلاحية الجواز (${issueStr} إلى ${expiryStr}).`
+        );
+      }
+    }
+
+    if (cleanEntry && cleanExit && cleanExit < cleanEntry) {
+      violations.push("تاريخ المغادرة يجب أن يكون مماثلاً أو لاحقاً لتاريخ الدخول.");
+    }
+
+    const openTrip = existingRecordsForActivePassport.find((r) => !r.exitDate);
+    if (openTrip) {
+      violations.push(
+        `يوجد سجل سفر مفتوح حالياً لهذا الجواز (تاريخ الدخول: ${formatDate(
+          openTrip.entryDate || openTrip.timestamp
+        )}، الوجهة: ${openTrip.destinationOrOriginCountry}). لا يمكن إضافة رحلة جديدة مع وجود رحلة مفتوحة.`
+      );
+    }
+
+    if (cleanEntry) {
+      const newEnd = cleanExit || "9999-12-31";
+      const overlapping = existingRecordsForActivePassport.find((r) => {
+        if (!r.exitDate) return false; // Already reported as open trip above
+        const recStart = formatDate(r.entryDate || r.timestamp);
+        const recEnd = formatDate(r.exitDate);
+        if (recStart === "—" || recEnd === "—") return false;
+        return cleanEntry <= recEnd && recStart <= newEnd;
+      });
+
+      if (overlapping) {
+        violations.push(
+          `تتداخل التواريخ المدخلة مع سجل سفر مسجل مسبقاً (${overlapping.destinationOrOriginCountry}: ${formatDate(
+            overlapping.entryDate || overlapping.timestamp
+          )} إلى ${formatDate(overlapping.exitDate)}).`
+        );
+      }
+    }
+
+    return violations;
+  }, [activePassport, entryDate, exitDate, existingRecordsForActivePassport]);
 
   const handleRecordMovement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,12 +269,16 @@ export default function TravelRecordsAndPortsPage() {
       setModalError("يرجى مسح أو اختيار جواز السفر أولاً.");
       return;
     }
-    if (!movementType || !selectedPort || !country) {
-      setModalError("يرجى اختيار نوع الحركة والمنفذ الحدودي والدولة قبل الاعتماد.");
+    if (!movementType || !selectedPort || !country || !entryDate.trim()) {
+      setModalError("يرجى اختيار نوع الحركة والمنفذ الحدودي والدولة وتاريخ الدخول قبل الاعتماد.");
       return;
     }
     if (!branchId) {
       setModalError("لم يتم تحديد فرع الجوازات في الجلسة الحالية. يرجى إعادة تسجيل الدخول.");
+      return;
+    }
+    if (travelRuleViolations.length > 0) {
+      setModalError(travelRuleViolations[0]);
       return;
     }
 
@@ -196,20 +286,20 @@ export default function TravelRecordsAndPortsPage() {
     setModalError(null);
 
     try {
-      const todayDate = formatDate(new Date());
+      const cleanExitDate = exitDate.trim() ? exitDate.trim() : null;
       await passportsService.addTravelRecord({
         passportNumber: activePassport.passportNumber,
         issuingBranchId: branchId,
         country,
-        entryDate: todayDate,
-        exitDate: movementType === "Exit" ? todayDate : null,
+        entryDate: entryDate.trim(),
+        exitDate: cleanExitDate,
       });
 
       setMovementAlert({
         type: "success",
-        text: `تم تسجيل حركة ال${
-          movementType === "Entry" ? "دخول" : "مغادرة"
-        } للجواز رقم ${activePassport.passportNumber} بنجاح عبر ${selectedPort}.`,
+        text: cleanExitDate
+          ? `تم تسجيل حركة السفر (رحلة مكتملة من ${entryDate.trim()} إلى ${cleanExitDate}) للجواز رقم ${activePassport.passportNumber} بنجاح عبر ${selectedPort}.`
+          : `تم تسجيل حركة القدوم (رحلة مفتوحة بتاريخ ${entryDate.trim()}) للجواز رقم ${activePassport.passportNumber} بنجاح عبر ${selectedPort}.`,
       });
 
       resetMovementForm();
@@ -560,17 +650,17 @@ export default function TravelRecordsAndPortsPage() {
                     <td className="py-3.5 px-5">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          r.movementType === "Entry"
+                          !r.exitDate
                             ? "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25"
                             : "bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/25"
                         }`}
                       >
-                        {r.movementType === "Entry" ? (
+                        {!r.exitDate ? (
                           <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                         ) : (
                           <ArrowUpRight className="w-3 h-3 text-sky-600 dark:text-sky-400" />
                         )}
-                        <span>{r.movementType === "Entry" ? "قدوم" : "مغادرة"}</span>
+                        <span>{!r.exitDate ? "قدوم (رحلة مفتوحة)" : "مغادرة (مكتملة)"}</span>
                       </span>
                     </td>
                     <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80">
@@ -584,11 +674,18 @@ export default function TravelRecordsAndPortsPage() {
                         </div>
                       )}
                     </td>
-                    <td
-                      className="py-3.5 px-5 text-[#6D898A] dark:text-[#BFE5DF]/75 tabular-nums font-mono"
-                      dir="ltr"
-                    >
-                      {formatDateTime(r.timestamp)}
+                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#BFE5DF]/75 tabular-nums font-mono">
+                      <div dir="ltr">دخول: {formatDate(r.entryDate || r.timestamp)}</div>
+                      <div
+                        dir="ltr"
+                        className={`text-[10px] mt-0.5 ${
+                          r.exitDate
+                            ? "text-[#456A6D] dark:text-[#BFE5DF]/70"
+                            : "text-emerald-700 dark:text-emerald-300 font-semibold"
+                        }`}
+                      >
+                        {r.exitDate ? `مغادرة: ${formatDate(r.exitDate)}` : "مغادرة: مفتوحة"}
+                      </div>
                     </td>
                     <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80">
                       {r.officerName}
@@ -794,14 +891,54 @@ export default function TravelRecordsAndPortsPage() {
                       </div>
                       <div>
                         <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                          تاريخ الإصدار:
+                        </span>
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
+                          {formatDate(activePassport.issueDate)}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
                           تاريخ الانتهاء:
                         </span>
                         <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
                           {formatDate(activePassport.expiryDate)}
                         </p>
                       </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                          حالة الجواز:
+                        </span>
+                        <p
+                          className={`font-bold ${
+                            activePassport.status === "Active"
+                              ? "text-emerald-700 dark:text-emerald-300"
+                              : "text-rose-700 dark:text-rose-300"
+                          }`}
+                        >
+                          {activePassport.status === "Active"
+                            ? "ساري المفعول"
+                            : activePassport.status === "Expired"
+                            ? "منتهي الصلاحية"
+                            : "ملغي"}
+                        </p>
+                      </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {activePassport && travelRuleViolations.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-950 dark:text-amber-200 text-xs space-y-1.5">
+                  <div className="font-bold flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>تنبيهات التحقق من قواعد السفر:</span>
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
+                    {travelRuleViolations.map((msg, i) => (
+                      <li key={i}>{msg}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
@@ -814,19 +951,10 @@ export default function TravelRecordsAndPortsPage() {
                     <div className="grid grid-cols-2 gap-1.5 bg-white/60 dark:bg-[#052F31]/70 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1 rounded-full">
                       <button
                         type="button"
-                        onClick={() => setMovementType("Exit")}
-                        aria-pressed={movementType === "Exit"}
-                        className={`hw-pill-btn !border-0 !py-2 !px-2 text-xs font-bold ${
-                          movementType === "Exit" ? "is-active" : "!bg-transparent"
-                        }`}
-                      >
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                        <span>مغادرة</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setMovementType("Entry")}
+                        onClick={() => {
+                          setMovementType("Entry");
+                          setExitDate("");
+                        }}
                         aria-pressed={movementType === "Entry"}
                         className={`py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
                           movementType === "Entry"
@@ -835,7 +963,24 @@ export default function TravelRecordsAndPortsPage() {
                         }`}
                       >
                         <ArrowDownLeft className="w-3.5 h-3.5" />
-                        <span>قدوم</span>
+                        <span>قدوم (مفتوحة)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMovementType("Exit");
+                          if (!exitDate) {
+                            setExitDate(entryDate || formatDate(new Date()));
+                          }
+                        }}
+                        aria-pressed={movementType === "Exit"}
+                        className={`hw-pill-btn !border-0 !py-2 !px-2 text-xs font-bold ${
+                          movementType === "Exit" ? "is-active" : "!bg-transparent"
+                        }`}
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <span>مغادرة (مكتملة)</span>
                       </button>
                     </div>
                   </div>
@@ -859,6 +1004,76 @@ export default function TravelRecordsAndPortsPage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                      تاريخ الدخول *
+                    </label>
+                    <input
+                      type="date"
+                      dir="ltr"
+                      required
+                      value={entryDate}
+                      min={
+                        activePassport && formatDate(activePassport.issueDate) !== "—"
+                          ? formatDate(activePassport.issueDate)
+                          : undefined
+                      }
+                      max={
+                        activePassport && formatDate(activePassport.expiryDate) !== "—"
+                          ? formatDate(activePassport.expiryDate)
+                          : undefined
+                      }
+                      onChange={(e) => {
+                        setEntryDate(e.target.value);
+                        setModalError(null);
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    />
+                    {activePassport && (
+                      <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                        يجب أن يكون ضمن صلاحية الجواز ({formatDate(activePassport.issueDate)} إلى{" "}
+                        {formatDate(activePassport.expiryDate)})
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                        تاريخ المغادرة (اختياري)
+                      </label>
+                      {exitDate && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExitDate("");
+                            setMovementType("Entry");
+                            setModalError(null);
+                          }}
+                          className="text-[10px] font-bold text-[#147A77] dark:text-[#BFE5DF] hover:underline cursor-pointer"
+                        >
+                          مسح (رحلة مفتوحة)
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="date"
+                      dir="ltr"
+                      value={exitDate}
+                      min={entryDate || undefined}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setExitDate(val);
+                        setMovementType(val ? "Exit" : "Entry");
+                        setModalError(null);
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    />
+                    <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      اتركه فارغاً لتسجيل رحلة مفتوحة (بدون تاريخ مغادرة).
+                    </p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -922,7 +1137,7 @@ export default function TravelRecordsAndPortsPage() {
 
                     <button
                       type="submit"
-                      disabled={submitting || !activePassport || !movementType || !selectedPort || !country}
+                      disabled={submitting || !activePassport || !movementType || !selectedPort || !country || !entryDate.trim()}
                       className={
                         activePassport?.isWatchlistBanned
                           ? "px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 cursor-pointer"
