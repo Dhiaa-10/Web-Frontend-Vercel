@@ -30,7 +30,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
-import { formatDate } from "@/lib/utils";
+import { formatDate, evaluateStoredPhotoValidity } from "@/lib/utils";
 import {
   BentoCard,
   StaggerGrid,
@@ -39,26 +39,6 @@ import {
 } from "@/components/motion";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
-
-function isPhotoOlderThanFiveYearsSixMonths(photoUpdatedAt?: string | null): boolean | null {
-  if (!photoUpdatedAt) return null;
-  const updated = new Date(photoUpdatedAt);
-  if (Number.isNaN(updated.getTime())) return null;
-  const now = new Date();
-  const targetYear = now.getFullYear() - 5;
-  const targetMonthZeroIndexed = now.getMonth() - 6;
-  const normalized = new Date(targetYear, targetMonthZeroIndexed, 1);
-  const maxDay = new Date(normalized.getFullYear(), normalized.getMonth() + 1, 0).getDate();
-  const cutoff = new Date(
-    normalized.getFullYear(),
-    normalized.getMonth(),
-    Math.min(now.getDate(), maxDay),
-    now.getHours(),
-    now.getMinutes(),
-    now.getSeconds()
-  );
-  return updated < cutoff;
-}
 
 interface PassportActionFormState {
   nationalNumber: string;
@@ -222,7 +202,10 @@ export default function IssuedPassportsPage() {
       .getPassportHistory(nn)
       .then((records) => {
         if (!cancelled && records.length > 0) {
-          setIssueLookupPassport(records[0]);
+          const latest = [...records].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )[0];
+          setIssueLookupPassport(latest);
         }
       })
       .catch(() => {});
@@ -246,7 +229,10 @@ export default function IssuedPassportsPage() {
       .getPassportHistory(nn)
       .then((records) => {
         if (!cancelled && records.length > 0) {
-          setRenewLookupPassport(records[0]);
+          const latest = [...records].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )[0];
+          setRenewLookupPassport(latest);
         }
       })
       .catch(() => {});
@@ -255,15 +241,19 @@ export default function IssuedPassportsPage() {
     };
   }, [renewModalOpen, renewForm.nationalNumber, passports]);
 
-  const issuePhotoExpired = React.useMemo(
-    () => isPhotoOlderThanFiveYearsSixMonths(issueLookupPassport?.photoUpdatedAt),
-    [issueLookupPassport?.photoUpdatedAt]
+  const issuePhotoValidity = React.useMemo(
+    () => evaluateStoredPhotoValidity(issueLookupPassport?.photoUrl, issueLookupPassport?.photoUpdatedAt),
+    [issueLookupPassport?.photoUrl, issueLookupPassport?.photoUpdatedAt]
   );
+  const issuePhotoRequired =
+    issuePhotoValidity.isExpired || Boolean(issueLookupPassport && !issuePhotoValidity.hasPhoto);
 
-  const renewPhotoExpired = React.useMemo(
-    () => isPhotoOlderThanFiveYearsSixMonths(renewLookupPassport?.photoUpdatedAt),
-    [renewLookupPassport?.photoUpdatedAt]
+  const renewPhotoValidity = React.useMemo(
+    () => evaluateStoredPhotoValidity(renewLookupPassport?.photoUrl, renewLookupPassport?.photoUpdatedAt),
+    [renewLookupPassport?.photoUrl, renewLookupPassport?.photoUpdatedAt]
   );
+  const renewPhotoRequired =
+    renewPhotoValidity.isExpired || Boolean(renewLookupPassport && !renewPhotoValidity.hasPhoto);
 
   const branchPassports = React.useMemo(() => {
     if (!user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId) {
@@ -311,24 +301,25 @@ export default function IssuedPassportsPage() {
     }
 
     const uploadedPhoto = issueForm.photoUrl.trim();
-    if (issuePhotoExpired === true) {
-      if (!uploadedPhoto) {
-        showAlertFeedback(
-          "error",
-          "انتهت صلاحية الصورة الشخصية المحفوظة (أكثر من 5 سنوات و6 أشهر). يرجى رفع صورة شخصية جديدة."
-        );
-        return;
-      }
-      if (
-        issueLookupPassport?.photoUrl &&
-        filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(issueLookupPassport.photoUrl)
-      ) {
-        showAlertFeedback(
-          "error",
-          "لا يمكن إعادة استخدام نفس الصورة السابقة بعد تجاوز 5 سنوات و6 أشهر؛ يرجى رفع صورة شخصية جديدة."
-        );
-        return;
-      }
+    if (
+      uploadedPhoto &&
+      issueLookupPassport?.photoUrl &&
+      filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(issueLookupPassport.photoUrl)
+    ) {
+      showAlertFeedback(
+        "error",
+        "لا يمكن إعادة استخدام نفس الصورة السابقة؛ يرجى رفع صورة شخصية جديدة ومختلفة."
+      );
+      return;
+    }
+    if (issuePhotoRequired && !uploadedPhoto) {
+      showAlertFeedback(
+        "error",
+        issueLookupPassport && !issuePhotoValidity.hasPhoto
+          ? "لا توجد صورة شخصية محفوظة للمواطن؛ يرجى رفع صورة شخصية جديدة."
+          : "انتهت صلاحية الصورة الشخصية المحفوظة (تجاوزت 5 سنوات و6 أشهر أو تفتقر لتاريخ تحديث صالح). يرجى رفع صورة شخصية جديدة."
+      );
+      return;
     }
 
     setActionLoading(true);
@@ -372,24 +363,25 @@ export default function IssuedPassportsPage() {
     }
 
     const uploadedPhoto = renewForm.photoUrl.trim();
-    if (renewPhotoExpired === true) {
-      if (!uploadedPhoto) {
-        showAlertFeedback(
-          "error",
-          "انتهت صلاحية الصورة الشخصية المحفوظة (أكثر من 5 سنوات و6 أشهر). يرجى رفع صورة شخصية جديدة لإتمام التجديد."
-        );
-        return;
-      }
-      if (
-        renewLookupPassport?.photoUrl &&
-        filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(renewLookupPassport.photoUrl)
-      ) {
-        showAlertFeedback(
-          "error",
-          "لا يمكن إعادة استخدام نفس الصورة السابقة بعد تجاوز 5 سنوات و6 أشهر؛ يرجى رفع صورة شخصية جديدة."
-        );
-        return;
-      }
+    if (
+      uploadedPhoto &&
+      renewLookupPassport?.photoUrl &&
+      filesService.getFullUrl(uploadedPhoto) === filesService.getFullUrl(renewLookupPassport.photoUrl)
+    ) {
+      showAlertFeedback(
+        "error",
+        "لا يمكن إعادة استخدام نفس الصورة السابقة؛ يرجى رفع صورة شخصية جديدة ومختلفة."
+      );
+      return;
+    }
+    if (renewPhotoRequired && !uploadedPhoto) {
+      showAlertFeedback(
+        "error",
+        renewLookupPassport && !renewPhotoValidity.hasPhoto
+          ? "لا توجد صورة شخصية محفوظة للمواطن؛ يرجى رفع صورة شخصية جديدة لإتمام التجديد."
+          : "انتهت صلاحية الصورة الشخصية المحفوظة (تجاوزت 5 سنوات و6 أشهر أو تفتقر لتاريخ تحديث صالح). يرجى رفع صورة شخصية جديدة لإتمام التجديد."
+      );
+      return;
     }
 
     setActionLoading(true);
@@ -882,7 +874,7 @@ export default function IssuedPassportsPage() {
                     <div>
                       <label className="block text-xs font-bold text-[#163D42] dark:text-white">
                         الصورة الشخصية البيومترية للجواز{" "}
-                        {issuePhotoExpired === true ? (
+                        {issuePhotoRequired ? (
                           <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
                         ) : (
                           <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
@@ -893,17 +885,34 @@ export default function IssuedPassportsPage() {
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                         تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وإذا تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة (حد أقصى 3 ميجابايت).
                       </p>
-                      {issueLookupPassport?.photoUpdatedAt && (
-                        <p
-                          className={`text-[11px] font-semibold mt-1 ${
-                            issuePhotoExpired
-                              ? "text-rose-700 dark:text-rose-300"
-                              : "text-emerald-700 dark:text-emerald-300"
-                          }`}
-                        >
-                          {issuePhotoExpired
-                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${formatDate(issueLookupPassport.photoUpdatedAt)} — أقدم من 5 سنوات و6 أشهر).`
-                            : `الصورة المحفوظة سارية (تحديث: ${formatDate(issueLookupPassport.photoUpdatedAt)} — ضمن 5 سنوات و6 أشهر).`}
+                      {!issueForm.photoUrl && issuePhotoValidity.isKnownValid && (
+                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                          الصورة المحفوظة سارية (تحديث:{" "}
+                          <span dir="ltr" className="font-mono">
+                            {issuePhotoValidity.updatedAtFormatted}
+                          </span>
+                          ، صالحة حتى{" "}
+                          <span dir="ltr" className="font-mono">
+                            {issuePhotoValidity.validUntilFormatted}
+                          </span>
+                          ) — سيتم اعتمادها تلقائياً عند عدم رفع صورة جديدة.
+                        </p>
+                      )}
+                      {!issueForm.photoUrl && issuePhotoValidity.isExpired && (
+                        <p className="text-[11px] font-bold mt-1 text-rose-700 dark:text-rose-300">
+                          {issuePhotoValidity.updatedAtFormatted
+                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${issuePhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر) — يلزم رفع صورة شخصية جديدة ومختلفة.`
+                            : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح (بلا تاريخ تحديث) — يلزم رفع صورة شخصية جديدة ومختلفة."}
+                        </p>
+                      )}
+                      {!issueForm.photoUrl && issueLookupPassport && !issuePhotoValidity.hasPhoto && (
+                        <p className="text-[11px] font-medium mt-1 text-amber-700 dark:text-amber-300">
+                          لا توجد صورة ظاهرة في سجل الجوازات؛ إذا لم تتوفر صورة حديثة في السجل المدني فيجب رفع صورة جديدة.
+                        </p>
+                      )}
+                      {issueForm.photoUrl && (
+                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                          سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
                         </p>
                       )}
                     </div>
@@ -1077,7 +1086,7 @@ export default function IssuedPassportsPage() {
                     <div>
                       <label className="block text-xs font-bold text-[#163D42] dark:text-white">
                         تحديث الصورة الشخصية للجواز{" "}
-                        {renewPhotoExpired === true ? (
+                        {renewPhotoRequired ? (
                           <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
                         ) : (
                           <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
@@ -1088,17 +1097,34 @@ export default function IssuedPassportsPage() {
                       <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                         تُعتمد الصورة المحفوظة إذا كانت أحدث من 5 سنوات و6 أشهر؛ وفي حال تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة ومختلفة.
                       </p>
-                      {renewLookupPassport?.photoUpdatedAt && (
-                        <p
-                          className={`text-[11px] font-semibold mt-1 ${
-                            renewPhotoExpired
-                              ? "text-rose-700 dark:text-rose-300"
-                              : "text-emerald-700 dark:text-emerald-300"
-                          }`}
-                        >
-                          {renewPhotoExpired
-                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${formatDate(renewLookupPassport.photoUpdatedAt)} — أقدم من 5 سنوات و6 أشهر).`
-                            : `الصورة المحفوظة سارية (تحديث: ${formatDate(renewLookupPassport.photoUpdatedAt)} — ضمن 5 سنوات و6 أشهر).`}
+                      {!renewForm.photoUrl && renewPhotoValidity.isKnownValid && (
+                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                          الصورة المحفوظة سارية (تحديث:{" "}
+                          <span dir="ltr" className="font-mono">
+                            {renewPhotoValidity.updatedAtFormatted}
+                          </span>
+                          ، صالحة حتى{" "}
+                          <span dir="ltr" className="font-mono">
+                            {renewPhotoValidity.validUntilFormatted}
+                          </span>
+                          ) — سيتم اعتمادها تلقائياً عند عدم رفع صورة جديدة.
+                        </p>
+                      )}
+                      {!renewForm.photoUrl && renewPhotoValidity.isExpired && (
+                        <p className="text-[11px] font-bold mt-1 text-rose-700 dark:text-rose-300">
+                          {renewPhotoValidity.updatedAtFormatted
+                            ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${renewPhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر) — يجب رفع صورة شخصية جديدة ومختلفة.`
+                            : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح (بلا تاريخ تحديث) — يجب رفع صورة شخصية جديدة ومختلفة."}
+                        </p>
+                      )}
+                      {!renewForm.photoUrl && renewLookupPassport && !renewPhotoValidity.hasPhoto && (
+                        <p className="text-[11px] font-medium mt-1 text-amber-700 dark:text-amber-300">
+                          لا توجد صورة ظاهرة في سجل الجوازات؛ إذا لم تتوفر صورة حديثة في السجل المدني فيجب رفع صورة جديدة.
+                        </p>
+                      )}
+                      {renewForm.photoUrl && (
+                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                          سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
                         </p>
                       )}
                     </div>

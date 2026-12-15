@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { passportsService } from "@/lib/api/passportsService";
 import { apiGetActiveBranchesByOrganization, apiGetCitizenAccountStatus } from "@/lib/api/authService";
 import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import { filesService } from "@/lib/api/filesService";
@@ -28,6 +29,7 @@ import {
 } from "@/types/serviceRequests";
 import { useNotification } from "@/context/NotificationContext";
 import { DateInput } from "@/components/ui";
+import { evaluateStoredPhotoValidity } from "@/lib/utils";
 
 interface BranchOption {
   id: string;
@@ -40,6 +42,7 @@ interface FoundCitizenSummary {
   nationalNumber: string;
   fullName: string;
   photoUrl: string;
+  photoUpdatedAt?: string | null;
 }
 
 const FALLBACK_BRANCHES: Record<"civil-registry" | "passports", BranchOption[]> = {
@@ -263,6 +266,22 @@ export function CreateRequestModal({
 
   const selectedService = serviceTypes.find((s) => s.id === selectedServiceTypeId);
 
+  const storedPhotoValidity = evaluateStoredPhotoValidity(
+    foundCitizen?.photoUrl,
+    foundCitizen?.photoUpdatedAt
+  );
+  const isStoredPhotoMissing = Boolean(
+    foundCitizen && !storedPhotoValidity.hasPhoto && foundCitizen.photoUpdatedAt !== undefined
+  );
+  const isPhotoRequired = storedPhotoValidity.isExpired || isStoredPhotoMissing;
+
+  const isSameAsStoredPhoto = (candidateUrl: string): boolean => {
+    const trimmedCandidate = candidateUrl.trim();
+    const trimmedStored = foundCitizen?.photoUrl?.trim() || "";
+    if (!trimmedCandidate || !trimmedStored) return false;
+    return filesService.getFullUrl(trimmedCandidate) === filesService.getFullUrl(trimmedStored);
+  };
+
   const handleSearchCitizen = async () => {
     if (!nationalNumber.trim() || nationalNumber.trim().length !== 11) {
       const msg = "يرجى إدخال رقم وطني صحيح مكون من 11 رقماً.";
@@ -274,19 +293,43 @@ export function CreateRequestModal({
     setSearchingCitizen(true);
     setErrorMsg(null);
     try {
-      const [cardCitizen, statusRes] = await Promise.all([
-        civilRegistryService.searchCitizenByNationalId(nationalNumber.trim()).catch(() => null),
-        apiGetCitizenAccountStatus(nationalNumber.trim()).catch(() => null),
+      const nat = nationalNumber.trim();
+      const [cardCitizen, statusRes, passportHistory] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nat).catch(() => null),
+        apiGetCitizenAccountStatus(nat).catch(() => null),
+        portalType === "passports"
+          ? passportsService.getPassportHistory(nat).catch(() => [])
+          : Promise.resolve([]),
       ]);
+
+      const latestPassport =
+        passportHistory.length > 0
+          ? [...passportHistory].sort(
+              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            )[0]
+          : null;
 
       let resolved: FoundCitizenSummary | null = cardCitizen
         ? {
             id: cardCitizen.id,
             nationalNumber: cardCitizen.nationalNumber,
             fullName: cardCitizen.fullName,
-            photoUrl: cardCitizen.photoUrl || "",
+            photoUrl: cardCitizen.photoUrl || latestPassport?.photoUrl || "",
+            photoUpdatedAt:
+              cardCitizen.photoUpdatedAt !== undefined
+                ? cardCitizen.photoUpdatedAt
+                : latestPassport?.photoUpdatedAt ?? null,
           }
         : null;
+      if (!resolved && latestPassport) {
+        resolved = {
+          id: latestPassport.personId,
+          nationalNumber: latestPassport.nationalNumber,
+          fullName: latestPassport.fullName,
+          photoUrl: latestPassport.photoUrl || "",
+          photoUpdatedAt: latestPassport.photoUpdatedAt ?? null,
+        };
+      }
       if (!resolved && statusRes?.isSuccess && statusRes.data) {
         const acc = statusRes.data;
         resolved = {
@@ -294,6 +337,7 @@ export function CreateRequestModal({
           nationalNumber: acc.nationalNumber,
           fullName: acc.personFullName,
           photoUrl: "",
+          photoUpdatedAt: undefined,
         };
       }
 
@@ -302,9 +346,6 @@ export function CreateRequestModal({
       if (resolved) {
         setFatherNationalNumber(resolved.nationalNumber);
         setDeceasedNationalNumber(resolved.nationalNumber);
-        if (resolved.photoUrl && !photoUrl) {
-          setPhotoUrl(resolved.photoUrl);
-        }
       }
     } catch (err: unknown) {
       setFoundCitizen(null);
@@ -345,6 +386,25 @@ export function CreateRequestModal({
 
     let requestDataJson: Record<string, unknown> | null = null;
     const sCode = selectedService?.code || "";
+    const uploadedPhotoUrl = photoUrl.trim();
+
+    if (sCode === "NATIONAL_ID_RENEWAL" || sCode === "PASSPORT_RENEWAL") {
+      if (uploadedPhotoUrl && isSameAsStoredPhoto(uploadedPhotoUrl)) {
+        const msg =
+          "لا يمكن إعادة إرسال نفس الصورة المحفوظة؛ يرجى رفع صورة شخصية جديدة ومختلفة أو إزالة الصورة للاعتماد التلقائي على الصورة السارية.";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
+      if ((storedPhotoValidity.isExpired || isStoredPhotoMissing) && !uploadedPhotoUrl) {
+        const msg = isStoredPhotoMissing
+          ? "لا توجد صورة شخصية محفوظة للمواطن في السجل. يرجى رفع صورة شخصية جديدة."
+          : "انتهت صلاحية الصورة الشخصية المحفوظة (تجاوزت 5 سنوات و6 أشهر أو تفتقر لتاريخ تحديث صالح). يرجى رفع صورة شخصية جديدة.";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
+    }
 
     if (sCode === "NATIONAL_ID_RENEWAL") {
       if (!maritalStatus) {
@@ -357,7 +417,7 @@ export function CreateRequestModal({
         governorate: governorate.trim(),
         district: district.trim(),
         addressDetails: addressDetails.trim(),
-        photoUrl: photoUrl || undefined,
+        photoUrl: uploadedPhotoUrl || undefined,
         documentUrl: documentUrl || undefined,
         issuingBranchId: selectedBranchId,
       };
@@ -370,7 +430,7 @@ export function CreateRequestModal({
         nationalNumber: natNum,
         passportType: Number(passportType),
         previousPassportNumber: previousPassportNumber.trim() || undefined,
-        photoUrl: photoUrl || undefined,
+        photoUrl: uploadedPhotoUrl || undefined,
         documentUrl: documentUrl || undefined,
         urgentPriority,
         issuingBranchId: selectedBranchId,
@@ -485,6 +545,133 @@ export function CreateRequestModal({
     }
   };
 
+  const renderPhotoUploadSection = (title: string, uploadLabel: string, hintText: string) => {
+    const hasUploadedNew = Boolean(photoUrl.trim());
+    const storedUrl = foundCitizen?.photoUrl?.trim() || "";
+
+    return (
+      <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
+            <Camera className="w-4 h-4 text-[#0C4A4E]" />
+            <span>{title}</span>
+            {isPhotoRequired ? (
+              <span className="text-rose-600 font-bold">* (مطلوب صورة جديدة)</span>
+            ) : (
+              <span className="font-normal text-[11px] text-slate-500">
+                (اختياري إذا كانت الصورة المحفوظة سارية)
+              </span>
+            )}
+          </label>
+
+          {storedPhotoValidity.isKnownValid && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <CheckCircle2 className="w-3 h-3" />
+              صورة محفوظة سارية (&lt; 5 سنوات و6 أشهر)
+            </span>
+          )}
+          {storedPhotoValidity.isExpired && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+              <AlertCircle className="w-3 h-3" />
+              الصورة المحفوظة منتهية الصلاحية
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-start gap-4">
+          <div className="relative w-16 h-20 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center shrink-0">
+            {hasUploadedNew ? (
+              <>
+                <img
+                  src={filesService.getFullUrl(photoUrl)}
+                  alt="الصورة الجديدة"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-0 inset-x-0 bg-emerald-700/85 text-[9px] text-center text-white py-0.5 font-bold">
+                  جديدة
+                </span>
+              </>
+            ) : storedUrl ? (
+              <>
+                <img
+                  src={filesService.getFullUrl(storedUrl)}
+                  alt="الصورة المحفوظة في السجل"
+                  className="w-full h-full object-cover opacity-90"
+                />
+                <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-[9px] text-center text-white py-0.5">
+                  محفوظة
+                </span>
+              </>
+            ) : (
+              <ImageIcon className="w-6 h-6 text-slate-300" />
+            )}
+          </div>
+
+          <div className="space-y-1.5 flex-1">
+            {hasUploadedNew ? (
+              <p className="text-[11px] text-emerald-700 font-semibold">
+                تم رفع صورة جديدة — سيتم إرفاقها مع الطلب وتحديث تاريخ صلاحية الصورة تلقائياً.
+              </p>
+            ) : storedPhotoValidity.isKnownValid ? (
+              <p className="text-[11px] text-emerald-700 font-semibold leading-relaxed">
+                الصورة المحفوظة سارية (تحديث:{" "}
+                <span dir="ltr" className="font-mono">
+                  {storedPhotoValidity.updatedAtFormatted}
+                </span>
+                ، صالحة حتى{" "}
+                <span dir="ltr" className="font-mono">
+                  {storedPhotoValidity.validUntilFormatted}
+                </span>
+                ) — سيتم اعتمادها تلقائياً عند إرسال الطلب دون رفع صورة جديدة.
+              </p>
+            ) : storedPhotoValidity.isExpired ? (
+              <p className="text-[11px] text-rose-700 font-bold leading-relaxed">
+                {storedPhotoValidity.updatedAtFormatted
+                  ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${storedPhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر). `
+                  : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح. "}
+                يجب رفع صورة شخصية جديدة ومختلفة؛ لن يقبل النظام إعادة استخدام الصورة السابقة.
+              </p>
+            ) : foundCitizen && !storedPhotoValidity.hasPhoto ? (
+              <p className="text-[11px] text-amber-700 font-semibold leading-relaxed">
+                لا توجد صورة شخصية محفوظة ظاهرة في السجل؛ يرجى رفع صورة شخصية حديثة إذا لم تتوفر صورة سارية في القيد المدني.
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وبخلاف ذلك يلزم رفع صورة حديثة.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] transition-colors">
+                <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
+                <span>
+                  {uploadingPhoto ? "جاري الرفع..." : hasUploadedNew ? "تغيير الصورة الجديدة" : uploadLabel}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  disabled={uploadingPhoto}
+                  className="hidden"
+                />
+              </label>
+              {hasUploadedNew && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoUrl("")}
+                  className="text-[11px] text-rose-600 hover:underline font-semibold"
+                >
+                  إزالة الصورة الجديدة
+                </button>
+              )}
+            </div>
+            <p className="text-[10px] text-slate-400">{hintText}</p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -585,19 +772,50 @@ export function CreateRequestModal({
             </div>
 
             {foundCitizen && (
-              <div className="p-3 bg-white border border-emerald-200 rounded-lg flex items-center gap-3 animate-fade-in">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold shrink-0">
-                  <User className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div>
-                  <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm">
-                    {foundCitizen.fullName}
+              <div className="p-3 bg-white border border-emerald-200 rounded-lg flex items-center justify-between gap-3 animate-fade-in">
+                <div className="flex items-center gap-3 min-w-0">
+                  {foundCitizen.photoUrl ? (
+                    <div className="w-11 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                      <img
+                        src={filesService.getFullUrl(foundCitizen.photoUrl)}
+                        alt={foundCitizen.fullName}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold shrink-0">
+                      <User className="w-5 h-5 text-emerald-600" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm truncate">
+                      {foundCitizen.fullName}
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                      الرقم الوطني: {foundCitizen.nationalNumber} • الحالة:{" "}
+                      <span className="text-emerald-700 font-semibold">سجل نشط</span>
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-                    الرقم الوطني: {foundCitizen.nationalNumber} • الحالة:{" "}
-                    <span className="text-emerald-700 font-semibold">سجل نشط</span>
-                  </div>
                 </div>
+
+                {storedPhotoValidity.isKnownValid && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" />
+                    صورة سارية
+                  </span>
+                )}
+                {storedPhotoValidity.isExpired && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                    <AlertCircle className="w-3 h-3" />
+                    صورة منتهية (&gt; 5.5 سنة)
+                  </span>
+                )}
+                {isStoredPhotoMissing && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                    <AlertCircle className="w-3 h-3" />
+                    لا توجد صورة محفوظة
+                  </span>
+                )}
               </div>
             )}
 
@@ -713,63 +931,11 @@ export function CreateRequestModal({
                   />
                 </div>
 
-                <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 mt-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
-                      <Camera className="w-4 h-4 text-[#0C4A4E]" />
-                      <span>الصورة الشخصية للمعاملة</span>
-                    </label>
-                    {foundCitizen?.photoUrl && photoUrl !== foundCitizen.photoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setPhotoUrl(foundCitizen.photoUrl)}
-                        className="text-[11px] text-[#0C4A4E] hover:underline font-semibold"
-                      >
-                        استخدام صورة السجل المدني
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-20 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                      {photoUrl ? (
-                        <img
-                          src={filesService.getFullUrl(photoUrl)}
-                          alt="صورة المعاملة"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="w-6 h-6 text-slate-300" />
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] transition-colors">
-                        <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
-                        <span>{uploadingPhoto ? "جاري الرفع..." : "رفع صورة حديثة"}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          disabled={uploadingPhoto}
-                          className="hidden"
-                        />
-                      </label>
-                      {photoUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setPhotoUrl("")}
-                          className="block text-[11px] text-rose-600 hover:underline"
-                        >
-                          إزالة الصورة
-                        </button>
-                      )}
-                      <p className="text-[10px] text-slate-400">
-                        خلفية بيضاء، ملامح واضحة، دقة لا تقل عن 600×600 بكسل.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                {renderPhotoUploadSection(
+                  "الصورة الشخصية للمعاملة",
+                  "رفع صورة حديثة",
+                  "خلفية بيضاء، ملامح واضحة، دقة لا تقل عن 600×600 بكسل."
+                )}
               </div>
             )}
 
@@ -805,63 +971,11 @@ export function CreateRequestModal({
                   />
                 </div>
 
-                <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 mt-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
-                      <Camera className="w-4 h-4 text-[#0C4A4E]" />
-                      <span>الصورة الشخصية للجواز</span>
-                    </label>
-                    {foundCitizen?.photoUrl && photoUrl !== foundCitizen.photoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setPhotoUrl(foundCitizen.photoUrl)}
-                        className="text-[11px] text-[#0C4A4E] hover:underline font-semibold"
-                      >
-                        استخدام صورة السجل المدني
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-20 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                      {photoUrl ? (
-                        <img
-                          src={filesService.getFullUrl(photoUrl)}
-                          alt="صورة المعاملة"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="w-6 h-6 text-slate-300" />
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] transition-colors">
-                        <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
-                        <span>{uploadingPhoto ? "جاري الرفع..." : "رفع صورة جواز حديثة"}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          disabled={uploadingPhoto}
-                          className="hidden"
-                        />
-                      </label>
-                      {photoUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setPhotoUrl("")}
-                          className="block text-[11px] text-rose-600 hover:underline"
-                        >
-                          إزالة الصورة
-                        </button>
-                      )}
-                      <p className="text-[10px] text-slate-400">
-                        معايير ICAO: خلفية بيضاء نقية، الوجه بالكامل مكشوف، دقة عالية.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                {renderPhotoUploadSection(
+                  "الصورة الشخصية للجواز",
+                  "رفع صورة جواز حديثة",
+                  "معايير ICAO: خلفية بيضاء نقية، الوجه بالكامل مكشوف، دقة عالية."
+                )}
 
                 <div className="md:col-span-2 pt-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">

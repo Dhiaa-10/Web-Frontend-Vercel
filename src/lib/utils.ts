@@ -99,3 +99,90 @@ export function formatNumber(
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-US", options).format(value);
 }
+
+export interface StoredPhotoValidity {
+  hasPhoto: boolean;
+  hasTimestamp: boolean;
+  isKnownValid: boolean;
+  isExpired: boolean;
+  updatedAtFormatted: string | null;
+  validUntilFormatted: string | null;
+}
+
+function addYearsAndMonths(date: Date, years: number, months: number): Date {
+  const targetMonthZero = date.getMonth() + months;
+  const normalized = new Date(date.getFullYear() + years, targetMonthZero, 1);
+  const maxDay = new Date(normalized.getFullYear(), normalized.getMonth() + 1, 0).getDate();
+  return new Date(
+    normalized.getFullYear(),
+    normalized.getMonth(),
+    Math.min(date.getDate(), maxDay),
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+    date.getMilliseconds()
+  );
+}
+
+/** Evaluates stored photo validity against the backend 5-year 6-month freshness rule. */
+export function evaluateStoredPhotoValidity(
+  photoUrl?: string | null,
+  photoUpdatedAt?: string | null
+): StoredPhotoValidity {
+  const hasPhoto = Boolean(photoUrl && photoUrl.trim());
+  if (!hasPhoto) {
+    return {
+      hasPhoto: false,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: false,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  if (photoUpdatedAt === undefined) {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: false,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  if (photoUpdatedAt === null || photoUpdatedAt === "") {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: true,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  const updated = new Date(photoUpdatedAt);
+  if (Number.isNaN(updated.getTime())) {
+    return {
+      hasPhoto: true,
+      hasTimestamp: false,
+      isKnownValid: false,
+      isExpired: true,
+      updatedAtFormatted: null,
+      validUntilFormatted: null,
+    };
+  }
+
+  const validUntil = addYearsAndMonths(updated, 5, 6);
+  const isKnownValid = Date.now() <= validUntil.getTime();
+  return {
+    hasPhoto: true,
+    hasTimestamp: true,
+    isKnownValid,
+    isExpired: !isKnownValid,
+    updatedAtFormatted: formatDate(updated),
+    validUntilFormatted: formatDate(validUntil),
+  };
+}
