@@ -193,6 +193,15 @@ export interface ConfirmTransferSuperAdminDto {
   otpCode: string;
 }
 
+export interface SuspendCitizenDto {
+  nationalNumber: string;
+  reason: string;
+}
+
+export interface UnsuspendCitizenDto {
+  nationalNumber: string;
+}
+
 export interface UpdateEmployeeDto {
   branchId?: string;
   fullName?: string;

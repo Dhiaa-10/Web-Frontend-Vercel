@@ -14,6 +14,7 @@ import {
   AUTH_TOKEN_KEY,
   LAST_ACTIVITY_KEY,
   AUTH_EXPIRED_EVENT,
+  type AuthExpiredEventDetail,
   getToken,
   getRefreshToken,
   getLastActivity,
@@ -41,7 +42,7 @@ export interface UserSession {
 }
 
 export interface LogoutOptions {
-  reason?: "manual" | "expired" | "inactivity" | "cross_tab";
+  reason?: "manual" | "expired" | "inactivity" | "cross_tab" | "suspended";
   redirect?: boolean;
 }
 
@@ -157,7 +158,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setInactivityWarning(false);
       inactivityWarningShownRef.current = false;
 
-      if (reason === "expired" && !hasNotifiedExpiryRef.current) {
+      if (reason === "suspended" && !hasNotifiedExpiryRef.current) {
+        hasNotifiedExpiryRef.current = true;
+        globalNotification.toast.error(
+          "تم إيقاف هذا الحساب إدارياً. يرجى مراجعة الإدارة أو أقرب فرع للأحوال المدنية.",
+          7000
+        );
+      } else if (reason === "expired" && !hasNotifiedExpiryRef.current) {
         hasNotifiedExpiryRef.current = true;
         globalNotification.toast.error("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً", 6000);
       } else if (reason === "inactivity" && !hasNotifiedExpiryRef.current) {
@@ -293,9 +300,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const handleAuthExpired = () => {
+    const handleAuthExpired = (event: Event) => {
+      const detail = (event as CustomEvent<AuthExpiredEventDetail>)?.detail;
       logout({
-        reason: "expired",
+        reason: detail?.reason === "refresh_http_403" ? "suspended" : "expired",
         redirect: !isPublicRoute(pathnameRef.current),
       });
     };

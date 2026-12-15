@@ -69,9 +69,9 @@ async function apiFetch<T>(
     };
   }
 
-  let json: { isSuccess: boolean; statusCode: number; message: string; data?: T; errors?: string[] };
+  let parsed: unknown;
   try {
-    json = JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch {
     return {
       isSuccess: false,
@@ -80,7 +80,42 @@ async function apiFetch<T>(
     };
   }
 
+  if (typeof parsed === "string") {
+    return {
+      isSuccess: res.ok,
+      statusCode: res.status,
+      message: res.ok ? "OK" : translateBackendError(parsed || `HTTP ${res.status}`),
+    };
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return {
+      isSuccess: res.ok,
+      statusCode: res.status,
+      message: res.ok ? "OK" : translateBackendError(`HTTP ${res.status}`),
+    };
+  }
+
+  const rawObj = parsed as {
+    isSuccess?: boolean;
+    statusCode?: number;
+    message?: string;
+    detail?: string;
+    title?: string;
+    data?: T;
+    errors?: string[];
+  };
+
+  const json: { isSuccess: boolean; statusCode: number; message: string; data?: T; errors?: string[] } = {
+    isSuccess: rawObj.isSuccess ?? res.ok,
+    statusCode: rawObj.statusCode ?? res.status,
+    message: rawObj.message || rawObj.detail || rawObj.title || "",
+    data: rawObj.data,
+    errors: rawObj.errors,
+  };
+
   if (json.isSuccess === false || !res.ok) {
+    json.isSuccess = false;
     const translatedErrors =
       Array.isArray(json.errors) && json.errors.length > 0
         ? json.errors.map((e: string) => translateBackendError(e)).filter(Boolean)
@@ -279,6 +314,11 @@ export async function apiGetCitizenAccountStatus(nationalNumber: string) {
   );
 }
 
+export interface SuspendCitizenPayload {
+  nationalNumber: string;
+  reason: string;
+}
+
 export async function apiActivateCitizenAccount(nationalNumber: string) {
   return apiClient.post<CitizenAccountStatusDto>(
     "/api/v1/users-management/activate-citizen",
@@ -286,8 +326,36 @@ export async function apiActivateCitizenAccount(nationalNumber: string) {
   );
 }
 
+export async function apiSuspendCitizenAccount(payload: SuspendCitizenPayload) {
+  return apiClient.post<CitizenAccountStatusDto | null>(
+    "/api/v1/users-management/suspend-citizen",
+    {
+      nationalNumber: payload.nationalNumber.trim(),
+      reason: payload.reason.trim(),
+    }
+  );
+}
+
+export async function apiUnsuspendCitizenAccount(nationalNumber: string) {
+  return apiClient.post<CitizenAccountStatusDto | null>(
+    "/api/v1/users-management/unsuspend-citizen",
+    { nationalNumber: nationalNumber.trim() }
+  );
+}
+
 export async function apiGetAllUserAccounts() {
   return apiClient.get<RegisteredUserAccountDto[]>("/api/v1/users-management/all-users");
+}
+
+export async function apiGetActivationCenters(governorate?: string) {
+  const params: Record<string, string> = {};
+  if (governorate && governorate.trim()) {
+    params["governorate"] = governorate.trim();
+  }
+  return apiClient.get<ServiceCenterBranchDto[]>(
+    "/api/v1/service-centers-lookup/activation-centers",
+    params
+  );
 }
 
 export async function apiGetActiveOrganizations() {

@@ -138,6 +138,7 @@ export interface IAdminService {
   assignAdmin(dto: AssignAdminDto): Promise<OrganizationAdmin>;
   updateAdmin(id: string, dto: UpdateAdminDto): Promise<OrganizationAdmin>;
   removeAdmin(id: string): Promise<boolean>;
+  dismissAdmin(employeeId: string): Promise<boolean>;
   restoreAdmin(id: string): Promise<boolean>;
   requestTransferSuperAdmin(
     dto: RequestTransferSuperAdminDto
@@ -306,6 +307,11 @@ class HttpAdminService implements IAdminService {
 
   async removeAdmin(id: string): Promise<boolean> {
     await apiClient.delete<void>(`/api/v1/Admins/${id}`);
+    return true;
+  }
+
+  async dismissAdmin(employeeId: string): Promise<boolean> {
+    await apiClient.delete<void>(`/api/v1/admins/${encodeURIComponent(employeeId)}/dismiss`);
     return true;
   }
 
