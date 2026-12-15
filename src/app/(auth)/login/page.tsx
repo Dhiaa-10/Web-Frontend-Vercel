@@ -391,6 +391,9 @@ export default function LoginPage() {
       });
 
       if (!res.isSuccess) {
+        if (res.statusCode === 403) {
+          clearAuthStorage();
+        }
         const rawMessage = res.message ?? "";
         const translatedErrors = (res.errors ?? [])
           .map((item) => translateBackendError(item))
@@ -418,9 +421,19 @@ export default function LoginPage() {
         return;
       }
 
-      const loginData = res.data!;
+      const loginData = res.data;
+
+      if (!loginData) {
+        setErrorMessage("فشل تسجيل الدخول. لم يتم استلام بيانات الجلسة.");
+        return;
+      }
 
       if (!loginData.requiresDeviceVerification) {
+        if (!loginData.accessToken) {
+          clearAuthStorage();
+          setErrorMessage("تعذّر استلام رمز الجلسة من الخادم. يرجى المحاولة مجدداً.");
+          return;
+        }
         await completeSession(loginData, role, agency);
         return;
       }
@@ -500,12 +513,29 @@ export default function LoginPage() {
             deviceName,
             operatingSystem,
           });
+          if (freshLogin.statusCode === 403) {
+            clearAuthStorage();
+            setErrorMessage(
+              freshLogin.message ||
+                "تم إيقاف هذا الحساب إدارياً. يرجى مراجعة أقرب فرع للأحوال المدنية."
+            );
+            return;
+          }
           if (freshLogin.isSuccess && freshLogin.data && !freshLogin.data.requiresDeviceVerification) {
             finalResult = freshLogin.data;
           }
         } catch (err) {
           console.warn("[VerifyDevice] Silent re-login failed, falling back to verify result:", err);
         }
+      }
+
+      if (!finalResult.accessToken) {
+        clearAuthStorage();
+        setErrorMessage("تم التحقق من الجهاز بنجاح، يرجى إعادة تسجيل الدخول لفتح الجلسة.");
+        setStep("credentials");
+        setOtpCode("");
+        setPendingCredentials(null);
+        return;
       }
 
       await completeSession(finalResult, activeRole, activeAgency);

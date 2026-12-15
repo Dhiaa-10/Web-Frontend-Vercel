@@ -114,6 +114,8 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "يوجد حساب معطل بهذا الرقم الوطني. يرجى إعادة تفعيله بدلاً من التسجيل مجدداً.",
   "An account with this National Number is suspended. Please visit a service center to reactivate it.":
     "الحساب المرتبط بهذا الرقم الوطني موقوف إدارياً. يرجى مراجعة أقرب مركز خدمة لإعادة تفعيله.",
+  "An open travel record already exists for this passport.":
+    "توجد رحلة مفتوحة مسجلة مسبقاً لهذا الجواز دون تاريخ عودة؛ يرجى إغلاق السجل المفتوح أولاً.",
   "An unexpected internal error occurred on the server.":
     "حدث خطأ داخلي غير متوقع في الخادم، يرجى المحاولة لاحقاً.",
   "Associated user account was not found.":
@@ -180,6 +182,14 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "لا يمكن استعادة صلاحية المدير لسجل موظف معطل.",
   "Cannot restore Admin role to a deceased citizen.":
     "لا يمكن استعادة صلاحية المدير لمواطن مسجل كمتوفى.",
+  "Cannot suspend a deceased citizen's account.":
+    "لا يمكن تنفيذ هذا الإجراء على حساب مواطن مسجل كمتوفى في السجل المدني.",
+  "Cannot suspend a SuperAdmin account.":
+    "لا يمكن إيقاف حساب المشرف العام للمنظومة.",
+  "Cannot suspend an administrator.":
+    "ليس لديك الصلاحية لإيقاف حساب مدير فرع.",
+  "Cannot suspend another administrator.":
+    "لا يمكنك إيقاف حساب مدير آخر في النظام.",
   "Cannot submit a service request for a deceased citizen.":
     "لا يمكن تقديم طلب خدمة لمواطن مسجل كمتوفى في السجل المدني.",
   "Cannot transfer a deceased employee.":
@@ -202,6 +212,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "لم يتم العثور على قيد الطفل المرتبط بشهادة الميلاد هذه.",
   "Citizen account is already active.":
     "حساب المواطن نشط مسبقاً في النظام.",
+  "Citizen account is already suspended.":
+    "حساب المواطن موقوف إدارياً بالفعل.",
+  "Citizen account is not suspended.":
+    "حساب المواطن ليس موقوفاً حالياً.",
   "Citizen Civil Registry record not found.":
     "سجل قيد المواطن غير موجود في مصلحة الأحوال المدنية.",
   "Citizen does not have an active user account in the system.":
@@ -298,6 +312,8 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "لم يتم العثور على الموظف المحدد ضمن كوادر فرعك.",
   "Entry date is required.":
     "تاريخ الدخول مطلوب لتوثيق حركة السفر.",
+  "Entry date must be within the passport validity period.":
+    "تاريخ الدخول يجب أن يكون ضمن فترة صلاحية جواز السفر (بين تاريخ الإصدار والانتهاء).",
   "Exit date must be equal to or after entry date.":
     "تاريخ المغادرة يجب أن يكون مماثلاً أو لاحقاً لتاريخ الدخول.",
 
@@ -627,6 +643,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "رقم الهاتف يجب ألا يتجاوز 20 رقماً.",
   "Photo URL must not exceed 500 characters.":
     "رابط الصورة الشخصية يجب ألا يتجاوز 500 حرف.",
+  "Photo is required when creating a new person.":
+    "الصورة الشخصية مطلوبة عند إنشاء قيد مدني جديد.",
+  "Photo URL is required when creating a new person.":
+    "رابط الصورة الشخصية مطلوب عند إنشاء قيد مدني جديد.",
   "Place of birth is required when creating a new person.":
     "محل الميلاد مطلوب عند إنشاء قيد مدني جديد.",
   "Place of birth is required.":
@@ -640,6 +660,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
   "Provided Date of Birth does not match official Civil Registry records.":
     "تاريخ الميلاد المدخل غير مطابق لقيود السجل المدني الرسمية.",
 
+  "Reason is required.":
+    "سبب الإيقاف مطلوب.",
+  "Reason must be between 5 and 500 characters.":
+    "سبب الإيقاف يجب أن يتراوح بين 5 و 500 حرف.",
   "Refresh token has expired. Please log in again.":
     "انتهت جلسة تسجيل الدخول الممتدة، يرجى الدخول مجدداً للمنظومة.",
   "Rejection reason is strictly required when rejecting a request.":
@@ -830,6 +854,10 @@ export const EXACT_TRANSLATIONS: Record<string, string> = {
     "تم تعليق حسابك من قِبل إدارة المنظومة. يرجى مراجعة أقرب مركز خدمة لتحديث بياناتك وتفعيل الحساب.",
   "Your account is currently deactivated. Please request a reactivation code via /api/v1/account/request-otp.":
     "حسابك معطل حالياً. يرجى طلب رمز إعادة التفعيل لتنشيط الحساب.",
+  "Your account is suspended.":
+    "تم إيقاف حسابك إدارياً. يرجى مراجعة أقرب فرع للأحوال المدنية.",
+  "Account is suspended.":
+    "تم إيقاف هذا الحساب إدارياً. يرجى مراجعة أقرب فرع للأحوال المدنية.",
 };
 
 export const PATTERN_TRANSLATIONS: Array<{
@@ -840,6 +868,51 @@ export const PATTERN_TRANSLATIONS: Array<{
     regex: /Access Denied: You do not possess the '([^']+)' role\.?/i,
     replace: (_, role) =>
       `تم رفض الوصول: حسابك لا يمتلك صلاحية دور (${translateRoleName(role)}) في النظام.`,
+  },
+  {
+    regex: /(?:your\s+|this\s+|user\s+|citizen\s+)?account\s+(?:is|has been)\s+suspended/i,
+    replace: () =>
+      "تم إيقاف هذا الحساب إدارياً. يرجى مراجعة أقرب فرع للأحوال المدنية أو التواصل مع الإدارة.",
+  },
+  {
+    regex: /cannot\s+suspend.*(?:admin|superadmin|administrator)/i,
+    replace: () =>
+      "ليس لديك الصلاحية الأمنية لإيقاف حساب مدير فرع أو مشرف عام.",
+  },
+  {
+    regex: /only\s+civil\s+registry.*(?:suspend|unsuspend|activate|status|citizen)/i,
+    replace: () =>
+      "هذا الإجراء مقتصر حصراً على كوادر مصلحة الأحوال المدنية المخولين فقط.",
+  },
+  {
+    regex: /(?:suspension\s+)?reason.*(?:5.*500|between\s+5\s+and\s+500)/i,
+    replace: () =>
+      "سبب الإيقاف يجب أن يتراوح طوله بين 5 و 500 حرف.",
+  },
+  {
+    regex: /(?:photo|image).*(?:5\s*years|6\s*months|expired|older\s+than)/i,
+    replace: () =>
+      "الصورة الشخصية المسجلة تجاوزت مدة الصلاحية (5 سنوات و6 أشهر)؛ يرجى رفع صورة شخصية جديدة.",
+  },
+  {
+    regex: /(?:same|old|existing)\s+photo|new\s+photo\s+must\s+be\s+(?:uploaded|provided)|must\s+upload\s+a\s+new\s+photo/i,
+    replace: () =>
+      "لا يمكن إعادة استخدام الصورة السابقة؛ يجب رفع صورة شخصية جديدة ومختلفة.",
+  },
+  {
+    regex: /entry\s+date.*(?:outside|within).*passport\s+validity/i,
+    replace: () =>
+      "تاريخ الدخول المدخل يقع خارج فترة صلاحية جواز السفر (تاريخ الإصدار والانتهاء).",
+  },
+  {
+    regex: /open\s+(?:trip|travel\s+record).*already\s+exists|exit\s+date\s+(?:is\s+null|missing|must\s+be\s+recorded)/i,
+    replace: () =>
+      "توجد رحلة مفتوحة مسجلة مسبقاً لهذا الجواز دون تاريخ مغادرة/عودة؛ يرجى إغلاقها أولاً.",
+  },
+  {
+    regex: /overlap.*(?:travel\s+record|existing\s+trip|dates)|dates\s+overlap/i,
+    replace: () =>
+      "تواريخ السفر المدخلة تتداخل مع سجل حركة سفر مسجل مسبقاً.",
   },
   {
     regex: /Cannot activate account because its status is '([^']+)'\.?/i,

@@ -13,6 +13,7 @@ import {
   XCircle,
   Edit3,
   UserX,
+  UserMinus,
   UserCheck,
   RefreshCw,
   X,
@@ -92,6 +93,7 @@ export default function OrganizationAdminsPage() {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isRelieveConfirmOpen, setIsRelieveConfirmOpen] = useState(false);
+  const [isDismissConfirmOpen, setIsDismissConfirmOpen] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState<OrganizationAdmin | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -163,6 +165,11 @@ export default function OrganizationAdminsPage() {
 
   const closeRelieveConfirmModal = () => {
     setIsRelieveConfirmOpen(false);
+    setSelectedAdmin(null);
+  };
+
+  const closeDismissConfirmModal = () => {
+    setIsDismissConfirmOpen(false);
     setSelectedAdmin(null);
   };
 
@@ -285,6 +292,12 @@ export default function OrganizationAdminsPage() {
     }
   };
 
+  const deceasedNationalNumbers = useMemo(() => {
+    return new Set(
+      citizens.filter((c) => c.personStatus === "متوفى").map((c) => c.nationalNumber)
+    );
+  }, [citizens]);
+
   const matchedCitizen = useMemo(() => {
     const trimmed = assignForm.nationalNumber.trim();
     if (trimmed.length < 5) return null;
@@ -390,6 +403,33 @@ export default function OrganizationAdminsPage() {
       setNotification({
         type: "error",
         message: getErrorMessage(err, "فشلت عملية إعفاء المدير."),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDismissAdmin = async () => {
+    if (!selectedAdmin) return;
+
+    setSubmitting(true);
+    try {
+      await adminService.dismissAdmin(selectedAdmin.employeeId);
+      const successMsg = `تم الفصل النهائي للمدير ${selectedAdmin.fullName} وسحب صلاحيتي الإدارة والموظف وإبطال جلساته بنجاح.`;
+      toast.success(successMsg);
+      setNotification({
+        type: "success",
+        message: successMsg,
+      });
+      setIsDismissConfirmOpen(false);
+      setSelectedAdmin(null);
+      await loadData();
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "فشلت عملية الفصل النهائي للمدير.");
+      toast.error(msg);
+      setNotification({
+        type: "error",
+        message: msg,
       });
     } finally {
       setSubmitting(false);
@@ -710,7 +750,12 @@ export default function OrganizationAdminsPage() {
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      {admin.isActive ? (
+                      {deceasedNationalNumbers.has(admin.nationalNumber) ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/25">
+                          <XCircle className="w-3 h-3" />
+                          متوفى (ملغى تلقائياً)
+                        </span>
+                      ) : admin.isActive ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                           <CheckCircle2 className="w-3 h-3" />
                           نشط (مكلف)
@@ -725,7 +770,20 @@ export default function OrganizationAdminsPage() {
 
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
-                        {admin.isActive ? (
+                        {deceasedNationalNumbers.has(admin.nationalNumber) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedAdmin(admin);
+                              setIsDismissConfirmOpen(true);
+                            }}
+                            className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                            title="حذف سجل الفرع وتنظيف الصلاحيات"
+                          >
+                            <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                            <span>تنظيف السجل</span>
+                          </button>
+                        ) : admin.isActive ? (
                           <>
                             <button
                               type="button"
@@ -742,11 +800,23 @@ export default function OrganizationAdminsPage() {
                                 setSelectedAdmin(admin);
                                 setIsRelieveConfirmOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
-                              title="إعفاء من منصب الإدارة"
+                              className="px-2.5 py-1.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              title="إعفاء من منصب الإدارة فقط مع بقاء دور الموظف"
                             >
-                              <UserX className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              <UserX className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                               <span>إعفاء</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAdmin(admin);
+                                setIsDismissConfirmOpen(true);
+                              }}
+                              className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              title="فصل نهائي: سحب صلاحيتي المدير والموظف وحذف سجل الفرع"
+                            >
+                              <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              <span>فصل نهائي</span>
                             </button>
                           </>
                         ) : (
@@ -769,6 +839,18 @@ export default function OrganizationAdminsPage() {
                             >
                               <Edit3 className="w-3 h-3 text-[#0C4A4E] dark:text-[#BFE5DF]" />
                               <span>تعيين بفرع آخر</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAdmin(admin);
+                                setIsDismissConfirmOpen(true);
+                              }}
+                              className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              title="فصل نهائي: سحب صلاحيتي المدير والموظف وحذف سجل الفرع"
+                            >
+                              <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              <span>فصل نهائي</span>
                             </button>
                           </div>
                         )}
@@ -894,20 +976,50 @@ export default function OrganizationAdminsPage() {
                   </span>
 
                   {matchedCitizen && !matchedAdmin && (
-                    <div className="mt-2.5 p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/25 flex items-center justify-between">
+                    <div
+                      className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between ${
+                        matchedCitizen.personStatus === "متوفى"
+                          ? "bg-rose-500/10 border-rose-500/25"
+                          : "bg-emerald-500/10 border-emerald-500/25"
+                      }`}
+                    >
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        {matchedCitizen.personStatus === "متوفى" ? (
+                          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        )}
                         <div>
-                          <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                          <div
+                            className={`text-xs font-bold ${
+                              matchedCitizen.personStatus === "متوفى"
+                                ? "text-rose-800 dark:text-rose-200"
+                                : "text-emerald-800 dark:text-emerald-200"
+                            }`}
+                          >
                             {matchedCitizen.fullName}
                           </div>
-                          <div className="text-[10px] text-emerald-600 dark:text-emerald-300">
-                            {matchedCitizen.governorate} • {matchedCitizen.gender} • مسجل في السجل المركزي
+                          <div
+                            className={`text-[10px] ${
+                              matchedCitizen.personStatus === "متوفى"
+                                ? "text-rose-600 dark:text-rose-300"
+                                : "text-emerald-600 dark:text-emerald-300"
+                            }`}
+                          >
+                            {matchedCitizen.personStatus === "متوفى"
+                              ? "مسجل كمتوفى في السجل المدني — لا يمكن تكليفه كمدير"
+                              : `${matchedCitizen.governorate} • ${matchedCitizen.gender} • مسجل في السجل المركزي`}
                           </div>
                         </div>
                       </div>
-                      <span className="text-[10px] bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded font-bold">
-                        سجل موثق
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                          matchedCitizen.personStatus === "متوفى"
+                            ? "bg-rose-500/15 text-rose-800 dark:text-rose-200"
+                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                        }`}
+                      >
+                        {matchedCitizen.personStatus === "متوفى" ? "متوفى" : "سجل موثق"}
                       </span>
                     </div>
                   )}
@@ -979,7 +1091,12 @@ export default function OrganizationAdminsPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || !assignForm.branchId || !assignForm.nationalNumber}
+                    disabled={
+                      submitting ||
+                      !assignForm.branchId ||
+                      !assignForm.nationalNumber ||
+                      matchedCitizen?.personStatus === "متوفى"
+                    }
                     className="hw-coral-btn text-xs"
                   >
                     {submitting ? (
@@ -1170,6 +1287,83 @@ export default function OrganizationAdminsPage() {
                     </>
                   ) : (
                     <span>تأكيد الإعفاء</span>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isDismissConfirmOpen && selectedAdmin && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.22, ease: EASE_SMOOTH }}
+              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+            >
+              <div className="p-5 border-b border-rose-500/15 flex items-center gap-3 bg-rose-500/10 dark:bg-rose-950/35">
+                <div className="p-3 bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-lg">
+                  <UserMinus className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    تأكيد الفصل النهائي للمدير
+                  </h3>
+                  <p className="text-xs text-rose-700 dark:text-rose-300">
+                    إنهاء الخدمة الكامل وحذف الارتباط بالفرع
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-5 text-xs text-[#456A6D] dark:text-[#BFE5DF]/90 space-y-3">
+                <p>
+                  هل أنت متأكد من الفصل النهائي للمدير{" "}
+                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.fullName}</strong>{" "}
+                  من فرع{" "}
+                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.branchName}</strong>؟
+                </p>
+                <div className="p-3.5 bg-rose-500/10 rounded-xl border border-rose-500/25 text-rose-800 dark:text-rose-200 text-[11px] leading-relaxed space-y-1">
+                  <p className="font-bold">يترتب على هذا الإجراء بشكل فوري:</p>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    <li>إزالة صلاحيتي مدير الفرع والموظف معاً (يبقى الحساب بصفة مواطن فقط).</li>
+                    <li>حذف سجل ارتباطه بالفرع نهائياً من النظام.</li>
+                    <li>إبطال كافة رموز وجلسات الدخول النشطة فوراً.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#F1F6F4]/60 dark:bg-[#07383B]/60 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeDismissConfirmModal}
+                  disabled={submitting}
+                  className="hw-pill-btn px-4 py-2 text-xs disabled:opacity-50"
+                >
+                  تراجع
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleDismissAdmin}
+                  className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>جاري الفصل...</span>
+                    </>
+                  ) : (
+                    <span>تأكيد الفصل النهائي</span>
                   )}
                 </button>
               </div>

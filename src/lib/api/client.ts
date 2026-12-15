@@ -213,9 +213,9 @@ class ApiClient {
       throw new Error(translateBackendError(`HTTP ${res.status}`));
     }
 
-    let json: ApiResponse<T>;
+    let parsed: unknown;
     try {
-      json = JSON.parse(text);
+      parsed = JSON.parse(text);
     } catch {
       if (res.status === 401) {
         throw new Error("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.");
@@ -223,8 +223,34 @@ class ApiClient {
       throw new Error(translateBackendError(text || `HTTP ${res.status}`));
     }
 
+    if (typeof parsed === "string") {
+      if (!res.ok) {
+        throw new Error(translateBackendError(parsed || `HTTP ${res.status}`));
+      }
+      return {
+        isSuccess: true,
+        statusCode: res.status,
+        message: "OK",
+        data: parsed as unknown as T,
+      };
+    }
+
+    if (!parsed || typeof parsed !== "object") {
+      if (!res.ok) {
+        throw new Error(translateBackendError(`HTTP ${res.status}`));
+      }
+      return {
+        isSuccess: true,
+        statusCode: res.status,
+        message: "OK",
+        data: parsed as T,
+      };
+    }
+
+    const json = parsed as ApiResponse<T> & { title?: string; detail?: string };
+
     if (!res.ok || json.isSuccess === false) {
-      const msg = json.message || `HTTP ${res.status}`;
+      const msg = json.message || json.detail || json.title || `HTTP ${res.status}`;
       if (json.errors && Array.isArray(json.errors) && json.errors.length > 0) {
         const translatedErrors = json.errors
           .map((err) => translateBackendError(err))
@@ -271,10 +297,11 @@ class ApiClient {
       );
     }
 
+    const lowerEndpoint = endpoint.toLowerCase();
     const isAuthEndpoint =
-      endpoint.includes("/Auth/refresh-token") ||
-      endpoint.includes("/Auth/login") ||
-      endpoint.includes("/Auth/verify-device");
+      lowerEndpoint.includes("/auth/refresh-token") ||
+      lowerEndpoint.includes("/auth/login") ||
+      lowerEndpoint.includes("/auth/verify-device");
 
     if (res.status === 401 && !isRetry && !isAuthEndpoint) {
       const newToken = await this.refreshToken(usedToken ?? undefined);
