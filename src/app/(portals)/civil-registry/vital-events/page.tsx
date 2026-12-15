@@ -17,9 +17,16 @@ import {
   Eye,
   AlertCircle,
   Clock,
+  QrCode,
+  UserCheck,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
-import { apiGetActiveBranchesByOrganization, ServiceCenterBranchDto } from "@/lib/api/authService";
+import {
+  apiGetActiveBranchesByOrganization,
+  apiGetCitizenAccountStatus,
+  ServiceCenterBranchDto,
+} from "@/lib/api/authService";
+import { QrCodeModal } from "@/components/shared/QrCodeModal";
 import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import {
   BirthCertificateDto,
@@ -81,6 +88,18 @@ function VitalEventsContent() {
   const [deathModalOpen, setDeathModalOpen] = useState(false);
   const [selectedBirth, setSelectedBirth] = useState<BirthCertificateDto | null>(null);
   const [selectedDeath, setSelectedDeath] = useState<DeathCertificateDto | null>(null);
+  const [qrModalCert, setQrModalCert] = useState<{
+    title: string;
+    documentType: string;
+    documentNumber: string;
+    holderName: string;
+    qrPayload: string;
+  } | null>(null);
+  const [deceasedLookup, setDeceasedLookup] = useState<{
+    fullName: string;
+    accountStatus?: string | null;
+  } | null>(null);
+  const [lookingUpDeceased, setLookingUpDeceased] = useState(false);
 
   const showNotification = (type: "success" | "error" | "info", message: string) => {
     if (type === "success") {
@@ -118,6 +137,8 @@ function VitalEventsContent() {
 
   const openDeathModal = () => {
     setDeathForm(createEmptyDeathForm());
+    setDeceasedLookup(null);
+    setLookingUpDeceased(false);
     setModalError(null);
     setDeathModalOpen(true);
   };
@@ -125,7 +146,38 @@ function VitalEventsContent() {
   const closeDeathModal = () => {
     setDeathModalOpen(false);
     setDeathForm(createEmptyDeathForm());
+    setDeceasedLookup(null);
+    setLookingUpDeceased(false);
     setModalError(null);
+  };
+
+  const handleLookupDeceasedCivil = async (nid: string) => {
+    setDeathForm((prev) => ({ ...prev, nationalNumber: nid }));
+    if (nid.trim().length === 11) {
+      setLookingUpDeceased(true);
+      try {
+        const [citizen, statusRes] = await Promise.all([
+          civilRegistryService.searchCitizenByNationalId(nid.trim()).catch(() => null),
+          apiGetCitizenAccountStatus(nid.trim()).catch(() => null),
+        ]);
+        const fullName =
+          citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "") || "";
+        setDeceasedLookup(
+          fullName
+            ? {
+                fullName,
+                accountStatus: statusRes?.isSuccess ? statusRes.data?.status : null,
+              }
+            : null
+        );
+      } catch {
+        setDeceasedLookup(null);
+      } finally {
+        setLookingUpDeceased(false);
+      }
+    } else {
+      setDeceasedLookup(null);
+    }
   };
 
   const handleLookupFatherCivil = async (nid: string) => {
@@ -329,7 +381,10 @@ function VitalEventsContent() {
       const created = await civilRegistryService.issueDeathCertificate(cmd);
       setDeathCertificates((prev) => [created, ...prev]);
       closeDeathModal();
-      showNotification("success", `تم قيد واقعة الوفاة وإصدار الشهادة رقم [${created.certificateNumber}] بنجاح.`);
+      showNotification(
+        "success",
+        `تم قيد واقعة الوفاة وإصدار الشهادة رقم [${created.certificateNumber}] وتعليق الحساب والوثائق والصلاحيات المرتبطة تلقائياً.`
+      );
       setSelectedDeath(created);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "فشلت عملية تسجيل شهادة الوفاة.";
@@ -572,14 +627,32 @@ function VitalEventsContent() {
                         {b.hospitalName || "غير محدد"}
                       </td>
                       <td className="py-3.5 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedBirth(b)}
-                          className="hw-pill-btn !px-3.5 !py-1.5 text-xs mx-auto"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>عرض الشهادة</span>
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQrModalCert({
+                                title: "رمز التحقق لشهادة الميلاد",
+                                documentType: "شهادة ميلاد رسمية",
+                                documentNumber: b.certificateNumber,
+                                holderName: b.childFullName,
+                                qrPayload: b.verificationUrl || b.qrCodePayload || b.certificateNumber,
+                              })
+                            }
+                            className="hw-pill-btn !p-1.5"
+                            title="فحص رمز QR والتحقق الرسمي"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBirth(b)}
+                            className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>عرض الشهادة</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -646,14 +719,32 @@ function VitalEventsContent() {
                         {d.issuingBranchName || "فرع الأحوال المدنية"}
                       </td>
                       <td className="py-3.5 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDeath(d)}
-                          className="hw-pill-btn !px-3.5 !py-1.5 text-xs mx-auto"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>عرض الشهادة</span>
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQrModalCert({
+                                title: "رمز التحقق لشهادة الوفاة",
+                                documentType: "شهادة وفاة رسمية",
+                                documentNumber: d.certificateNumber,
+                                holderName: d.fullName,
+                                qrPayload: d.verificationUrl || d.qrCodePayload || d.certificateNumber,
+                              })
+                            }
+                            className="hw-pill-btn !p-1.5"
+                            title="فحص رمز QR والتحقق الرسمي"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDeath(d)}
+                            className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>عرض الشهادة</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -935,7 +1026,7 @@ function VitalEventsContent() {
 
               <form onSubmit={handleDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
                 <div className="bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-xl p-3.5 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
-                  تنبيه: يؤدي قيد الوفاة إلى تغيير حالة السجل إلى متوفى وإيقاف البطاقة الشخصية وجواز السفر تلقائياً.
+                  تنبيه هام: يؤدي قيد الوفاة وإصدار الشهادة إلى تحويل حالة المواطن إلى متوفى، وإيقاف البطاقة الشخصية وجواز السفر، وتعليق الحساب الرقمي وإلغاء جميع الجلسات والأجهزة الموثوقة، وإيقاف الحساب الوظيفي وسحب الصلاحيات الإدارية تلقائياً.
                 </div>
 
                 <div>
@@ -947,10 +1038,25 @@ function VitalEventsContent() {
                     required
                     maxLength={11}
                     value={deathForm.nationalNumber}
-                    onChange={(e) => setDeathForm({ ...deathForm, nationalNumber: e.target.value })}
+                    onChange={(e) => handleLookupDeceasedCivil(e.target.value)}
                     placeholder="01001000005"
                     className={`${inputCls} font-mono`}
                   />
+                  {lookingUpDeceased && (
+                    <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 flex items-center gap-1 font-medium">
+                      <Clock className="w-3 h-3 animate-spin" />
+                      <span>جارٍ التحقق من بيانات المواطن...</span>
+                    </div>
+                  )}
+                  {deceasedLookup && !lookingUpDeceased && (
+                    <div className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        المواطن: {deceasedLookup.fullName}
+                        {deceasedLookup.accountStatus ? ` (حالة الحساب: ${deceasedLookup.accountStatus})` : ""}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1138,22 +1244,42 @@ function VitalEventsContent() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-between items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="hw-coral-btn !px-5 !py-2.5"
+                  onClick={() => {
+                    const target = selectedBirth;
+                    setSelectedBirth(null);
+                    setQrModalCert({
+                      title: "رمز التحقق لشهادة الميلاد",
+                      documentType: "شهادة ميلاد رسمية",
+                      documentNumber: target.certificateNumber,
+                      holderName: target.childFullName,
+                      qrPayload: target.verificationUrl || target.qrCodePayload || target.certificateNumber,
+                    });
+                  }}
+                  className="hw-pill-btn !px-3.5 !py-2.5 text-xs"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span>طباعة الشهادة</span>
+                  <QrCode className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                  <span>رمز التحقق (QR)</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedBirth(null)}
-                  className="hw-pill-btn !px-4 !py-2.5 text-xs"
-                >
-                  إغلاق
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="hw-coral-btn !px-5 !py-2.5"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>طباعة الشهادة</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBirth(null)}
+                    className="hw-pill-btn !px-4 !py-2.5 text-xs"
+                  >
+                    إغلاق
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -1267,27 +1393,59 @@ function VitalEventsContent() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-between items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="hw-coral-btn !px-5 !py-2.5"
+                  onClick={() => {
+                    const target = selectedDeath;
+                    setSelectedDeath(null);
+                    setQrModalCert({
+                      title: "رمز التحقق لشهادة الوفاة",
+                      documentType: "شهادة وفاة رسمية",
+                      documentNumber: target.certificateNumber,
+                      holderName: target.fullName,
+                      qrPayload: target.verificationUrl || target.qrCodePayload || target.certificateNumber,
+                    });
+                  }}
+                  className="hw-pill-btn !px-3.5 !py-2.5 text-xs"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span>طباعة الشهادة</span>
+                  <QrCode className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                  <span>رمز التحقق (QR)</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDeath(null)}
-                  className="hw-pill-btn !px-4 !py-2.5 text-xs"
-                >
-                  إغلاق
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="hw-coral-btn !px-5 !py-2.5"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>طباعة الشهادة</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDeath(null)}
+                    className="hw-pill-btn !px-4 !py-2.5 text-xs"
+                  >
+                    إغلاق
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {qrModalCert && (
+        <QrCodeModal
+          isOpen={!!qrModalCert}
+          onClose={() => setQrModalCert(null)}
+          title={qrModalCert.title}
+          documentType={qrModalCert.documentType}
+          documentNumber={qrModalCert.documentNumber}
+          holderName={qrModalCert.holderName}
+          qrPayload={qrModalCert.qrPayload}
+        />
+      )}
     </div>
   );
 }

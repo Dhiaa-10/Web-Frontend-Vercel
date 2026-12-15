@@ -27,6 +27,7 @@ export interface CitizenCivilRecord {
   district: string;
   addressDetails: string;
   photoUrl: string;
+  photoUpdatedAt?: string | null;
   personStatus: PersonStatus;
   accountStatus: AccountStatus;
   phoneNumber: string;
@@ -36,6 +37,7 @@ export interface CitizenCivilRecord {
   idCardIssueDate?: string;
   idCardExpiryDate?: string;
   qrPayload?: string;
+  verificationUrl?: string | null;
   createdAt: string;
   activatedAt?: string;
 }
@@ -91,6 +93,8 @@ export interface VitalEvent {
   status: "Registered" | "Verified" | "Archived";
   approvedByOfficer: string;
   documentPhotoUrl?: string;
+  qrCodePayload?: string | null;
+  verificationUrl?: string | null;
 }
 
 export interface CivilRegistryMetrics {
@@ -188,6 +192,8 @@ export interface BirthCertificateDto {
   motherFullName: string;
   hospitalBranchId: string;
   hospitalName: string;
+  qrCodePayload?: string | null;
+  verificationUrl?: string | null;
   createdAt: string;
 }
 
@@ -234,6 +240,8 @@ export interface DeathCertificateDto {
   hospitalName: string;
   issuingBranchId: string;
   issuingBranchName: string;
+  qrCodePayload?: string | null;
+  verificationUrl?: string | null;
   createdAt: string;
 }
 
@@ -258,12 +266,14 @@ export interface NationalIdCardDto {
   personId: string;
   nationalNumber: string;
   fullName: string;
-  photoUrl?: string;
+  photoUrl?: string | null;
+  photoUpdatedAt?: string | null;
   issuingBranchId: string;
   branchName: string;
   issueDate: string;
   expiryDate: string;
-  qrCodePayload?: string;
+  qrCodePayload?: string | null;
+  verificationUrl?: string | null;
   status: "Active" | "Expired" | "Suspended" | "Lost" | string;
   createdAt: string;
   dateOfBirth?: string;
@@ -361,7 +371,8 @@ export interface FamilyDto {
   branchName: string;
   issueDate: string;
   expiryDate: string;
-  qrCodePayload?: string;
+  qrCodePayload?: string | null;
+  verificationUrl?: string | null;
   status: "Active" | "Expired" | "Suspended" | string;
   createdAt: string;
   members: FamilyMemberDto[];

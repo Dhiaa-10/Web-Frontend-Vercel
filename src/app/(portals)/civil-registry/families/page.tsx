@@ -1775,7 +1775,7 @@ function FamiliesContent() {
           documentType="البطاقة العائلية الرسمية"
           documentNumber={qrModalFamily.familyNumber}
           holderName={qrModalFamily.headOfFamilyFullName}
-          qrPayload={qrModalFamily.qrCodePayload || qrModalFamily.familyNumber}
+          qrPayload={qrModalFamily.verificationUrl || qrModalFamily.qrCodePayload || qrModalFamily.familyNumber}
         />
       )}
     </div>

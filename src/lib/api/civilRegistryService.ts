@@ -184,7 +184,11 @@ class CivilRegistryService {
 
   public async issueNationalIdCard(command: IssueNationalIdCardCommand): Promise<NationalIdCardDto> {
     try {
-      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards", command);
+      const payload: IssueNationalIdCardCommand = {
+        ...command,
+        photoUrl: command.photoUrl?.trim() || undefined,
+      };
+      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards", payload);
       return res.data!;
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
@@ -193,7 +197,11 @@ class CivilRegistryService {
 
   public async renewNationalIdCard(command: RenewNationalIdCardCommand): Promise<NationalIdCardDto> {
     try {
-      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards/renew", command);
+      const payload: RenewNationalIdCardCommand = {
+        ...command,
+        photoUrl: command.photoUrl?.trim() || undefined,
+      };
+      const res = await apiClient.post<NationalIdCardDto>("/api/v1/national-id-cards/renew", payload);
       return res.data!;
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
@@ -202,7 +210,11 @@ class CivilRegistryService {
 
   public async updatePersonData(command: UpdatePersonDataCommand): Promise<NationalIdCardDto> {
     try {
-      const res = await apiClient.put<NationalIdCardDto>("/api/v1/national-id-cards/person-data", command);
+      const payload: UpdatePersonDataCommand = {
+        ...command,
+        photoUrl: command.photoUrl?.trim() || undefined,
+      };
+      const res = await apiClient.put<NationalIdCardDto>("/api/v1/national-id-cards/person-data", payload);
       return res.data!;
     } catch (err: unknown) {
       throw new Error(translateBackendError(err instanceof Error ? err.message : String(err)));
@@ -321,6 +333,7 @@ class CivilRegistryService {
           district: card.district || "—",
           addressDetails: card.addressDetails || "",
           photoUrl: card.photoUrl ? filesService.getFullUrl(card.photoUrl) : "",
+          photoUpdatedAt: card.photoUpdatedAt,
           personStatus: "Active",
           accountStatus: "PendingActivation",
           phoneNumber: "",
@@ -328,6 +341,8 @@ class CivilRegistryService {
           biometricRegistered: true,
           idCardIssueDate: card.issueDate,
           idCardExpiryDate: card.expiryDate,
+          qrPayload: card.qrCodePayload || undefined,
+          verificationUrl: card.verificationUrl ?? null,
           createdAt: card.createdAt,
         };
       }
@@ -358,6 +373,7 @@ class CivilRegistryService {
       district: c.district || "—",
       addressDetails: c.addressDetails || "",
       photoUrl: c.photoUrl ? filesService.getFullUrl(c.photoUrl) : "",
+      photoUpdatedAt: c.photoUpdatedAt,
       personStatus: "Active",
       accountStatus: "Active",
       phoneNumber: "",
@@ -365,6 +381,8 @@ class CivilRegistryService {
       biometricRegistered: true,
       idCardIssueDate: c.issueDate,
       idCardExpiryDate: c.expiryDate,
+      qrPayload: c.qrCodePayload || undefined,
+      verificationUrl: c.verificationUrl ?? null,
       createdAt: c.createdAt,
     }));
 
@@ -531,6 +549,8 @@ class CivilRegistryService {
         district: "—",
         status: "Verified" as const,
         approvedByOfficer: "معتمد إلكترونياً",
+        qrCodePayload: b.qrCodePayload ?? null,
+        verificationUrl: b.verificationUrl ?? null,
       })),
       ...deaths.map((d) => ({
         id: d.id,
@@ -549,6 +569,8 @@ class CivilRegistryService {
         causeOfDeath: d.causeOfDeath,
         status: "Verified" as const,
         approvedByOfficer: d.issuingBranchName || "معتمد إلكترونياً",
+        qrCodePayload: d.qrCodePayload ?? null,
+        verificationUrl: d.verificationUrl ?? null,
       })),
     ];
 
