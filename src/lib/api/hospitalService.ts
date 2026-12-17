@@ -2,6 +2,8 @@ import { apiClient } from "./client";
 import { translateBackendError } from "@/lib/utils/errorTranslator";
 import { filesService } from "./filesService";
 import { formatBloodGroupDisplay } from "./citizenMappers";
+import { serviceRequestsService } from "./serviceRequestsService";
+import { ServiceRequestDto } from "@/types/serviceRequests";
 import {
   MedicalRecord,
   HospitalDashboardMetrics,
@@ -9,6 +11,10 @@ import {
   AddOperationDto,
   AddChronicDiseaseDto,
   ToggleVisibilityDto,
+  HospitalBirthCertificatePayload,
+  HospitalDeathCertificatePayload,
+  SubmitHospitalBirthNotificationRequest,
+  SubmitHospitalDeathNotificationRequest,
 } from "@/types/hospitals";
 
 function normalizeMedicalRecord(rec: MedicalRecord): MedicalRecord {
@@ -38,6 +44,8 @@ export interface IHospitalService {
   addOperation(dto: AddOperationDto): Promise<MedicalRecord>;
   addChronicDisease(dto: AddChronicDiseaseDto): Promise<MedicalRecord>;
   toggleRecordVisibility(dto: ToggleVisibilityDto): Promise<MedicalRecord>;
+  submitBirthNotification(req: SubmitHospitalBirthNotificationRequest): Promise<ServiceRequestDto>;
+  submitDeathNotification(req: SubmitHospitalDeathNotificationRequest): Promise<ServiceRequestDto>;
 }
 
 class HttpHospitalService implements IHospitalService {
@@ -116,6 +124,58 @@ class HttpHospitalService implements IHospitalService {
         `PATCH /api/hospitals/records/${dto.recordId}/visibility — ${msg}`
       );
     }
+  }
+
+  async submitBirthNotification(
+    req: SubmitHospitalBirthNotificationRequest
+  ): Promise<ServiceRequestDto> {
+    const p = req.payload;
+    const requestDataJson: HospitalBirthCertificatePayload = {
+      fatherNationalNumber: p.fatherNationalNumber.trim(),
+      motherNationalNumber: p.motherNationalNumber.trim(),
+      firstName: p.firstName.trim(),
+      dateOfBirth: p.dateOfBirth,
+      placeOfBirth: p.placeOfBirth.trim(),
+      gender: p.gender,
+      bloodGroup: p.bloodGroup,
+      governorate: p.governorate.trim(),
+      district: p.district.trim(),
+      addressDetails: p.addressDetails.trim(),
+      hospitalBranchId: p.hospitalBranchId,
+      familyId: p.familyId,
+      issuingBranchId: p.issuingBranchId,
+      ...(p.issueDate ? { issueDate: p.issueDate } : {}),
+    };
+
+    return serviceRequestsService.createRequestOnBehalf({
+      nationalNumber: requestDataJson.fatherNationalNumber,
+      serviceTypeId: req.serviceTypeId,
+      branchId: requestDataJson.issuingBranchId,
+      requestDataJson,
+    });
+  }
+
+  async submitDeathNotification(
+    req: SubmitHospitalDeathNotificationRequest
+  ): Promise<ServiceRequestDto> {
+    const p = req.payload;
+    const placeOfDeath = p.placeOfDeath?.trim();
+    const causeOfDeath = p.causeOfDeath?.trim();
+    const requestDataJson: HospitalDeathCertificatePayload = {
+      nationalNumber: p.nationalNumber.trim(),
+      hospitalBranchId: p.hospitalBranchId,
+      issuingBranchId: p.issuingBranchId,
+      deathDate: p.deathDate,
+      ...(placeOfDeath ? { placeOfDeath } : {}),
+      ...(causeOfDeath ? { causeOfDeath } : {}),
+    };
+
+    return serviceRequestsService.createRequestOnBehalf({
+      nationalNumber: requestDataJson.nationalNumber,
+      serviceTypeId: req.serviceTypeId,
+      branchId: requestDataJson.issuingBranchId,
+      requestDataJson,
+    });
   }
 }
 

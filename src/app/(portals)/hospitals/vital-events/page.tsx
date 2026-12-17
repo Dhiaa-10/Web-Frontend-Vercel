@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { hospitalService } from "@/lib/api/hospitalService";
 import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
 import {
   apiGetActiveBranchesByOrganization,
@@ -15,6 +16,7 @@ import {
   VitalEvent,
   CitizenCivilRecord,
   FamilyMemberDto,
+  BLOOD_GROUP_OPTIONS,
   GENDER_LABELS,
   MARITAL_STATUS_LABELS,
 } from "@/types/civilRegistry";
@@ -51,6 +53,26 @@ const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
 const INPUT_CLS =
   "w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A] dark:placeholder:text-[#93B4B1] focus:outline-none focus:ring-2 focus:ring-[#147A77] text-xs transition";
+
+const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "");
+}
+
+function cleanAddressValue(val?: string | null): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === "—" || trimmed === "غير محدد") return "";
+  return trimmed;
+}
+
+function getTodayUtcIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 function CitizenPreviewStrip({
   citizen,
@@ -128,36 +150,27 @@ function CitizenPreviewStrip({
 }
 
 const EMPTY_BIRTH_FORM = {
-  fatherNationalId: "",
-  motherNationalId: "",
-  childFullName: "",
+  fatherNationalNumber: "",
+  motherNationalNumber: "",
+  firstName: "",
   dateOfBirth: "",
+  placeOfBirth: "",
   gender: "",
   bloodGroup: "",
-  birthWeight: "",
-  deliveryType: "",
-  doctorName: "",
-  hospitalName: "",
   governorate: "",
   district: "",
   addressDetails: "",
-  notes: "",
 };
 
 const EMPTY_DEATH_FORM = {
-  deceasedNationalId: "",
+  nationalNumber: "",
   deathDate: "",
+  placeOfDeath: "",
   causeOfDeath: "",
-  department: "",
-  certifyingDoctor: "",
-  hospitalName: "",
-  governorate: "",
-  district: "",
-  notes: "",
 };
 
 export default function HospitalVitalEventsPage() {
-  const { user } = useAuth();
+  const { user, isInitialized } = useAuth();
   const { toast } = useNotification();
   const [activeTab, setActiveTab] = useState<"birth" | "death" | "history">("birth");
   const [recentEvents, setRecentEvents] = useState<VitalEvent[]>([]);
@@ -167,8 +180,12 @@ export default function HospitalVitalEventsPage() {
   const [civilServiceTypes, setCivilServiceTypes] = useState<ServiceTypeDto[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const defaultHospitalPlace =
+    user.agency === "المستشفيات" && user.branchName ? user.branchName.trim().slice(0, 100) : "";
+
   // API bloodGroup codes are 1-based (1=O+ .. 8=AB-)
   const [birthForm, setBirthForm] = useState({ ...EMPTY_BIRTH_FORM });
+  const [placeOfBirthTouched, setPlaceOfBirthTouched] = useState(false);
   const [fatherName, setFatherName] = useState<string>("");
   const [motherName, setMotherName] = useState<string>("");
   const [fatherCitizen, setFatherCitizen] = useState<CitizenCivilRecord | null>(null);
@@ -179,13 +196,34 @@ export default function HospitalVitalEventsPage() {
   const [isLookingUpMother, setIsLookingUpMother] = useState(false);
 
   const [deathForm, setDeathForm] = useState({ ...EMPTY_DEATH_FORM });
+  const [placeOfDeathTouched, setPlaceOfDeathTouched] = useState(false);
   const [deceasedName, setDeceasedName] = useState<string>("");
   const [qrModalEvent, setQrModalEvent] = useState<VitalEvent | null>(null);
   const [deceasedCitizen, setDeceasedCitizen] = useState<CitizenCivilRecord | null>(null);
   const [isLookingUpDeceased, setIsLookingUpDeceased] = useState(false);
 
+  const todayUtcIso = getTodayUtcIso();
+
+  useEffect(() => {
+    if (!isInitialized || !defaultHospitalPlace) return;
+    setBirthForm((prev) =>
+      !placeOfBirthTouched && !prev.placeOfBirth
+        ? { ...prev, placeOfBirth: defaultHospitalPlace }
+        : prev
+    );
+    setDeathForm((prev) =>
+      !placeOfDeathTouched && !prev.placeOfDeath
+        ? { ...prev, placeOfDeath: defaultHospitalPlace }
+        : prev
+    );
+  }, [isInitialized, defaultHospitalPlace, placeOfBirthTouched, placeOfDeathTouched]);
+
   const resetBirthForm = () => {
-    setBirthForm({ ...EMPTY_BIRTH_FORM });
+    setBirthForm({
+      ...EMPTY_BIRTH_FORM,
+      placeOfBirth: defaultHospitalPlace,
+    });
+    setPlaceOfBirthTouched(false);
     setFatherName("");
     setMotherName("");
     setFatherCitizen(null);
@@ -195,7 +233,11 @@ export default function HospitalVitalEventsPage() {
   };
 
   const resetDeathForm = () => {
-    setDeathForm({ ...EMPTY_DEATH_FORM });
+    setDeathForm({
+      ...EMPTY_DEATH_FORM,
+      placeOfDeath: defaultHospitalPlace,
+    });
+    setPlaceOfDeathTouched(false);
     setDeceasedName("");
     setDeceasedCitizen(null);
   };
@@ -263,11 +305,14 @@ export default function HospitalVitalEventsPage() {
     [displayedEvents]
   );
 
+  // Lookup Mother — NID must be 11 digits (falls back to citizen-status if person has no ID card)
   const handleLookupMother = async (nid: string) => {
-    const cleanNid = nid.replace(/\D/g, "");
-    setBirthForm((prev) => ({ ...prev, motherNationalId: cleanNid }));
+    const cleanNid = normalizeDigits(nid).slice(0, 11);
+    setBirthForm((prev) => ({ ...prev, motherNationalNumber: cleanNid }));
     if (cleanNid.length === 11) {
       setIsLookingUpMother(true);
+      setMotherCitizen(null);
+      setMotherName("");
       try {
         const [citizen, statusRes] = await Promise.all([
           civilRegistryService.lookupCitizenFull(cleanNid).catch(() => null),
@@ -277,16 +322,6 @@ export default function HospitalVitalEventsPage() {
           citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "");
         setMotherCitizen(citizen);
         setMotherName(resolvedName || "رقم غير مسجل في السجل المدني");
-        if (citizen) {
-          setBirthForm((prev) => ({
-            ...prev,
-            governorate: prev.governorate || citizen.governorate || "",
-            district: prev.district || citizen.district || "",
-            addressDetails: prev.addressDetails || citizen.addressDetails || "",
-            hospitalName: prev.hospitalName || user.branchName || "",
-            doctorName: prev.doctorName || user.fullName || "",
-          }));
-        }
       } catch (err) {
         console.error("Error looking up mother:", err);
       } finally {
@@ -297,11 +332,17 @@ export default function HospitalVitalEventsPage() {
       setMotherCitizen(null);
     }
   };
+
+  // Lookup Father — NID must be 11 digits (falls back to citizen-status if person has no ID card)
   const handleLookupFather = async (nid: string) => {
-    const cleanNid = nid.replace(/\D/g, "");
-    setBirthForm((prev) => ({ ...prev, fatherNationalId: cleanNid }));
+    const cleanNid = normalizeDigits(nid).slice(0, 11);
+    setBirthForm((prev) => ({ ...prev, fatherNationalNumber: cleanNid }));
     if (cleanNid.length === 11) {
       setIsLookingUpFather(true);
+      setFatherCitizen(null);
+      setFatherName("");
+      setFatherFamily(null);
+      setFatherFamilyWives([]);
       try {
         const [citizen, statusRes, families] = await Promise.all([
           civilRegistryService.lookupCitizenFull(cleanNid).catch(() => null),
@@ -313,17 +354,6 @@ export default function HospitalVitalEventsPage() {
         setFatherCitizen(citizen);
         setFatherName(resolvedName || "رقم غير مسجل في السجل المدني");
 
-        if (citizen) {
-          setBirthForm((prev) => ({
-            ...prev,
-            governorate: citizen.governorate || prev.governorate,
-            district: citizen.district || prev.district,
-            addressDetails: citizen.addressDetails || prev.addressDetails,
-            hospitalName: prev.hospitalName || user.branchName || "",
-            doctorName: prev.doctorName || user.fullName || "",
-          }));
-        }
-
         const fam = families.find((f) => f.headOfFamilyNationalNumber?.trim() === cleanNid);
         setFatherFamily(fam ? { id: fam.id, familyNumber: fam.familyNumber } : null);
 
@@ -333,9 +363,6 @@ export default function HospitalVitalEventsPage() {
             (m) => m.relationshipType === "Wife" && m.status === "Active"
           );
           setFatherFamilyWives(activeWives);
-          if (activeWives.length === 1 && !birthForm.motherNationalId) {
-            await handleLookupMother(activeWives[0].nationalNumber);
-          }
         } else {
           setFatherFamilyWives([]);
         }
@@ -352,11 +379,25 @@ export default function HospitalVitalEventsPage() {
     }
   };
 
+  const applyCitizenAddress = (citizen: CitizenCivilRecord) => {
+    const gov = cleanAddressValue(citizen.governorate).slice(0, 50);
+    const dist = cleanAddressValue(citizen.district).slice(0, 50);
+    const addr = cleanAddressValue(citizen.addressDetails).slice(0, 200);
+    setBirthForm((prev) => ({
+      ...prev,
+      governorate: gov || prev.governorate,
+      district: dist || prev.district,
+      addressDetails: addr || prev.addressDetails,
+    }));
+  };
+
   const handleLookupDeceased = async (nid: string) => {
-    const cleanNid = nid.replace(/\D/g, "");
-    setDeathForm((prev) => ({ ...prev, deceasedNationalId: cleanNid }));
+    const cleanNid = normalizeDigits(nid).slice(0, 11);
+    setDeathForm((prev) => ({ ...prev, nationalNumber: cleanNid }));
     if (cleanNid.length === 11) {
       setIsLookingUpDeceased(true);
+      setDeceasedCitizen(null);
+      setDeceasedName("");
       try {
         const [citizen, statusRes] = await Promise.all([
           civilRegistryService.lookupCitizenFull(cleanNid).catch(() => null),
@@ -366,15 +407,6 @@ export default function HospitalVitalEventsPage() {
           citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "");
         setDeceasedCitizen(citizen);
         setDeceasedName(resolvedName || "رقم غير مسجل في السجل المدني");
-        if (citizen) {
-          setDeathForm((prev) => ({
-            ...prev,
-            governorate: citizen.governorate || prev.governorate,
-            district: citizen.district || prev.district,
-            hospitalName: prev.hospitalName || user.branchName || "",
-            certifyingDoctor: prev.certifyingDoctor || user.fullName || "",
-          }));
-        }
       } catch (err) {
         console.error("Error looking up deceased:", err);
       } finally {
@@ -388,38 +420,88 @@ export default function HospitalVitalEventsPage() {
 
   const handleSubmitBirth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !birthForm.fatherNationalId ||
-      !birthForm.motherNationalId ||
-      !birthForm.childFullName ||
-      !birthForm.gender ||
-      !birthForm.dateOfBirth ||
-      birthForm.bloodGroup === "" ||
-      !birthForm.governorate.trim() ||
-      !birthForm.district.trim() ||
-      !birthForm.addressDetails.trim()
-    ) {
-      showToast("يرجى ملء كافة بيانات المولود والأبوين والعنوان المطلوبة", "error");
+
+    const fatherNid = birthForm.fatherNationalNumber.trim();
+    const motherNid = birthForm.motherNationalNumber.trim();
+    const firstName = birthForm.firstName.trim();
+    const placeOfBirth = birthForm.placeOfBirth.trim();
+    const governorate = birthForm.governorate.trim();
+    const district = birthForm.district.trim();
+    const addressDetails = birthForm.addressDetails.trim();
+    const genderNum = Number(birthForm.gender);
+    const bloodGroupNum = Number(birthForm.bloodGroup);
+
+    if (!/^\d{11}$/.test(fatherNid)) {
+      showToast("الرقم الوطني للأب مطلوب ويجب أن يتكون من 11 رقماً.", "error");
       return;
     }
-    if (!user.branchId) {
+    if (!/^\d{11}$/.test(motherNid)) {
+      showToast("الرقم الوطني للأم مطلوب ويجب أن يتكون من 11 رقماً.", "error");
+      return;
+    }
+    if (fatherNid === motherNid) {
+      showToast("لا يمكن أن يتطابق الرقم الوطني للأم مع الرقم الوطني للأب.", "error");
+      return;
+    }
+    if (fatherCitizen?.personStatus === "Deceased") {
+      showToast("لا يمكن تسجيل واقعة ولادة لأب مسجل كمتوفى.", "error");
+      return;
+    }
+    if (!firstName || firstName.length > 50) {
+      showToast("الاسم الأول للمولود مطلوب وبحد أقصى 50 حرفاً.", "error");
+      return;
+    }
+    if (genderNum !== 1 && genderNum !== 2) {
+      showToast("يرجى اختيار جنس المولود.", "error");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthForm.dateOfBirth)) {
+      showToast("يرجى إدخال تاريخ ميلاد صحيح بصيغة YYYY-MM-DD.", "error");
+      return;
+    }
+    if (birthForm.dateOfBirth > getTodayUtcIso()) {
+      showToast("تاريخ الميلاد لا يمكن أن يكون في المستقبل.", "error");
+      return;
+    }
+    if (!placeOfBirth || placeOfBirth.length > 100) {
+      showToast("مكان الولادة مطلوب وبحد أقصى 100 حرف.", "error");
+      return;
+    }
+    if (!Number.isInteger(bloodGroupNum) || bloodGroupNum < 1 || bloodGroupNum > 8) {
+      showToast("يرجى اختيار فصيلة دم صالحة للمولود.", "error");
+      return;
+    }
+    if (!governorate || governorate.length > 50) {
+      showToast("المحافظة مطلوبة وبحد أقصى 50 حرفاً.", "error");
+      return;
+    }
+    if (!district || district.length > 50) {
+      showToast("المديرية مطلوبة وبحد أقصى 50 حرفاً.", "error");
+      return;
+    }
+    if (!addressDetails || addressDetails.length > 200) {
+      showToast("تفاصيل العنوان مطلوبة وبحد أقصى 200 حرف.", "error");
+      return;
+    }
+    if (!user.branchId || !GUID_REGEX.test(user.branchId)) {
       showToast("لم يتم تحديد فرع المستشفى من الجلسة الحالية. يرجى تسجيل الدخول مجدداً.", "error");
       return;
     }
-
-    const civilIssuingBranchId =
-      targetCivilBranchId || civilBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000001";
+    if (!targetCivilBranchId || !GUID_REGEX.test(targetCivilBranchId)) {
+      showToast("يرجى اختيار فرع الأحوال المدنية المستلم للطلب.", "error");
+      return;
+    }
 
     let resolvedFamilyId = fatherFamily?.id;
     if (!resolvedFamilyId) {
       const families = await civilRegistryService.getFamilies().catch(() => []);
       const match = families.find(
-        (f) => f.headOfFamilyNationalNumber?.trim() === birthForm.fatherNationalId.trim()
+        (f) => f.headOfFamilyNationalNumber?.trim() === fatherNid
       );
       if (match) resolvedFamilyId = match.id;
     }
 
-    if (!resolvedFamilyId) {
+    if (!resolvedFamilyId || !GUID_REGEX.test(resolvedFamilyId)) {
       showToast(
         "لم يتم العثور على قيد عائلي نشط للأب. يشترط السجل المدني وجود بطاقة عائلية سارية لإصدار بلاغ الولادة.",
         "error"
@@ -437,35 +519,29 @@ export default function HospitalVitalEventsPage() {
 
     try {
       setIsSubmitting(true);
-      await serviceRequestsService.createRequestOnBehalf({
-        nationalNumber: birthForm.fatherNationalId.trim(),
+      await hospitalService.submitBirthNotification({
         serviceTypeId: birthServiceType.id,
-        branchId: civilIssuingBranchId,
-        requestDataJson: {
-          fatherNationalNumber: birthForm.fatherNationalId.trim(),
-          motherNationalNumber: birthForm.motherNationalId.trim(),
-          firstName: birthForm.childFullName.trim(),
+        payload: {
+          fatherNationalNumber: fatherNid,
+          motherNationalNumber: motherNid,
+          firstName,
           dateOfBirth: birthForm.dateOfBirth,
-          placeOfBirth: birthForm.hospitalName.trim() || user.branchName || "المستشفى",
-          gender: birthForm.gender === "ذكر" ? 1 : 2,
-          bloodGroup: Number(birthForm.bloodGroup),
-          governorate: birthForm.governorate.trim(),
-          district: birthForm.district.trim(),
-          addressDetails: birthForm.addressDetails.trim(),
+          placeOfBirth,
+          gender: genderNum as 1 | 2,
+          bloodGroup: bloodGroupNum as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+          governorate,
+          district,
+          addressDetails,
           hospitalBranchId: user.branchId,
           familyId: resolvedFamilyId,
-          issuingBranchId: civilIssuingBranchId,
-          doctorName: birthForm.doctorName.trim() || undefined,
-          birthWeight: birthForm.birthWeight ? Number(birthForm.birthWeight) : undefined,
-          deliveryType: birthForm.deliveryType || undefined,
-          notes: birthForm.notes.trim() || undefined,
+          issuingBranchId: targetCivilBranchId,
         },
       });
 
       const targetBranchName =
-        civilBranches.find((b) => b.id === civilIssuingBranchId)?.branchName || "الأحوال المدنية";
+        civilBranches.find((b) => b.id === targetCivilBranchId)?.branchName || "الأحوال المدنية";
       showToast(
-        `تم إرسال بلاغ الولادة كطلب رسمي إلى (${targetBranchName}) للمراجعة والاعتماد وإصدار شهادة الميلاد للمولود: ${birthForm.childFullName}.`
+        `تم إرسال بلاغ الولادة كطلب رسمي إلى (${targetBranchName}) للمراجعة والاعتماد وإصدار شهادة الميلاد للمولود: ${firstName}.`
       );
       resetBirthForm();
       loadRecentEvents();
@@ -480,23 +556,40 @@ export default function HospitalVitalEventsPage() {
 
   const handleSubmitDeath = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      !deathForm.deceasedNationalId ||
-      !deathForm.deathDate ||
-      !deathForm.causeOfDeath.trim() ||
-      !deathForm.governorate.trim() ||
-      !deathForm.district.trim()
-    ) {
-      showToast("يرجى تعبئة كافة الحقول المطلوبة الخاصة بواقعة الوفاة", "error");
+
+    const nationalNumber = deathForm.nationalNumber.trim();
+    const placeOfDeath = deathForm.placeOfDeath.trim();
+    const causeOfDeath = deathForm.causeOfDeath.trim();
+
+    if (!/^\d{11}$/.test(nationalNumber)) {
+      showToast("الرقم الوطني للمتوفى مطلوب ويجب أن يتكون من 11 رقماً.", "error");
       return;
     }
-    if (!user.branchId) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deathForm.deathDate)) {
+      showToast("يرجى إدخال تاريخ وفاة صحيح بصيغة YYYY-MM-DD.", "error");
+      return;
+    }
+    if (deathForm.deathDate > getTodayUtcIso()) {
+      showToast("تاريخ الوفاة لا يمكن أن يكون في المستقبل.", "error");
+      return;
+    }
+    if (placeOfDeath.length > 200) {
+      showToast("مكان الوفاة يجب ألا يتجاوز 200 حرف.", "error");
+      return;
+    }
+    if (causeOfDeath.length > 500) {
+      showToast("سبب الوفاة يجب ألا يتجاوز 500 حرف.", "error");
+      return;
+    }
+    if (!user.branchId || !GUID_REGEX.test(user.branchId)) {
       showToast("لم يتم تحديد فرع المستشفى من الجلسة الحالية. يرجى تسجيل الدخول مجدداً.", "error");
       return;
     }
+    if (!targetCivilBranchId || !GUID_REGEX.test(targetCivilBranchId)) {
+      showToast("يرجى اختيار فرع الأحوال المدنية المستلم لإخطار الوفاة.", "error");
+      return;
+    }
 
-    const civilIssuingBranchId =
-      targetCivilBranchId || civilBranches[0]?.id || "018f7d9a-2000-7000-8000-000000000001";
     const deathServiceType = civilServiceTypes.find(
       (s) => s.code === "DEATH_CERTIFICATE_REGISTRATION"
     );
@@ -507,33 +600,22 @@ export default function HospitalVitalEventsPage() {
 
     try {
       setIsSubmitting(true);
-      const placeParts = [
-        deathForm.hospitalName.trim() || user.branchName || "",
-        deathForm.department.trim(),
-      ].filter(Boolean);
-
-      await serviceRequestsService.createRequestOnBehalf({
-        nationalNumber: deathForm.deceasedNationalId.trim(),
+      await hospitalService.submitDeathNotification({
         serviceTypeId: deathServiceType.id,
-        branchId: civilIssuingBranchId,
-        requestDataJson: {
-          nationalNumber: deathForm.deceasedNationalId.trim(),
+        payload: {
+          nationalNumber,
           hospitalBranchId: user.branchId,
-          issuingBranchId: civilIssuingBranchId,
+          issuingBranchId: targetCivilBranchId,
           deathDate: deathForm.deathDate,
-          placeOfDeath: placeParts.join(" - ") || "المستشفى",
-          causeOfDeath: deathForm.causeOfDeath.trim(),
-          governorate: deathForm.governorate.trim(),
-          district: deathForm.district.trim(),
-          certifyingDoctor: deathForm.certifyingDoctor.trim() || undefined,
-          notes: deathForm.notes.trim() || undefined,
+          ...(placeOfDeath ? { placeOfDeath } : {}),
+          ...(causeOfDeath ? { causeOfDeath } : {}),
         },
       });
 
       const targetBranchName =
-        civilBranches.find((b) => b.id === civilIssuingBranchId)?.branchName || "الأحوال المدنية";
+        civilBranches.find((b) => b.id === targetCivilBranchId)?.branchName || "الأحوال المدنية";
       showToast(
-        `تم إرسال إخطار الوفاة كطلب رسمي إلى (${targetBranchName}) لاعتماده وإصدار شهادة الوفاة للمواطن (${deathForm.deceasedNationalId}).`
+        `تم إرسال إخطار الوفاة كطلب رسمي إلى (${targetBranchName}) لاعتماده وإصدار شهادة الوفاة للمواطن (${nationalNumber}).`
       );
       resetDeathForm();
       loadRecentEvents();
@@ -707,9 +789,11 @@ export default function HospitalVitalEventsPage() {
                       <input
                         type="text"
                         required
+                        inputMode="numeric"
+                        minLength={11}
                         maxLength={11}
-                        placeholder="مثال: 01010000001"
-                        value={birthForm.fatherNationalId}
+                        placeholder="أدخل 11 رقماً"
+                        value={birthForm.fatherNationalNumber}
                         onChange={(e) => handleLookupFather(e.target.value)}
                         className={`${INPUT_CLS} font-mono`}
                       />
@@ -772,9 +856,11 @@ export default function HospitalVitalEventsPage() {
                       <input
                         type="text"
                         required
+                        inputMode="numeric"
+                        minLength={11}
                         maxLength={11}
-                        placeholder="مثال: 01010000002"
-                        value={birthForm.motherNationalId}
+                        placeholder="أدخل 11 رقماً"
+                        value={birthForm.motherNationalNumber}
                         onChange={(e) => handleLookupMother(e.target.value)}
                         className={`${INPUT_CLS} font-mono`}
                       />
@@ -801,16 +887,33 @@ export default function HospitalVitalEventsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div className="md:col-span-2">
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      اسم المولود (رباعي متبوعاً بلقب العائلة) *
+                      الاسم الأول للمولود *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="الاسم الرباعي مع اللقب"
-                      value={birthForm.childFullName}
-                      onChange={(e) => setBirthForm({ ...birthForm, childFullName: e.target.value })}
+                      maxLength={50}
+                      placeholder="الاسم الأول فقط (بحد أقصى 50 حرفاً)"
+                      value={birthForm.firstName}
+                      onChange={(e) => setBirthForm({ ...birthForm, firstName: e.target.value })}
                       className={INPUT_CLS}
                     />
+                    <p className="mt-1 text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                      يُكتب الاسم الأول فقط؛ يُضاف اسم الأب والجد واللقب تلقائياً من سجل الأب في السجل المدني.
+                    </p>
+                    {birthForm.firstName.trim() && fatherCitizen && (
+                      <p className="mt-1 text-[11px] font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                        الاسم الكامل المتوقع:{" "}
+                        {[
+                          birthForm.firstName.trim(),
+                          cleanAddressValue(fatherCitizen.firstName),
+                          cleanAddressValue(fatherCitizen.fatherName),
+                          cleanAddressValue(fatherCitizen.familyName),
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -824,8 +927,8 @@ export default function HospitalVitalEventsPage() {
                       className={INPUT_CLS}
                     >
                       <option value="" disabled>اختر الجنس...</option>
-                      <option value="ذكر">ذكر</option>
-                      <option value="أنثى">أنثى</option>
+                      <option value="1">ذكر</option>
+                      <option value="2">أنثى</option>
                     </select>
                   </div>
                 </div>
@@ -837,6 +940,7 @@ export default function HospitalVitalEventsPage() {
                     </label>
                     <DateInput
                       required
+                      max={todayUtcIso}
                       value={birthForm.dateOfBirth}
                       onChange={(val) => setBirthForm({ ...birthForm, dateOfBirth: val })}
                     />
@@ -844,59 +948,18 @@ export default function HospitalVitalEventsPage() {
 
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      الوزن عند الولادة (كغم)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      placeholder="مثال: 3.2"
-                      value={birthForm.birthWeight}
-                      onChange={(e) => setBirthForm({ ...birthForm, birthWeight: e.target.value })}
-                      className={`${INPUT_CLS} font-mono`}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      نوع الولادة
-                    </label>
-                    <select
-                      value={birthForm.deliveryType}
-                      onChange={(e) => setBirthForm({ ...birthForm, deliveryType: e.target.value })}
-                      className={INPUT_CLS}
-                    >
-                      <option value="">اختر نوع الولادة...</option>
-                      <option value="ولادة طبيعية">ولادة طبيعية</option>
-                      <option value="عملية قيصرية">عملية قيصرية</option>
-                      <option value="ولادة مبكرة">ولادة مبكرة (حضانة)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      الطبيب المشرف / المولّد
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={user.fullName || "اسم الطبيب المشرف"}
-                      value={birthForm.doctorName}
-                      onChange={(e) => setBirthForm({ ...birthForm, doctorName: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      محل الميلاد (المستشفى / مركز التوليد) *
+                      مكان الولادة (المستشفى / مركز التوليد) *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder={user.branchName || "اسم المستشفى أو مركز التوليد"}
-                      value={birthForm.hospitalName}
-                      onChange={(e) => setBirthForm({ ...birthForm, hospitalName: e.target.value })}
+                      maxLength={100}
+                      placeholder="اسم المستشفى أو مكان الولادة"
+                      value={birthForm.placeOfBirth}
+                      onChange={(e) => {
+                        setPlaceOfBirthTouched(true);
+                        setBirthForm({ ...birthForm, placeOfBirth: e.target.value });
+                      }}
                       className={INPUT_CLS}
                     />
                   </div>
@@ -912,92 +975,119 @@ export default function HospitalVitalEventsPage() {
                       className={INPUT_CLS}
                     >
                       <option value="" disabled>اختر فصيلة الدم...</option>
-                      <option value="1">O+</option>
-                      <option value="2">O-</option>
-                      <option value="3">A+</option>
-                      <option value="4">A-</option>
-                      <option value="5">B+</option>
-                      <option value="6">B-</option>
-                      <option value="7">AB+</option>
-                      <option value="8">AB-</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      محافظة السكن الحالي *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: أمانة العاصمة، عدن، تعز..."
-                      value={birthForm.governorate}
-                      onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      المديرية (السكن الحالي) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: السبعين"
-                      value={birthForm.district}
-                      onChange={(e) => setBirthForm({ ...birthForm, district: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      تفاصيل العنوان الحالي (الحي / الشارع) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: حي حدة - شارع بيروت"
-                      value={birthForm.addressDetails}
-                      onChange={(e) => setBirthForm({ ...birthForm, addressDetails: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                    ملاحظات سريرية وصحية إضافية
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={birthForm.notes}
-                    onChange={(e) => setBirthForm({ ...birthForm, notes: e.target.value })}
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                {civilBranches.length > 0 && (
-                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                    <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1.5">
-                      فرع الأحوال المدنية المستلم للطلب *
-                    </label>
-                    <select
-                      value={targetCivilBranchId}
-                      onChange={(e) => setTargetCivilBranchId(e.target.value)}
-                      className={INPUT_CLS}
-                    >
-                      {civilBranches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.branchName} ({b.governorate})
+                      {BLOOD_GROUP_OPTIONS.map((bg) => (
+                        <option key={bg.num} value={String(bg.num)}>
+                          {bg.label}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
+                </div>
+
+                <div className="space-y-3">
+                  {(fatherCitizen || motherCitizen) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                        تعبئة اختيارية للعنوان المسجل:
+                      </span>
+                      {fatherCitizen &&
+                        (cleanAddressValue(fatherCitizen.governorate) ||
+                          cleanAddressValue(fatherCitizen.district) ||
+                          cleanAddressValue(fatherCitizen.addressDetails)) && (
+                          <button
+                            type="button"
+                            onClick={() => applyCitizenAddress(fatherCitizen)}
+                            className="px-2.5 py-1 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E]/20 dark:bg-[#BFE5DF]/15 dark:hover:bg-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold transition cursor-pointer"
+                          >
+                            نسخ عنوان الأب
+                          </button>
+                        )}
+                      {motherCitizen &&
+                        (cleanAddressValue(motherCitizen.governorate) ||
+                          cleanAddressValue(motherCitizen.district) ||
+                          cleanAddressValue(motherCitizen.addressDetails)) && (
+                          <button
+                            type="button"
+                            onClick={() => applyCitizenAddress(motherCitizen)}
+                            className="px-2.5 py-1 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E]/20 dark:bg-[#BFE5DF]/15 dark:hover:bg-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold transition cursor-pointer"
+                          >
+                            نسخ عنوان الأم
+                          </button>
+                        )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div>
+                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                        محافظة السكن الحالي *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={50}
+                        placeholder="أدخل اسم المحافظة"
+                        value={birthForm.governorate}
+                        onChange={(e) => setBirthForm({ ...birthForm, governorate: e.target.value })}
+                        className={INPUT_CLS}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                        المديرية (السكن الحالي) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={50}
+                        placeholder="أدخل اسم المديرية"
+                        value={birthForm.district}
+                        onChange={(e) => setBirthForm({ ...birthForm, district: e.target.value })}
+                        className={INPUT_CLS}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                        تفاصيل العنوان الحالي (الحي / الشارع) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={200}
+                        placeholder="أدخل تفاصيل العنوان"
+                        value={birthForm.addressDetails}
+                        onChange={(e) =>
+                          setBirthForm({ ...birthForm, addressDetails: e.target.value })
+                        }
+                        className={INPUT_CLS}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                  <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1.5">
+                    فرع الأحوال المدنية المستلم للطلب *
+                  </label>
+                  <select
+                    required
+                    value={targetCivilBranchId}
+                    onChange={(e) => setTargetCivilBranchId(e.target.value)}
+                    className={INPUT_CLS}
+                  >
+                    {civilBranches.length === 0 ? (
+                      <option value="">لا توجد فروع أحوال مدنية نشطة متاحة</option>
+                    ) : (
+                      civilBranches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.branchName} ({b.governorate})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
 
                 <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                   <button
@@ -1053,9 +1143,11 @@ export default function HospitalVitalEventsPage() {
                     <input
                       type="text"
                       required
+                      inputMode="numeric"
+                      minLength={11}
                       maxLength={11}
                       placeholder="أدخل الرقم الوطني للمتوفى (11 رقماً)..."
-                      value={deathForm.deceasedNationalId}
+                      value={deathForm.nationalNumber}
                       onChange={(e) => handleLookupDeceased(e.target.value)}
                       className={`${INPUT_CLS} font-mono`}
                     />
@@ -1087,6 +1179,7 @@ export default function HospitalVitalEventsPage() {
                     </label>
                     <DateInput
                       required
+                      max={todayUtcIso}
                       value={deathForm.deathDate}
                       onChange={(val) => setDeathForm({ ...deathForm, deathDate: val })}
                     />
@@ -1094,13 +1187,17 @@ export default function HospitalVitalEventsPage() {
 
                   <div>
                     <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      القسم / الجناح بالمستشفى
+                      مكان الوفاة (المستشفى / القسم)
                     </label>
                     <input
                       type="text"
-                      placeholder="مثال: العناية المركزة، الطوارئ..."
-                      value={deathForm.department}
-                      onChange={(e) => setDeathForm({ ...deathForm, department: e.target.value })}
+                      maxLength={200}
+                      placeholder="اسم المستشفى أو مكان الوفاة"
+                      value={deathForm.placeOfDeath}
+                      onChange={(e) => {
+                        setPlaceOfDeathTouched(true);
+                        setDeathForm({ ...deathForm, placeOfDeath: e.target.value });
+                      }}
                       className={INPUT_CLS}
                     />
                   </div>
@@ -1108,11 +1205,11 @@ export default function HospitalVitalEventsPage() {
 
                 <div>
                   <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                    السبب المباشر للوفاة *
+                    السبب المباشر للوفاة
                   </label>
                   <input
                     type="text"
-                    required
+                    maxLength={500}
                     placeholder="السبب السريري المباشر بحسب التقرير الطبي..."
                     value={deathForm.causeOfDeath}
                     onChange={(e) => setDeathForm({ ...deathForm, causeOfDeath: e.target.value })}
@@ -1120,92 +1217,27 @@ export default function HospitalVitalEventsPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      الطبيب المعتمد لشهادة الوفاة
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={user.fullName || "اسم الطبيب المعتمد"}
-                      value={deathForm.certifyingDoctor}
-                      onChange={(e) => setDeathForm({ ...deathForm, certifyingDoctor: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      المستشفى / مكان الوفاة
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={user.branchName || "اسم المستشفى"}
-                      value={deathForm.hospitalName}
-                      onChange={(e) => setDeathForm({ ...deathForm, hospitalName: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      محافظة السكن الحالي / موقع الوفاة *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: أمانة العاصمة، عدن، تعز..."
-                      value={deathForm.governorate}
-                      onChange={(e) => setDeathForm({ ...deathForm, governorate: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                      المديرية (السكن الحالي / موقع الوفاة) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="مثال: السبعين"
-                      value={deathForm.district}
-                      onChange={(e) => setDeathForm({ ...deathForm, district: e.target.value })}
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
-                    ملاحظات وتفاصيل التقرير الطبي
+                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                  <label className="block text-rose-900 dark:text-rose-200 font-bold mb-1.5">
+                    فرع الأحوال المدنية المستلم لإخطار الوفاة *
                   </label>
-                  <textarea
-                    rows={2}
-                    value={deathForm.notes}
-                    onChange={(e) => setDeathForm({ ...deathForm, notes: e.target.value })}
+                  <select
+                    required
+                    value={targetCivilBranchId}
+                    onChange={(e) => setTargetCivilBranchId(e.target.value)}
                     className={INPUT_CLS}
-                  />
-                </div>
-
-                {civilBranches.length > 0 && (
-                  <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
-                    <label className="block text-rose-900 dark:text-rose-200 font-bold mb-1.5">
-                      فرع الأحوال المدنية المستلم لإخطار الوفاة *
-                    </label>
-                    <select
-                      value={targetCivilBranchId}
-                      onChange={(e) => setTargetCivilBranchId(e.target.value)}
-                      className={INPUT_CLS}
-                    >
-                      {civilBranches.map((b) => (
+                  >
+                    {civilBranches.length === 0 ? (
+                      <option value="">لا توجد فروع أحوال مدنية نشطة متاحة</option>
+                    ) : (
+                      civilBranches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.branchName} ({b.governorate})
                         </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                      ))
+                    )}
+                  </select>
+                </div>
 
                 <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                   <button

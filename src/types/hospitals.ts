@@ -120,3 +120,48 @@ export interface ToggleVisibilityDto {
   recordId: string;
   isVisible: boolean;
 }
+
+/**
+ * Exact Backend contract for IssueBirthCertificateCommand inside
+ * POST /api/v1/employee/service-requests (BIRTH_CERTIFICATE_REGISTRATION).
+ * Note: gender & bloodGroup MUST be integers (no JsonStringEnumConverter on server).
+ */
+export interface HospitalBirthCertificatePayload {
+  fatherNationalNumber: string; // required, length 11
+  motherNationalNumber: string; // required, length 11, !== fatherNationalNumber
+  firstName: string; // required, max 50 chars (first name only)
+  dateOfBirth: string; // required, "yyyy-MM-dd", <= today (UTC)
+  placeOfBirth: string; // required, max 100 chars
+  gender: 1 | 2; // required: 1 = Male, 2 = Female
+  bloodGroup: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; // required: 1=O+ .. 8=AB-
+  governorate: string; // required, max 50 chars
+  district: string; // required, max 50 chars
+  addressDetails: string; // required, max 200 chars
+  hospitalBranchId: string; // required, Guid
+  familyId: string; // required, Guid
+  issuingBranchId: string; // required, Guid (active Civil Registry branch)
+  issueDate?: string; // optional, "yyyy-MM-DD"
+}
+
+export interface SubmitHospitalBirthNotificationRequest {
+  serviceTypeId: string;
+  payload: HospitalBirthCertificatePayload;
+}
+
+/**
+ * Exact Backend contract for IssueDeathCertificateCommand inside
+ * POST /api/v1/employee/service-requests (DEATH_CERTIFICATE_REGISTRATION).
+ */
+export interface HospitalDeathCertificatePayload {
+  nationalNumber: string; // required, length 11
+  hospitalBranchId: string; // required, Guid
+  issuingBranchId: string; // required, Guid (active Civil Registry branch)
+  deathDate: string; // required, "yyyy-MM-dd", <= today (UTC)
+  placeOfDeath?: string; // optional, max 200 chars
+  causeOfDeath?: string; // optional, max 500 chars
+}
+
+export interface SubmitHospitalDeathNotificationRequest {
+  serviceTypeId: string;
+  payload: HospitalDeathCertificatePayload;
+}
