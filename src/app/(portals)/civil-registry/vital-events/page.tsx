@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Search,
@@ -19,8 +20,14 @@ import {
   Clock,
   QrCode,
   UserCheck,
+  Inbox,
+  ShieldCheck,
+  Ban,
+  ExternalLink,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { serviceRequestsService } from "@/lib/api/serviceRequestsService";
+import { filesService } from "@/lib/api/filesService";
 import {
   apiGetActiveBranchesByOrganization,
   apiGetCitizenAccountStatus,
@@ -34,13 +41,21 @@ import {
   CitizenCivilRecord,
   IssueBirthCertificateCommand,
   IssueDeathCertificateCommand,
+  BLOOD_GROUP_BY_NUMBER,
+  BLOOD_GROUP_CODE_TO_DISPLAY,
+  GENDER_LABELS,
 } from "@/types/civilRegistry";
+import {
+  ServiceRequestDto,
+  REQUEST_STATUS_LABELS,
+  REQUEST_STATUS_COLORS,
+} from "@/types/serviceRequests";
 import { formatGenderArabic } from "@/lib/api/citizenMappers";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
 import { DateInput } from "@/components/ui";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 import {
   BentoCard,
   StaggerGrid,
@@ -49,6 +64,54 @@ import {
 } from "@/components/motion";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+const VITAL_EVENT_SERVICE_CODES = new Set([
+  "BIRTH_CERTIFICATE_REGISTRATION",
+  "DEATH_CERTIFICATE_REGISTRATION",
+]);
+
+const GENDER_VALUE_LABELS: Record<string, string> = {
+  "1": GENDER_LABELS.Male,
+  Male: GENDER_LABELS.Male,
+  "2": GENDER_LABELS.Female,
+  Female: GENDER_LABELS.Female,
+};
+
+const BLOOD_GROUP_VALUE_LABELS: Record<string, string> = {
+  ...BLOOD_GROUP_BY_NUMBER,
+  ...BLOOD_GROUP_CODE_TO_DISPLAY,
+};
+
+function parseVitalRequestPayload(raw: unknown): Record<string, unknown> {
+  if (!raw) return {};
+  if (typeof raw === "string") {
+    if (!raw.trim()) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  return {};
+}
+
+function isVitalEventServiceRequest(req: ServiceRequestDto): boolean {
+  const code = req.serviceTypeCode?.trim().toUpperCase();
+  if (code && VITAL_EVENT_SERVICE_CODES.has(code)) return true;
+  const payload = parseVitalRequestPayload(req.requestDataJson);
+  return Boolean(
+    payload.fatherNationalNumber ||
+      payload.motherNationalNumber ||
+      payload.deathDate ||
+      payload.firstName
+  );
+}
 
 const createEmptyBirthForm = () => ({
   firstName: "",
@@ -74,10 +137,27 @@ function VitalEventsContent() {
   const { user } = useAuth();
   const { toast } = useNotification();
   const prefersReduced = useReducedMotion();
-  const [activeTab, setActiveTab] = useState<"birth" | "death">("birth");
+  const searchParams = useSearchParams();
+  const initialTabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<"birth" | "death" | "requests">(
+    initialTabParam === "requests" ? "requests" : initialTabParam === "death" ? "death" : "birth"
+  );
 
   const [birthCertificates, setBirthCertificates] = useState<BirthCertificateDto[]>([]);
   const [deathCertificates, setDeathCertificates] = useState<DeathCertificateDto[]>([]);
+  const [vitalRequests, setVitalRequests] = useState<ServiceRequestDto[]>([]);
+  const [requestStatusFilter, setRequestStatusFilter] = useState<
+    "all" | "actionable" | "Issued" | "closed"
+  >("all");
+  const [selectedRequest, setSelectedRequest] = useState<ServiceRequestDto | null>(null);
+  const [requestNote, setRequestNote] = useState("");
+  const [isRejectingRequest, setIsRejectingRequest] = useState(false);
+  const [requestRejectionReason, setRequestRejectionReason] = useState("");
+  const [isCancellingRequest, setIsCancellingRequest] = useState(false);
+  const [requestCancelReason, setRequestCancelReason] = useState("");
+  const [requestActionLoading, setRequestActionLoading] = useState(false);
+  const [requestModalError, setRequestModalError] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -257,33 +337,19 @@ function VitalEventsContent() {
     }
   };
 
-  const handleLookupDeceasedCivil = async (nid: string) => {
-    setDeathForm((prev) => ({ ...prev, nationalNumber: nid }));
-    const q = nid.trim();
-    if (q.length === 11) {
-      setIsLookingUpDeceased(true);
-      try {
-        const citizen = await civilRegistryService.searchCitizenByNationalId(q).catch(() => null);
-        setDeceasedCitizen(citizen);
-      } finally {
-        setIsLookingUpDeceased(false);
-      }
-    } else {
-      setDeceasedCitizen(null);
-    }
-  };
-
   const [deathForm, setDeathForm] = useState(createEmptyDeathForm);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [births, deaths] = await Promise.all([
+      const [births, deaths, allRequests] = await Promise.all([
         civilRegistryService.getBirthCertificates(),
         civilRegistryService.getDeathCertificates(),
+        serviceRequestsService.getAllBranchServiceRequests({ pageSize: 200 }).catch(() => []),
       ]);
       setBirthCertificates(births);
       setDeathCertificates(deaths);
+      setVitalRequests(allRequests.filter(isVitalEventServiceRequest));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "تعذر تحميل سجلات الوقائع الحيوية.";
       showNotification("error", msg);
@@ -348,6 +414,193 @@ function VitalEventsContent() {
       d.nationalNumber.includes(q)
     );
   });
+
+  const hospitalBranchNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const hb of hospitalBranches) {
+      map.set(hb.id.toLowerCase(), hb.branchName);
+    }
+    return map;
+  }, [hospitalBranches]);
+
+  const branchVitalRequests = useMemo(() => {
+    const list =
+      !user || user.role === "SUPER_ADMIN" || viewScope === "all" || !user.branchId
+        ? vitalRequests
+        : vitalRequests.filter((req) => {
+            const userBranchId = user.branchId!.toLowerCase();
+            const userBranchName = user.branchName?.trim().toLowerCase();
+            const payload = parseVitalRequestPayload(req.requestDataJson);
+            const payloadBranchId =
+              typeof payload.issuingBranchId === "string"
+                ? payload.issuingBranchId.trim().toLowerCase()
+                : "";
+            const reqBranchId = req.branchId?.trim().toLowerCase() || payloadBranchId;
+            const matchesId = Boolean(reqBranchId && reqBranchId === userBranchId);
+            const matchesName = Boolean(
+              userBranchName &&
+                req.branchName &&
+                req.branchName.trim().toLowerCase() === userBranchName
+            );
+            return (!reqBranchId && !req.branchName) || matchesId || matchesName;
+          });
+
+    return [...list].sort((a, b) => {
+      const ta = new Date(a.submissionDate || a.createdAt).getTime() || 0;
+      const tb = new Date(b.submissionDate || b.createdAt).getTime() || 0;
+      return tb - ta;
+    });
+  }, [vitalRequests, user, viewScope]);
+
+  const actionableVitalRequests = useMemo(
+    () =>
+      branchVitalRequests.filter(
+        (r) => r.status === "Pending" || r.status === "UnderReview" || r.status === "Approved"
+      ),
+    [branchVitalRequests]
+  );
+
+  const filteredVitalRequests = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return branchVitalRequests.filter((req) => {
+      if (
+        requestStatusFilter === "actionable" &&
+        req.status !== "Pending" &&
+        req.status !== "UnderReview" &&
+        req.status !== "Approved"
+      ) {
+        return false;
+      }
+      if (requestStatusFilter === "Issued" && req.status !== "Issued") {
+        return false;
+      }
+      if (
+        requestStatusFilter === "closed" &&
+        req.status !== "Rejected" &&
+        req.status !== "Cancelled"
+      ) {
+        return false;
+      }
+
+      if (!q) return true;
+      const payload = parseVitalRequestPayload(req.requestDataJson);
+      const hospitalId =
+        typeof payload.hospitalBranchId === "string" ? payload.hospitalBranchId.toLowerCase() : "";
+      const hospitalName = hospitalBranchNameById.get(hospitalId) || "";
+      const haystack = [
+        req.requestNumber,
+        req.personFullName,
+        req.nationalNumber,
+        req.serviceTypeName,
+        req.branchName,
+        hospitalName,
+        typeof payload.firstName === "string" ? payload.firstName : "",
+        typeof payload.fatherNationalNumber === "string" ? payload.fatherNationalNumber : "",
+        typeof payload.motherNationalNumber === "string" ? payload.motherNationalNumber : "",
+        typeof payload.placeOfBirth === "string" ? payload.placeOfBirth : "",
+        typeof payload.placeOfDeath === "string" ? payload.placeOfDeath : "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [branchVitalRequests, requestStatusFilter, searchTerm, hospitalBranchNameById]);
+
+  const handleOpenVitalRequest = async (req: ServiceRequestDto) => {
+    setSelectedRequest(req);
+    setRequestNote("");
+    setIsRejectingRequest(false);
+    setRequestRejectionReason("");
+    setIsCancellingRequest(false);
+    setRequestCancelReason("");
+    setRequestModalError(null);
+
+    if (req.status === "Pending") {
+      setRequestActionLoading(true);
+      try {
+        const updated = await serviceRequestsService.changeRequestStatus({
+          serviceRequestId: req.id,
+          newStatus: "UnderReview",
+        });
+        setVitalRequests((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        setSelectedRequest((curr) => (curr?.id === updated.id ? updated : curr));
+        toast.info(`تم تحويل الطلب رقم ${updated.requestNumber} إلى قيد المراجعة الفنية.`);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "فشل تحويل الطلب إلى قيد المراجعة.";
+        setRequestModalError(msg);
+        toast.error(msg);
+      } finally {
+        setRequestActionLoading(false);
+      }
+    }
+  };
+
+  const handleVitalRequestStatusChange = async (newStatus: "Approved" | "Rejected" | "Issued") => {
+    if (!selectedRequest || requestActionLoading) return;
+
+    if (newStatus === "Rejected" && !requestRejectionReason.trim()) {
+      const msg = "يرجى إدخال سبب الرفض.";
+      setRequestModalError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setRequestActionLoading(true);
+    setRequestModalError(null);
+
+    try {
+      const updated = await serviceRequestsService.changeRequestStatus({
+        serviceRequestId: selectedRequest.id,
+        newStatus,
+        note: requestNote.trim() || undefined,
+        rejectionReason: newStatus === "Rejected" ? requestRejectionReason.trim() : undefined,
+      });
+
+      setVitalRequests((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      setSelectedRequest(updated);
+      setIsRejectingRequest(false);
+      setRequestRejectionReason("");
+      setRequestNote("");
+
+      if (newStatus === "Issued") {
+        toast.success(`تم اعتماد وإصدار الوثيقة الرسمية للطلب رقم ${updated.requestNumber} بنجاح.`);
+        await fetchData();
+      } else if (newStatus === "Approved") {
+        toast.success(`تم اعتماد الطلب رقم ${updated.requestNumber} بنجاح. يمكنك الآن إصدار الشهادة.`);
+      } else {
+        toast.success(`تم رفض الطلب رقم ${updated.requestNumber}.`);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "فشل تحديث حالة الطلب.";
+      setRequestModalError(msg);
+      toast.error(msg);
+    } finally {
+      setRequestActionLoading(false);
+    }
+  };
+
+  const handleCancelVitalRequest = async () => {
+    if (!selectedRequest || requestActionLoading) return;
+    setRequestActionLoading(true);
+    setRequestModalError(null);
+    try {
+      const updated = await serviceRequestsService.cancelRequestOnBehalf({
+        serviceRequestId: selectedRequest.id,
+        reason: requestCancelReason.trim() || undefined,
+      });
+      setVitalRequests((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      setSelectedRequest(updated);
+      setIsCancellingRequest(false);
+      setRequestCancelReason("");
+      toast.success(`تم إلغاء الطلب رقم ${updated.requestNumber}.`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "فشل إلغاء الطلب.";
+      setRequestModalError(msg);
+      toast.error(msg);
+    } finally {
+      setRequestActionLoading(false);
+    }
+  };
 
   const handleBirthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -534,16 +787,7 @@ function VitalEventsContent() {
               <span>تحديث</span>
             </button>
 
-            {activeTab === "birth" ? (
-              <button
-                type="button"
-                onClick={openBirthModal}
-                className="hw-coral-btn !px-5 !py-2.5"
-              >
-                <Plus className="w-4 h-4" />
-                <span>إصدار شهادة ميلاد رسمية</span>
-              </button>
-            ) : (
+            {activeTab === "death" ? (
               <button
                 type="button"
                 onClick={openDeathModal}
@@ -552,13 +796,22 @@ function VitalEventsContent() {
                 <Plus className="w-4 h-4" />
                 <span>قيد واقعة وفاة رسمية</span>
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openBirthModal}
+                className="hw-coral-btn !px-5 !py-2.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إصدار شهادة ميلاد رسمية</span>
+              </button>
             )}
           </div>
         </div>
       </BentoCard>
 
       <StaggerGrid className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <StaggerItem className="md:col-span-6">
+        <StaggerItem className="md:col-span-4">
           <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
             <span className="text-sm font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
               إجمالي الوقائع الحيوية
@@ -570,7 +823,31 @@ function VitalEventsContent() {
         </StaggerItem>
 
         <StaggerItem className="md:col-span-3">
-          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+          <BentoCard
+            interactive
+            onClick={() => setActiveTab("requests")}
+            className={`p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer transition-colors ${
+              actionableVitalRequests.length > 0
+                ? "border-amber-400/60 dark:border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/20"
+                : ""
+            }`}
+          >
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+              <Inbox className="w-3.5 h-3.5" />
+              <span>طلبات واردة بانتظار الاعتماد</span>
+            </span>
+            <div className="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-2 tabular-nums">
+              <AnimatedCounter value={actionableVitalRequests.length} locale="en-US" />
+            </div>
+          </BentoCard>
+        </StaggerItem>
+
+        <StaggerItem className="md:col-span-3">
+          <BentoCard
+            interactive
+            onClick={() => setActiveTab("birth")}
+            className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer"
+          >
             <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
               شهادات الميلاد المسجلة
             </span>
@@ -580,8 +857,12 @@ function VitalEventsContent() {
           </BentoCard>
         </StaggerItem>
 
-        <StaggerItem className="md:col-span-3">
-          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+        <StaggerItem className="md:col-span-2">
+          <BentoCard
+            interactive
+            onClick={() => setActiveTab("death")}
+            className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer"
+          >
             <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
               شهادات الوفاة المقيدة
             </span>
@@ -591,6 +872,27 @@ function VitalEventsContent() {
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
+
+      {activeTab !== "requests" && actionableVitalRequests.length > 0 && (
+        <div className="p-4 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-amber-950 dark:text-amber-100">
+            <Inbox className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="font-bold">
+              يوجد{" "}
+              <span className="font-mono tabular-nums">{actionableVitalRequests.length}</span>{" "}
+              طلب تسجيل ميلاد أو وفاة وارد من المستشفيات بانتظار المراجعة والاعتماد.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("requests")}
+            className="hw-coral-btn !px-4 !py-2 text-xs shrink-0"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>عرض ومراجعة الطلبات الواردة</span>
+          </button>
+        </div>
+      )}
 
       <BentoCard className="p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none">
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -613,6 +915,21 @@ function VitalEventsContent() {
             <HeartCrack className="w-4 h-4" />
             <span>شهادات الوفاة المسجلة ({branchDeaths.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("requests")}
+            data-active={activeTab === "requests"}
+            className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
+          >
+            <Inbox className="w-4 h-4" />
+            <span>طلبات التسجيل الواردة ({branchVitalRequests.length})</span>
+            {actionableVitalRequests.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white font-mono tabular-nums">
+                {actionableVitalRequests.length}
+              </span>
+            )}
+          </button>
         </div>
 
         <div className="relative w-full md:w-96">
@@ -622,7 +939,9 @@ function VitalEventsContent() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={
-              activeTab === "birth"
+              activeTab === "requests"
+                ? "بحث برقم الطلب، اسم المولود، اسم الأب، أو الرقم الوطني..."
+                : activeTab === "birth"
                 ? "بحث برقم الشهادة، الرقم الوطني للطفل، أو اسم الطفل..."
                 : "بحث برقم شهادة الوفاة، الرقم الوطني للمتوفى، أو الاسم..."
             }
@@ -823,6 +1142,202 @@ function VitalEventsContent() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === "requests" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { key: "all" as const, label: `الكل (${branchVitalRequests.length})` },
+              {
+                key: "actionable" as const,
+                label: `بانتظار المراجعة والاعتماد (${actionableVitalRequests.length})`,
+              },
+              {
+                key: "Issued" as const,
+                label: `تم الإصدار (${branchVitalRequests.filter((r) => r.status === "Issued").length})`,
+              },
+              {
+                key: "closed" as const,
+                label: `مرفوض / ملغي (${
+                  branchVitalRequests.filter(
+                    (r) => r.status === "Rejected" || r.status === "Cancelled"
+                  ).length
+                })`,
+              },
+            ].map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => setRequestStatusFilter(pill.key)}
+                data-active={requestStatusFilter === pill.key}
+                className="hw-pill-btn !px-3.5 !py-1.5 text-xs tabular-nums"
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="hw-table-wrap">
+            {loading ? (
+              <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
+                <p className="text-xs">جاري تحميل طلبات المواليد والوفيات الواردة...</p>
+              </div>
+            ) : filteredVitalRequests.length === 0 ? (
+              <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <Inbox className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77]" />
+                <p className="font-semibold text-sm text-[#163D42] dark:text-white">
+                  لا توجد طلبات تسجيل ميلاد أو وفاة واردة مطابقة للبحث
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs">
+                  <thead>
+                    <tr>
+                      <th className="py-3.5 px-4">رقم الطلب</th>
+                      <th className="py-3.5 px-4">نوع الواقعة</th>
+                      <th className="py-3.5 px-4">بيانات المعني / المولود</th>
+                      <th className="py-3.5 px-4">المستشفى / جهة الإرسال</th>
+                      <th className="py-3.5 px-4">الفرع المستلم</th>
+                      <th className="py-3.5 px-4">تاريخ الإرسال</th>
+                      <th className="py-3.5 px-4">الحالة</th>
+                      <th className="py-3.5 px-4 text-center">إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredVitalRequests.map((req) => {
+                      const payload = parseVitalRequestPayload(req.requestDataJson);
+                      const isBirthReq =
+                        req.serviceTypeCode?.trim().toUpperCase() ===
+                          "BIRTH_CERTIFICATE_REGISTRATION" || Boolean(payload.firstName);
+                      const hospitalId =
+                        typeof payload.hospitalBranchId === "string"
+                          ? payload.hospitalBranchId.toLowerCase()
+                          : "";
+                      const hospitalName =
+                        hospitalBranchNameById.get(hospitalId) ||
+                        (typeof payload.placeOfBirth === "string" && payload.placeOfBirth) ||
+                        (typeof payload.placeOfDeath === "string" && payload.placeOfDeath) ||
+                        "مستشفى معتمد";
+                      const childFirstName =
+                        typeof payload.firstName === "string" ? payload.firstName.trim() : "";
+                      const childGenderLabel =
+                        payload.gender !== undefined && payload.gender !== null
+                          ? GENDER_VALUE_LABELS[String(payload.gender).trim()]
+                          : undefined;
+                      const statusStyle =
+                        REQUEST_STATUS_COLORS[req.status] || REQUEST_STATUS_COLORS.Pending;
+                      const statusLabel = REQUEST_STATUS_LABELS[req.status] || req.status;
+
+                      return (
+                        <tr
+                          key={req.id}
+                          onClick={() => handleOpenVitalRequest(req)}
+                          className="cursor-pointer hover:bg-[#F7FAFA]/80 dark:hover:bg-[#05292B]/60 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                            {req.requestNumber}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                                isBirthReq
+                                  ? "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-700/40"
+                                  : "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
+                              }`}
+                            >
+                              {isBirthReq ? (
+                                <>
+                                  <Baby className="w-3.5 h-3.5" />
+                                  <span>تسجيل ميلاد</span>
+                                </>
+                              ) : (
+                                <>
+                                  <HeartCrack className="w-3.5 h-3.5" />
+                                  <span>تسجيل وفاة</span>
+                                </>
+                              )}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {isBirthReq ? (
+                              <div>
+                                <div className="font-bold text-[#163D42] dark:text-white flex items-center gap-1.5">
+                                  <span>{childFirstName || "مولود جديد"}</span>
+                                  {childGenderLabel && (
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                                      {childGenderLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75">
+                                  الأب: {req.personFullName || "—"} (
+                                  <span className="font-mono tabular-nums">
+                                    {req.nationalNumber ||
+                                      String(payload.fatherNationalNumber || "—")}
+                                  </span>
+                                  )
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="font-bold text-[#163D42] dark:text-white">
+                                  {req.personFullName || "مواطن"}
+                                </div>
+                                <div className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75">
+                                  {req.nationalNumber || String(payload.nationalNumber || "—")}
+                                </div>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                            {hospitalName}
+                          </td>
+                          <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                            {req.branchName || "فرع الأحوال المدنية"}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                            <span dir="ltr" className="inline-block">
+                              {formatDate(req.submissionDate || req.createdAt)}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusStyle.badge}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenVitalRequest(req);
+                              }}
+                              className="hw-coral-btn !px-3.5 !py-1.5 text-[11px]"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>
+                                {req.status === "Issued" ||
+                                req.status === "Rejected" ||
+                                req.status === "Cancelled"
+                                  ? "عرض التفاصيل"
+                                  : "مراجعة واعتماد"}
+                              </span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1540,6 +2055,391 @@ function VitalEventsContent() {
             </motion.div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {selectedRequest && (() => {
+          const payload = parseVitalRequestPayload(selectedRequest.requestDataJson);
+          const isBirthReq =
+            selectedRequest.serviceTypeCode?.trim().toUpperCase() ===
+              "BIRTH_CERTIFICATE_REGISTRATION" || Boolean(payload.firstName);
+          const hospitalId =
+            typeof payload.hospitalBranchId === "string"
+              ? payload.hospitalBranchId.toLowerCase()
+              : "";
+          const hospitalName =
+            hospitalBranchNameById.get(hospitalId) ||
+            (typeof payload.placeOfBirth === "string" && payload.placeOfBirth) ||
+            (typeof payload.placeOfDeath === "string" && payload.placeOfDeath) ||
+            "مستشفى معتمد";
+          const statusStyle =
+            REQUEST_STATUS_COLORS[selectedRequest.status] || REQUEST_STATUS_COLORS.Pending;
+          const statusLabel =
+            REQUEST_STATUS_LABELS[selectedRequest.status] || selectedRequest.status;
+          const docUrl =
+            typeof payload.documentUrl === "string" && payload.documentUrl.trim()
+              ? filesService.getFullUrl(payload.documentUrl)
+              : null;
+
+          const detailRows: { label: string; value: string }[] = isBirthReq
+            ? [
+                {
+                  label: "الاسم الأول للمولود",
+                  value: String(payload.firstName || "—"),
+                },
+                {
+                  label: "الجنس",
+                  value:
+                    GENDER_VALUE_LABELS[String(payload.gender ?? "").trim()] ||
+                    String(payload.gender || "—"),
+                },
+                {
+                  label: "فصيلة الدم",
+                  value:
+                    BLOOD_GROUP_VALUE_LABELS[String(payload.bloodGroup ?? "").trim()] ||
+                    String(payload.bloodGroup || "—"),
+                },
+                {
+                  label: "تاريخ الميلاد",
+                  value: payload.dateOfBirth ? formatDate(String(payload.dateOfBirth)) : "—",
+                },
+                {
+                  label: "مكان الميلاد",
+                  value: String(payload.placeOfBirth || "—"),
+                },
+                {
+                  label: "المستشفى المُبلغ",
+                  value: hospitalName,
+                },
+                {
+                  label: "اسم الأب المسجل",
+                  value: selectedRequest.personFullName || "—",
+                },
+                {
+                  label: "الرقم الوطني للأب",
+                  value: String(
+                    payload.fatherNationalNumber || selectedRequest.nationalNumber || "—"
+                  ),
+                },
+                {
+                  label: "الرقم الوطني للأم",
+                  value: String(payload.motherNationalNumber || "—"),
+                },
+                {
+                  label: "العنوان (المحافظة - المديرية)",
+                  value:
+                    [payload.governorate, payload.district, payload.addressDetails]
+                      .filter(Boolean)
+                      .map(String)
+                      .join(" - ") || "—",
+                },
+              ]
+            : [
+                {
+                  label: "اسم المتوفى",
+                  value: selectedRequest.personFullName || "—",
+                },
+                {
+                  label: "الرقم الوطني للمتوفى",
+                  value: String(payload.nationalNumber || selectedRequest.nationalNumber || "—"),
+                },
+                {
+                  label: "تاريخ الوفاة",
+                  value: payload.deathDate ? formatDate(String(payload.deathDate)) : "—",
+                },
+                {
+                  label: "مكان الوفاة",
+                  value: String(payload.placeOfDeath || "—"),
+                },
+                {
+                  label: "سبب الوفاة",
+                  value: String(payload.causeOfDeath || "غير محدد"),
+                },
+                {
+                  label: "المستشفى المُبلغ",
+                  value: hospitalName,
+                },
+              ];
+
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+              onClick={() => setSelectedRequest(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            >
+              <motion.div
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
+                onClick={(e) => e.stopPropagation()}
+                className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] flex flex-col overflow-hidden"
+              >
+                <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#0C4A4E] text-white flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                          {isBirthReq
+                            ? "مراجعة واعتماد طلب تسجيل ميلاد"
+                            : "مراجعة واعتماد إخطار وفاة"}{" "}
+                          <span className="font-mono tabular-nums text-[#147A77] dark:text-[#BFE5DF]">
+                            #{selectedRequest.requestNumber}
+                          </span>
+                        </h3>
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusStyle.badge}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+                        الفرع المستلم: {selectedRequest.branchName || "فرع الأحوال المدنية"} • تاريخ
+                        الإرسال:{" "}
+                        {formatDateTime(selectedRequest.submissionDate || selectedRequest.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequest(null)}
+                    className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 overflow-y-auto space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {detailRows.map((row) => (
+                      <div
+                        key={row.label}
+                        className="p-3 rounded-xl bg-[#F1F6F4]/80 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
+                          {row.label}:
+                        </span>
+                        <span className="font-bold text-[#163D42] dark:text-white font-mono tabular-nums text-left">
+                          {row.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {docUrl && (
+                    <div className="p-3.5 rounded-xl bg-[#F1F6F4]/80 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 font-bold text-[#163D42] dark:text-white">
+                        <FileText className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+                        <span>المستند المرفق مع البلاغ</span>
+                      </div>
+                      <a
+                        href={docUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hw-pill-btn !px-3 !py-1.5 text-[11px]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>فتح المرفق</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {selectedRequest.rejectionReason &&
+                    (selectedRequest.status === "Rejected" ||
+                      selectedRequest.status === "Cancelled") && (
+                      <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-1">
+                        <div className="font-bold text-rose-800 dark:text-rose-200">
+                          {selectedRequest.status === "Cancelled" ? "سبب الإلغاء:" : "سبب الرفض:"}
+                        </div>
+                        <p className="text-rose-900 dark:text-rose-100">
+                          {selectedRequest.rejectionReason}
+                        </p>
+                      </div>
+                    )}
+
+                  {selectedRequest.status !== "Issued" &&
+                    selectedRequest.status !== "Rejected" &&
+                    selectedRequest.status !== "Cancelled" &&
+                    !isRejectingRequest &&
+                    !isCancellingRequest && (
+                      <div className="space-y-1.5">
+                        <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                          ملاحظة المراجع (اختياري):
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={requestNote}
+                          onChange={(e) => setRequestNote(e.target.value)}
+                          placeholder="أضف ملاحظة اعتماد أو تدقيق..."
+                          className={inputCls}
+                        />
+                      </div>
+                    )}
+
+                  {isRejectingRequest && (
+                    <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-2">
+                      <label className="block font-bold text-rose-800 dark:text-rose-200">
+                        سبب رفض الطلب (مطلوب):
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={requestRejectionReason}
+                        onChange={(e) => setRequestRejectionReason(e.target.value)}
+                        placeholder="أدخل سبب الرفض..."
+                        className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-rose-300 dark:border-rose-700/50 p-2.5 text-xs text-rose-950 dark:text-rose-100 focus:outline-none focus:border-rose-500"
+                      />
+                    </div>
+                  )}
+
+                  {isCancellingRequest && (
+                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 space-y-2">
+                      <label className="block font-bold text-amber-900 dark:text-amber-200">
+                        سبب إلغاء الطلب (اختياري):
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={requestCancelReason}
+                        onChange={(e) => setRequestCancelReason(e.target.value)}
+                        placeholder="اكتب سبب إلغاء الطلب..."
+                        className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-amber-300 dark:border-amber-700/50 p-2.5 text-xs text-amber-950 dark:text-amber-100 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  )}
+
+                  {requestModalError && (
+                    <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
+                      <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <span className="font-medium">{requestModalError}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-6 py-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequest(null)}
+                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                  >
+                    إغلاق
+                  </button>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isRejectingRequest ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsRejectingRequest(false);
+                            setRequestModalError(null);
+                          }}
+                          className="hw-pill-btn !px-4 !py-2 text-xs"
+                        >
+                          تراجع
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleVitalRequestStatusChange("Rejected")}
+                          disabled={requestActionLoading}
+                          className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          {requestActionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                          <span>تأكيد الرفض</span>
+                        </button>
+                      </>
+                    ) : isCancellingRequest ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsCancellingRequest(false);
+                            setRequestModalError(null);
+                          }}
+                          className="hw-pill-btn !px-4 !py-2 text-xs"
+                        >
+                          تراجع
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelVitalRequest}
+                          disabled={requestActionLoading}
+                          className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          {requestActionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                          <span>تأكيد الإلغاء</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {selectedRequest.status !== "Issued" &&
+                          selectedRequest.status !== "Rejected" &&
+                          selectedRequest.status !== "Cancelled" && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setIsCancellingRequest(true)}
+                                className="px-4 py-2 rounded-full border border-amber-300 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>إلغاء</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setIsRejectingRequest(true)}
+                                className="px-4 py-2 rounded-full border border-rose-300 dark:border-rose-700/50 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs cursor-pointer"
+                              >
+                                رفض
+                              </button>
+                            </>
+                          )}
+
+                        {(selectedRequest.status === "Pending" ||
+                          selectedRequest.status === "UnderReview") && (
+                          <button
+                            type="button"
+                            onClick={() => handleVitalRequestStatusChange("Approved")}
+                            disabled={requestActionLoading}
+                            className="hw-coral-btn !px-5 !py-2 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            {requestActionLoading ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>اعتماد</span>
+                          </button>
+                        )}
+
+                        {(selectedRequest.status === "UnderReview" ||
+                          selectedRequest.status === "Approved") && (
+                          <button
+                            type="button"
+                            onClick={() => handleVitalRequestStatusChange("Issued")}
+                            disabled={requestActionLoading}
+                            className="px-5 py-2 rounded-full bg-[#126B58] hover:bg-[#0C4A4E] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            {requestActionLoading ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Printer className="w-3.5 h-3.5" />
+                            )}
+                            <span>إصدار الشهادة</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
 
       {qrModalCert && (

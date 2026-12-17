@@ -154,6 +154,7 @@ const DETAIL_LABELS: Record<string, string> = {
   deathDate: "تاريخ الوفاة",
   placeOfDeath: "مكان الوفاة",
   causeOfDeath: "سبب الوفاة",
+  issueDate: "تاريخ الإصدار",
   reason: "السبب",
   requestReason: "سبب الطلب",
   replacementReason: "سبب الاستبدال",
@@ -197,7 +198,7 @@ function guessAttachmentKind(url: string): "image" | "document" {
   return "document";
 }
 
-function parseRequestData(requestDataJson?: string | null): ParsedRequestData {
+function parseRequestData(requestDataJson?: unknown): ParsedRequestData {
   const result: ParsedRequestData = {
     citizenNote: null,
     photoUrl: null,
@@ -205,18 +206,27 @@ function parseRequestData(requestDataJson?: string | null): ParsedRequestData {
     details: [],
   };
 
-  if (!requestDataJson || !requestDataJson.trim()) {
+  if (!requestDataJson) {
     return result;
   }
 
   let parsed: Record<string, unknown>;
-  try {
-    const raw = JSON.parse(requestDataJson);
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+  if (typeof requestDataJson === "string") {
+    if (!requestDataJson.trim()) {
       return result;
     }
-    parsed = raw as Record<string, unknown>;
-  } catch {
+    try {
+      const raw = JSON.parse(requestDataJson);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return result;
+      }
+      parsed = raw as Record<string, unknown>;
+    } catch {
+      return result;
+    }
+  } else if (typeof requestDataJson === "object" && !Array.isArray(requestDataJson)) {
+    parsed = requestDataJson as Record<string, unknown>;
+  } else {
     return result;
   }
 
@@ -401,11 +411,10 @@ export function UnifiedServiceRequestsView({
       setLoading(true);
     }
     try {
-      const res = await serviceRequestsService.getBranchServiceRequests({
-        pageNumber: 1,
+      const items = await serviceRequestsService.getAllBranchServiceRequests({
         pageSize: 200,
       });
-      setRequests(res.items || []);
+      setRequests(items);
     } catch (err) {
       console.error("[UnifiedServiceRequestsView] Failed to fetch requests:", err);
     } finally {
@@ -533,6 +542,7 @@ export function UnifiedServiceRequestsView({
           req.serviceTypeName,
           req.branchName,
           parsed?.citizenNote || "",
+          ...(parsed?.details.map((d) => d.value) || []),
         ]
           .join(" ")
           .toLowerCase();

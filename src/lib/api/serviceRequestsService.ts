@@ -64,6 +64,37 @@ class ServiceRequestsService {
     }
   }
 
+  public async getAllBranchServiceRequests(
+    params?: Omit<GetBranchRequestsParams, "pageNumber">
+  ): Promise<ServiceRequestDto[]> {
+    const pageSize = params?.pageSize ?? 200;
+    const maxPages = 10;
+    const seen = new Set<string>();
+    const allItems: ServiceRequestDto[] = [];
+
+    for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      const res = await this.getBranchServiceRequests({
+        ...params,
+        pageNumber,
+        pageSize,
+      });
+
+      const items = res.items ?? [];
+      for (const item of items) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          allItems.push(item);
+        }
+      }
+
+      if (!res.hasNextPage || items.length === 0) {
+        break;
+      }
+    }
+
+    return allItems;
+  }
+
   public async getServiceRequestById(id: string): Promise<ServiceRequestDto | null> {
     try {
       const res = await apiClient.get<ServiceRequestDto>(

@@ -510,7 +510,7 @@ export default function HospitalVitalEventsPage() {
     }
 
     const birthServiceType = civilServiceTypes.find(
-      (s) => s.code === "BIRTH_CERTIFICATE_REGISTRATION"
+      (s) => s.code?.trim().toUpperCase() === "BIRTH_CERTIFICATE_REGISTRATION"
     );
     if (!birthServiceType) {
       showToast("خدمة تسجيل المواليد غير مهيّأة حالياً.", "error");
@@ -591,7 +591,7 @@ export default function HospitalVitalEventsPage() {
     }
 
     const deathServiceType = civilServiceTypes.find(
-      (s) => s.code === "DEATH_CERTIFICATE_REGISTRATION"
+      (s) => s.code?.trim().toUpperCase() === "DEATH_CERTIFICATE_REGISTRATION"
     );
     if (!deathServiceType) {
       showToast("خدمة تسجيل الوفيات غير مهيّأة حالياً.", "error");
