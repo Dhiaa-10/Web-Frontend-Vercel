@@ -972,7 +972,7 @@ export function CreateRequestModal({
                         </span>
                       </div>
                     )}
-                    {cleanCitizenValue(foundCitizen.maritalStatus) && (
+                    {foundCitizen.maritalStatus && cleanCitizenValue(foundCitizen.maritalStatus) && (
                       <div>
                         <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
                           الحالة الاجتماعية
