@@ -1083,6 +1083,11 @@ export default function IssuedPassportsPage() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
               className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <BookOpenCheck className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="font-bold text-[#163D42] dark:text-white text-base">
@@ -1320,6 +1325,11 @@ export default function IssuedPassportsPage() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
               className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300">
+                    <RotateCcw className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="font-bold text-[#163D42] dark:text-white text-base">

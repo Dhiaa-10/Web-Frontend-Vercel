@@ -904,6 +904,8 @@ export default function TravelRecordsAndPortsPage() {
                           {formatDate(activePassport.expiryDate)}
                         </p>
                       </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
                           حالة الجواز:
                         </span>
                         <p
