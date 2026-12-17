@@ -410,7 +410,7 @@ export function CreateRequestModal({
           fullName: acc.personFullName,
           photoUrl: "",
           photoUpdatedAt: undefined,
-          phoneNumber: acc.phoneNumber,
+          phoneNumber: acc.phoneNumber ?? undefined,
         };
       }
 
