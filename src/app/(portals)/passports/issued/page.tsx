@@ -23,13 +23,20 @@ import {
   User,
 } from "lucide-react";
 import { passportsService } from "@/lib/api/passportsService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { filesService } from "@/lib/api/filesService";
 import { PassportRecord, PassportType } from "@/types/passports";
+import {
+  CitizenCivilRecord,
+  GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
+} from "@/types/civilRegistry";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
 import { QrCodeModal } from "@/components/shared/QrCodeModal";
+import { RemainingDurationBadge } from "@/components/shared/RemainingDurationBadge";
 import { formatDate, evaluateStoredPhotoValidity } from "@/lib/utils";
 import {
   BentoCard,
@@ -39,6 +46,96 @@ import {
 } from "@/components/motion";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+function CitizenDossierPreview({
+  citizen,
+  existingPassport,
+}: {
+  citizen: CitizenCivilRecord;
+  existingPassport?: PassportRecord | null;
+}) {
+  const addressParts = [citizen.governorate, citizen.district, citizen.addressDetails].filter(Boolean);
+  const genderLabel = citizen.gender ? GENDER_LABELS[citizen.gender] : "";
+  const maritalLabel = citizen.maritalStatus
+    ? MARITAL_STATUS_LABELS[citizen.maritalStatus]
+    : "";
+
+  return (
+    <div className="hw-mint-card rounded-2xl p-3.5 space-y-2.5 text-xs border border-[#147A77]/25">
+      <div className="flex items-center justify-between gap-2 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/15 pb-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+          <span className="font-bold text-[#052F31] dark:text-white truncate">
+            {citizen.fullName || citizen.nationalNumber}
+          </span>
+        </div>
+        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/70 dark:bg-[#052F31]/70 text-[#0C4A4E] dark:text-[#BFE5DF] shrink-0">
+          {citizen.nationalNumber}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">تاريخ الميلاد</span>
+          <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+            {formatDate(citizen.dateOfBirth)}
+          </span>
+        </div>
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">محل الميلاد</span>
+          <span className="font-semibold text-[#163D42] dark:text-white">
+            {citizen.placeOfBirth || "—"}
+          </span>
+        </div>
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">الجنس / الفصيلة</span>
+          <span className="font-semibold text-[#163D42] dark:text-white">
+            {[genderLabel, citizen.bloodType].filter(Boolean).join(" • ") || "—"}
+          </span>
+        </div>
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">الحالة الاجتماعية</span>
+          <span className="font-semibold text-[#163D42] dark:text-white">
+            {maritalLabel || "—"}
+          </span>
+        </div>
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">اسم الأم</span>
+          <span className="font-semibold text-[#163D42] dark:text-white">
+            {citizen.motherName || "—"}
+          </span>
+        </div>
+        <div>
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">رقم الهاتف</span>
+          <span className="font-mono font-semibold text-[#163D42] dark:text-white" dir="ltr">
+            {citizen.phoneNumber || "—"}
+          </span>
+        </div>
+        <div className="col-span-2 sm:col-span-3">
+          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">محل السكن والعنوان</span>
+          <span className="font-semibold text-[#163D42] dark:text-white">
+            {addressParts.length > 0 ? addressParts.join(" - ") : "—"}
+          </span>
+        </div>
+      </div>
+
+      {existingPassport && (
+        <div className="pt-2 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/15 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="text-[#456A6D] dark:text-[#BFE5DF]/80">
+            آخر جواز مسجل:{" "}
+            <strong className="font-mono text-[#0C4A4E] dark:text-[#BFE5DF]">
+              {existingPassport.passportNumber}
+            </strong>{" "}
+            ({existingPassport.passportTypeLabel})
+          </span>
+          <span className="font-mono text-[10px] text-[#456A6D] dark:text-[#BFE5DF]/80" dir="ltr">
+            ينتهي: {formatDate(existingPassport.expiryDate)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface PassportActionFormState {
   nationalNumber: string;
@@ -71,8 +168,14 @@ export default function IssuedPassportsPage() {
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   const [issueForm, setIssueForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
+  const [issueCitizen, setIssueCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [issueExistingPassport, setIssueExistingPassport] = useState<PassportRecord | null>(null);
+  const [issueLookupLoading, setIssueLookupLoading] = useState(false);
 
   const [renewForm, setRenewForm] = useState<PassportActionFormState>({ ...EMPTY_PASSPORT_FORM });
+  const [renewCitizen, setRenewCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [renewExistingPassport, setRenewExistingPassport] = useState<PassportRecord | null>(null);
+  const [renewLookupLoading, setRenewLookupLoading] = useState(false);
 
   const [issueLookupPassport, setIssueLookupPassport] = useState<PassportRecord | null>(null);
   const [renewLookupPassport, setRenewLookupPassport] = useState<PassportRecord | null>(null);
@@ -80,6 +183,9 @@ export default function IssuedPassportsPage() {
   const openIssueModal = () => {
     setIssueForm({ ...EMPTY_PASSPORT_FORM });
     setIssueLookupPassport(null);
+    setIssueCitizen(null);
+    setIssueExistingPassport(null);
+    setIssueLookupLoading(false);
     setModalError(null);
     setAlertFeedback(null);
     setIssueModalOpen(true);
@@ -89,12 +195,18 @@ export default function IssuedPassportsPage() {
     setIssueModalOpen(false);
     setIssueForm({ ...EMPTY_PASSPORT_FORM });
     setIssueLookupPassport(null);
+    setIssueCitizen(null);
+    setIssueExistingPassport(null);
+    setIssueLookupLoading(false);
     setModalError(null);
   };
 
   const openRenewModal = () => {
     setRenewForm({ ...EMPTY_PASSPORT_FORM });
     setRenewLookupPassport(null);
+    setRenewCitizen(null);
+    setRenewExistingPassport(null);
+    setRenewLookupLoading(false);
     setModalError(null);
     setAlertFeedback(null);
     setRenewModalOpen(true);
@@ -104,7 +216,168 @@ export default function IssuedPassportsPage() {
     setRenewModalOpen(false);
     setRenewForm({ ...EMPTY_PASSPORT_FORM });
     setRenewLookupPassport(null);
+    setRenewCitizen(null);
+    setRenewExistingPassport(null);
+    setRenewLookupLoading(false);
     setModalError(null);
+  };
+
+  const handleLookupForIssue = async (nidOverride?: string) => {
+    const nid = (nidOverride ?? issueForm.nationalNumber).trim();
+    if (!nid || nid.length !== 11) {
+      setModalError("يرجى إدخال رقم وطني صحيح مكون من 11 خانة لاسترجاع البيانات.");
+      return;
+    }
+    setIssueLookupLoading(true);
+    setModalError(null);
+    try {
+      const [citizen, history] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nid),
+        passportsService.getPassportHistory(nid).catch(() => []),
+      ]);
+      const existing =
+        history.find((p) => p.status === "Active") ||
+        history[0] ||
+        passports.find((p) => p.nationalNumber === nid) ||
+        null;
+      setIssueExistingPassport(existing);
+
+      if (citizen) {
+        setIssueCitizen(citizen);
+        setIssueForm((prev) => ({
+          ...prev,
+          nationalNumber: nid,
+        }));
+        toast.info(`تم استرجاع بيانات المواطن: ${citizen.fullName || nid}`);
+      } else if (existing) {
+        setIssueCitizen({
+          id: existing.personId,
+          nationalNumber: existing.nationalNumber,
+          firstName: "",
+          fatherName: "",
+          grandfatherName: "",
+          familyName: "",
+          fullName: existing.fullName,
+          motherName: existing.motherName,
+          dateOfBirth: existing.dateOfBirth,
+          placeOfBirth: existing.placeOfBirth || "",
+          gender: existing.gender,
+          nationality: existing.nationality || "",
+          maritalStatus: (existing.maritalStatus as CitizenCivilRecord["maritalStatus"]) || "",
+          bloodType: existing.bloodGroup || "",
+          governorate: existing.governorate || "",
+          district: existing.district || "",
+          addressDetails: existing.addressDetails || "",
+          photoUrl: existing.photoUrl,
+          rawPhotoUrl: existing.rawPhotoUrl,
+          personStatus: "Active",
+          accountStatus: "Active",
+          phoneNumber: "",
+          email: "",
+          biometricRegistered: true,
+          createdAt: existing.createdAt,
+        });
+        setIssueForm((prev) => ({
+          ...prev,
+          nationalNumber: nid,
+        }));
+        toast.info(`تم استرجاع بيانات المواطن من سجل الجوازات: ${existing.fullName}`);
+      } else {
+        setIssueCitizen(null);
+        setModalError("لم يتم العثور على قيد مواطن مطابق لهذا الرقم الوطني في السجل المدني.");
+      }
+    } catch {
+      setModalError("تعذر استرجاع بيانات المواطن من الخادم.");
+    } finally {
+      setIssueLookupLoading(false);
+    }
+  };
+
+  const handleLookupForRenew = async (nidOverride?: string) => {
+    const nid = (nidOverride ?? renewForm.nationalNumber).trim();
+    if (!nid || nid.length !== 11) {
+      setModalError("يرجى إدخال رقم وطني صحيح مكون من 11 خانة لاسترجاع البيانات.");
+      return;
+    }
+    setRenewLookupLoading(true);
+    setModalError(null);
+    try {
+      const [citizen, history] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nid),
+        passportsService.getPassportHistory(nid).catch(() => []),
+      ]);
+      const existing =
+        history.find((p) => p.status === "Active") ||
+        history[0] ||
+        passports.find((p) => p.nationalNumber === nid) ||
+        null;
+      setRenewExistingPassport(existing);
+
+      if (citizen || existing) {
+        const resolvedCitizen: CitizenCivilRecord | null = citizen
+          ? citizen
+          : existing
+          ? {
+              id: existing.personId,
+              nationalNumber: existing.nationalNumber,
+              firstName: "",
+              fatherName: "",
+              grandfatherName: "",
+              familyName: "",
+              fullName: existing.fullName,
+              motherName: existing.motherName,
+              dateOfBirth: existing.dateOfBirth,
+              placeOfBirth: existing.placeOfBirth || "",
+              gender: existing.gender,
+              nationality: existing.nationality || "",
+              maritalStatus: (existing.maritalStatus as CitizenCivilRecord["maritalStatus"]) || "",
+              bloodType: existing.bloodGroup || "",
+              governorate: existing.governorate || "",
+              district: existing.district || "",
+              addressDetails: existing.addressDetails || "",
+              photoUrl: existing.photoUrl,
+              rawPhotoUrl: existing.rawPhotoUrl,
+              personStatus: "Active",
+              accountStatus: "Active",
+              phoneNumber: "",
+              email: "",
+              biometricRegistered: true,
+              createdAt: existing.createdAt,
+            }
+          : null;
+        setRenewCitizen(resolvedCitizen);
+        setRenewForm((prev) => ({
+          ...prev,
+          nationalNumber: nid,
+          passportType: prev.passportType || existing?.passportType || "",
+        }));
+        toast.info(
+          `تم استرجاع البيانات: ${resolvedCitizen?.fullName || existing?.fullName || nid}`
+        );
+      } else {
+        setRenewCitizen(null);
+        setModalError("لم يتم العثور على قيد مواطن أو جواز سابق لهذا الرقم الوطني.");
+      }
+    } catch {
+      setModalError("تعذر استرجاع بيانات المواطن والجواز السابق من الخادم.");
+    } finally {
+      setRenewLookupLoading(false);
+    }
+  };
+
+  const openRenewFromPassport = (pass: PassportRecord) => {
+    setRenewForm({
+      nationalNumber: pass.nationalNumber,
+      passportType: pass.passportType,
+      photoUrl: "",
+    });
+    setRenewLookupPassport(pass);
+    setRenewExistingPassport(pass);
+    setRenewCitizen(null);
+    setModalError(null);
+    setAlertFeedback(null);
+    setRenewModalOpen(true);
+    void handleLookupForRenew(pass.nationalNumber);
   };
 
   const [uploadingIssuePhoto, setUploadingIssuePhoto] = useState(false);
@@ -148,6 +421,7 @@ export default function IssuedPassportsPage() {
 
   const [historyNationalNumber, setHistoryNationalNumber] = useState("");
   const [historyRecords, setHistoryRecords] = useState<PassportRecord[]>([]);
+  const [historyCitizen, setHistoryCitizen] = useState<CitizenCivilRecord | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
 
   const [actionLoading, setActionLoading] = useState(false);
@@ -268,18 +542,31 @@ export default function IssuedPassportsPage() {
     );
   }, [passports, user, viewScope]);
 
-  const handleInspect = (pass: PassportRecord) => {
+  const handleInspect = async (pass: PassportRecord) => {
     setSelectedPassport(pass);
     setEPassportModalOpen(true);
+    try {
+      const enriched = await passportsService.getPassportById(pass.id);
+      if (enriched) {
+        setSelectedPassport((prev) => (prev && prev.id === pass.id ? enriched : prev));
+      }
+    } catch {
+      // keep initial record
+    }
   };
 
   const handleOpenHistory = async (nationalNumber: string) => {
     setHistoryNationalNumber(nationalNumber);
+    setHistoryCitizen(null);
     setHistoryModalOpen(true);
     setHistoryLoading(true);
     try {
-      const records = await passportsService.getPassportHistory(nationalNumber);
+      const [records, citizen] = await Promise.all([
+        passportsService.getPassportHistory(nationalNumber),
+        civilRegistryService.searchCitizenByNationalId(nationalNumber).catch(() => null),
+      ]);
       setHistoryRecords(records);
+      setHistoryCitizen(citizen);
     } catch (err) {
       console.error(err);
       setHistoryRecords([]);
@@ -721,6 +1008,15 @@ export default function IssuedPassportsPage() {
                         {formatDate(pass.expiryDate)}
                       </span>
                     </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
+                        المدة المتبقية:
+                      </span>
+                      <RemainingDurationBadge
+                        expiryDate={pass.expiryDate}
+                        status={pass.status}
+                      />
+                    </div>
 
                     {pass.isWatchlistBanned && (
                       <div className="mt-2 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-800 dark:text-rose-200 text-[11px] font-bold flex items-center gap-1.5">
@@ -741,6 +1037,14 @@ export default function IssuedPassportsPage() {
                   </button>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => openRenewFromPassport(pass)}
+                      className="hw-pill-btn !p-2"
+                      title="تجديد جواز السفر مع تعبئة البيانات"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+
                     <button
                       onClick={() => setQrModalPassport(pass)}
                       className="hw-pill-btn !p-2"
@@ -778,12 +1082,7 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
-            >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                    <BookOpenCheck className="w-5 h-5" />
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
                   </div>
                   <div>
                     <h3 className="font-bold text-[#163D42] dark:text-white text-base">
@@ -807,15 +1106,45 @@ export default function IssuedPassportsPage() {
                   <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
                     الرقم الوطني للمواطن (11 خانة) *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="مثال: 01011135650"
-                    value={issueForm.nationalNumber}
-                    onChange={(e) => setIssueForm({ ...issueForm, nationalNumber: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={11}
+                      placeholder="مثال: 01011135650"
+                      value={issueForm.nationalNumber}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        setIssueForm({ ...issueForm, nationalNumber: val });
+                        if (issueCitizen && val.trim() !== issueCitizen.nationalNumber) {
+                          setIssueCitizen(null);
+                          setIssueExistingPassport(null);
+                        }
+                      }}
+                      className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={issueLookupLoading || issueForm.nationalNumber.trim().length !== 11}
+                      onClick={() => handleLookupForIssue()}
+                      className="hw-pill-btn is-active !px-4 text-xs shrink-0 disabled:opacity-50"
+                    >
+                      {issueLookupLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Search className="w-3.5 h-3.5" />
+                      )}
+                      <span>استرجاع البيانات</span>
+                    </button>
+                  </div>
                 </div>
+
+                {issueCitizen && (
+                  <CitizenDossierPreview
+                    citizen={issueCitizen}
+                    existingPassport={issueExistingPassport}
+                  />
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
@@ -990,12 +1319,7 @@ export default function IssuedPassportsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
-            >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300">
-                    <RotateCcw className="w-5 h-5" />
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
                   </div>
                   <div>
                     <h3 className="font-bold text-[#163D42] dark:text-white text-base">
@@ -1019,15 +1343,45 @@ export default function IssuedPassportsPage() {
                   <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
                     الرقم الوطني للمواطن *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="مثال: 01001000001"
-                    value={renewForm.nationalNumber}
-                    onChange={(e) => setRenewForm({ ...renewForm, nationalNumber: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={11}
+                      placeholder="مثال: 01001000001"
+                      value={renewForm.nationalNumber}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        setRenewForm({ ...renewForm, nationalNumber: val });
+                        if (renewCitizen && val.trim() !== renewCitizen.nationalNumber) {
+                          setRenewCitizen(null);
+                          setRenewExistingPassport(null);
+                        }
+                      }}
+                      className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={renewLookupLoading || renewForm.nationalNumber.trim().length !== 11}
+                      onClick={() => handleLookupForRenew()}
+                      className="hw-pill-btn is-active !px-4 text-xs shrink-0 disabled:opacity-50"
+                    >
+                      {renewLookupLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Search className="w-3.5 h-3.5" />
+                      )}
+                      <span>استرجاع البيانات</span>
+                    </button>
+                  </div>
                 </div>
+
+                {renewCitizen && (
+                  <CitizenDossierPreview
+                    citizen={renewCitizen}
+                    existingPassport={renewExistingPassport}
+                  />
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
@@ -1238,6 +1592,9 @@ export default function IssuedPassportsPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {historyCitizen && (
+                    <CitizenDossierPreview citizen={historyCitizen} />
+                  )}
                   {historyRecords.map((rec) => (
                     <div
                       key={rec.id}
@@ -1398,7 +1755,25 @@ export default function IssuedPassportsPage() {
                         اسم الأم / Mother Name
                       </span>
                       <span className="font-semibold text-gray-800">
-                        {selectedPassport.motherName}
+                        {selectedPassport.motherName || "—"}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] text-gray-500 block">
+                        تاريخ الميلاد / Date of Birth
+                      </span>
+                      <span className="font-mono font-semibold text-gray-800" dir="ltr">
+                        {formatDate(selectedPassport.dateOfBirth)}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] text-gray-500 block">
+                        محل الميلاد / Place of Birth
+                      </span>
+                      <span className="font-semibold text-gray-800">
+                        {selectedPassport.placeOfBirth || "—"}
                       </span>
                     </div>
 
@@ -1414,7 +1789,11 @@ export default function IssuedPassportsPage() {
                     <div>
                       <span className="text-[10px] text-gray-500 block">الجنس / Sex</span>
                       <span className="font-semibold text-gray-800">
-                        {selectedPassport.gender === "Male" ? "ذكر / M" : "أنثى / F"}
+                        {selectedPassport.gender === "Male"
+                          ? "ذكر / M"
+                          : selectedPassport.gender === "Female"
+                          ? "أنثى / F"
+                          : "—"}
                       </span>
                     </div>
 

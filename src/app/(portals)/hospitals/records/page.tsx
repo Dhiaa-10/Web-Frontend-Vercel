@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { hospitalService, ServiceUnavailableError } from "@/lib/api/hospitalService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { useAuth } from "@/context/AuthContext";
 import {
   MedicalRecord,
@@ -10,6 +12,11 @@ import {
   AddOperationDto,
   AddChronicDiseaseDto,
 } from "@/types/hospitals";
+import {
+  CitizenCivilRecord,
+  GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
+} from "@/types/civilRegistry";
 import {
   Search,
   User,
@@ -104,12 +111,15 @@ const EMPTY_CHRONIC_FORM: ChronicFormState = {
 const MODAL_INPUT_CLS =
   "w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A] dark:placeholder:text-[#93B4B1] focus:ring-2 focus:ring-[#147A77] focus:outline-none text-xs transition";
 
-export default function MedicalRecordsPage() {
+function MedicalRecordsContent() {
   const { user } = useAuth();
   const { toast } = useNotification();
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchParams = useSearchParams();
+  const queryNid = searchParams.get("nid") || "";
+  const [searchQuery, setSearchQuery] = useState(queryNid);
   const [allRecords, setAllRecords] = useState<MedicalRecord[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<MedicalRecord | null>(null);
+  const [patientCitizen, setPatientCitizen] = useState<CitizenCivilRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isServiceUnavailable, setIsServiceUnavailable] = useState(false);
   const [activeTab, setActiveTab] = useState<"diagnoses" | "operations" | "chronic">("diagnoses");
@@ -126,7 +136,11 @@ export default function MedicalRecordsPage() {
   const [medicationsInput, setMedicationsInput] = useState("");
 
   const openAddDiagnosisModal = () => {
-    setDiagnosisForm({ ...EMPTY_DIAGNOSIS_FORM });
+    setDiagnosisForm({
+      ...EMPTY_DIAGNOSIS_FORM,
+      doctorName: user.fullName || "",
+      hospitalName: selectedRecord?.hospitalName || user.branchName || "",
+    });
     setModalError(null);
     setShowAddDiagnosisModal(true);
   };
@@ -138,7 +152,11 @@ export default function MedicalRecordsPage() {
   };
 
   const openAddOperationModal = () => {
-    setOperationForm({ ...EMPTY_OPERATION_FORM });
+    setOperationForm({
+      ...EMPTY_OPERATION_FORM,
+      surgeonName: user.fullName || "",
+      hospitalName: selectedRecord?.hospitalName || user.branchName || "",
+    });
     setModalError(null);
     setShowAddOperationModal(true);
   };
@@ -150,7 +168,10 @@ export default function MedicalRecordsPage() {
   };
 
   const openAddChronicModal = () => {
-    setChronicForm({ ...EMPTY_CHRONIC_FORM });
+    setChronicForm({
+      ...EMPTY_CHRONIC_FORM,
+      treatingDoctor: user.fullName || "",
+    });
     setMedicationsInput("");
     setModalError(null);
     setShowAddChronicModal(true);
@@ -178,8 +199,8 @@ export default function MedicalRecordsPage() {
       setIsLoading(true);
       const data = await hospitalService.getMedicalRecords();
       setAllRecords(data);
-      if (data.length > 0 && !selectedRecord) {
-        setSelectedRecord(data[0]);
+      if (data.length > 0 && !queryNid.trim()) {
+        setSelectedRecord((prev) => prev ?? data[0]);
       }
     } catch (err) {
       if (err instanceof ServiceUnavailableError) {
@@ -193,34 +214,82 @@ export default function MedicalRecordsPage() {
     }
   };
 
+  const runSearchByNid = async (rawNid: string, silent = false) => {
+    const trimmed = rawNid.trim();
+    if (!trimmed) {
+      loadRecords();
+      return;
+    }
+
+    const isElevenDigits = /^\d{11}$/.test(trimmed);
+    const citizenPromise = isElevenDigits
+      ? civilRegistryService.lookupCitizenFull(trimmed).catch(() => null)
+      : Promise.resolve(null);
+
+    try {
+      const [rec, citizen] = await Promise.all([
+        hospitalService.getMedicalRecordByNationalNumber(trimmed),
+        citizenPromise,
+      ]);
+      setPatientCitizen(citizen);
+      if (rec) {
+        setSelectedRecord(rec);
+        if (!silent) {
+          showToast(`تم العثور على الملف الطبي للمواطن: ${rec.patientFullName}`);
+        }
+      } else if (!silent) {
+        if (citizen) {
+          showToast(`تم استرجاع البيانات المدنية للمواطن: ${citizen.fullName} (لا يوجد سجل طبي مسجل)`);
+        } else {
+          showToast("لم يتم العثور على سجل طبي بهذا الرقم الوطني", "error");
+        }
+      }
+    } catch (err) {
+      const citizen = await citizenPromise;
+      setPatientCitizen(citizen);
+      if (err instanceof ServiceUnavailableError) {
+        setIsServiceUnavailable(true);
+        if (!silent) {
+          showToast(
+            citizen
+              ? `خدمة السجلات الطبية غير متوفرة حالياً — تم استرجاع البيانات المدنية للمواطن: ${citizen.fullName}`
+              : "الخدمة غير متوفرة من الخادم حالياً",
+            "error"
+          );
+        }
+      } else if (!silent) {
+        showToast("خطأ أثناء البحث", "error");
+      }
+    }
+  };
+
   useEffect(() => {
     loadRecords();
+    if (queryNid.trim()) {
+      runSearchByNid(queryNid, true);
+    }
   }, []);
+
+  useEffect(() => {
+    const nid = selectedRecord?.patientNationalNumber || (selectedRecord as any)?.nationalNumber || "";
+    if (!nid || !/^\d{11}$/.test(nid.trim())) return;
+    let active = true;
+    civilRegistryService
+      .lookupCitizenFull(nid.trim())
+      .then((c) => {
+        if (active && c) setPatientCitizen(c);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [selectedRecord?.id]);
 
   useAutoRefresh(loadRecords);
 
   const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!searchQuery.trim()) {
-      loadRecords();
-      return;
-    }
-    try {
-      const rec = await hospitalService.getMedicalRecordByNationalNumber(searchQuery.trim());
-      if (rec) {
-        setSelectedRecord(rec);
-        showToast(`تم العثور على الملف الطبي للمواطن: ${rec.patientFullName}`);
-      } else {
-        showToast("لم يتم العثور على سجل طبي بهذا الرقم الوطني", "error");
-      }
-    } catch (err) {
-      if (err instanceof ServiceUnavailableError) {
-        setIsServiceUnavailable(true);
-        showToast("الخدمة غير متوفرة حالياً", "error");
-      } else {
-        showToast("خطأ أثناء البحث", "error");
-      }
-    }
+    await runSearchByNid(searchQuery, false);
   };
 
   const handleToggleVisibility = async () => {
@@ -330,11 +399,39 @@ export default function MedicalRecordsPage() {
   };
 
   const patientName = selectedRecord
-    ? selectedRecord.patientFullName || (selectedRecord as any).citizenName || "مواطن يمني"
-    : "";
+    ? selectedRecord.patientFullName ||
+      (selectedRecord as any).citizenName ||
+      patientCitizen?.fullName ||
+      "مواطن يمني"
+    : patientCitizen?.fullName || "";
   const patientNid = selectedRecord
-    ? selectedRecord.patientNationalNumber || (selectedRecord as any).nationalNumber || ""
-    : "";
+    ? selectedRecord.patientNationalNumber ||
+      (selectedRecord as any).nationalNumber ||
+      patientCitizen?.nationalNumber ||
+      ""
+    : patientCitizen?.nationalNumber || "";
+  const patientPhoto = selectedRecord?.patientPhotoUrl || patientCitizen?.photoUrl || "";
+  const patientDob = selectedRecord?.patientDateOfBirth || patientCitizen?.dateOfBirth || "";
+  const patientBirthPlace = selectedRecord?.patientPlaceOfBirth || patientCitizen?.placeOfBirth || "";
+  const rawPatientGender = selectedRecord?.patientGender || patientCitizen?.gender || "";
+  const patientGenderLabel =
+    rawPatientGender && rawPatientGender in GENDER_LABELS
+      ? GENDER_LABELS[rawPatientGender as keyof typeof GENDER_LABELS]
+      : rawPatientGender || "—";
+  const rawMaritalStatus = selectedRecord?.patientMaritalStatus || patientCitizen?.maritalStatus || "";
+  const patientMaritalLabel =
+    rawMaritalStatus && rawMaritalStatus in MARITAL_STATUS_LABELS
+      ? MARITAL_STATUS_LABELS[rawMaritalStatus as keyof typeof MARITAL_STATUS_LABELS]
+      : rawMaritalStatus || "—";
+  const patientBloodGroup = selectedRecord?.bloodGroup || patientCitizen?.bloodType || "—";
+  const patientPhone = selectedRecord?.patientPhone || patientCitizen?.phoneNumber || "";
+  const patientResidence = [
+    selectedRecord?.patientGovernorate || patientCitizen?.governorate,
+    selectedRecord?.patientDistrict || patientCitizen?.district,
+    selectedRecord?.patientAddressDetails || patientCitizen?.addressDetails,
+  ]
+    .filter((v) => v && v !== "—")
+    .join(" - ");
 
   return (
     <div className="space-y-6 pb-4">
@@ -500,9 +597,17 @@ export default function MedicalRecordsPage() {
             <div className="lg:col-span-1 space-y-5">
               <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 relative overflow-hidden">
                 <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                  <div className="w-14 h-14 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center font-bold text-xl shrink-0">
-                    {patientName.slice(0, 2)}
-                  </div>
+                  {patientPhoto ? (
+                    <img
+                      src={patientPhoto}
+                      alt={patientName}
+                      className="w-14 h-14 rounded-xl object-cover border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 shadow-xs shrink-0"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center font-bold text-xl shrink-0">
+                      {patientName.slice(0, 2)}
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <h3 className="text-[#163D42] dark:text-white font-extrabold text-base truncate">
                       {patientName}
@@ -514,6 +619,54 @@ export default function MedicalRecordsPage() {
                   </div>
                 </div>
 
+                <div className="mt-4 grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="hw-glass-subtle p-2.5 rounded-xl">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1] block">تاريخ الميلاد</span>
+                    <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                      {patientDob ? formatDate(patientDob) : "—"}
+                    </span>
+                  </div>
+                  <div className="hw-glass-subtle p-2.5 rounded-xl">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1] block">الجنس</span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientGenderLabel}</span>
+                  </div>
+                  <div className="hw-glass-subtle p-2.5 rounded-xl">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1] block">محل الميلاد</span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientBirthPlace || "—"}</span>
+                  </div>
+                  <div className="hw-glass-subtle p-2.5 rounded-xl">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1] block">الحالة الاجتماعية</span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientMaritalLabel}</span>
+                  </div>
+                  <div className="hw-glass-subtle p-2.5 rounded-xl col-span-2">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1] block">العنوان والسكن</span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientResidence || "—"}</span>
+                  </div>
+                  {patientPhone && (
+                    <div className="hw-glass-subtle p-2.5 rounded-xl col-span-2">
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block">هاتف المواطن</span>
+                      <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF]" dir="ltr">
+                        {patientPhone}
+                      </span>
+                    </div>
+                  )}
+                  {(selectedRecord.hospitalName || selectedRecord.admissionDate || selectedRecord.dischargeDate) && (
+                    <div className="hw-glass-subtle p-2.5 rounded-xl col-span-2 space-y-0.5">
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block">بيانات المنشأة والتنويم</span>
+                      <div className="font-bold text-[#163D42] dark:text-white">
+                        {selectedRecord.hospitalName || "—"}
+                      </div>
+                      {(selectedRecord.admissionDate || selectedRecord.dischargeDate) && (
+                        <div className="font-mono text-[10px] text-[#6D898A] dark:text-[#93B4B1]" dir="ltr">
+                          {selectedRecord.admissionDate ? `دخول: ${formatDate(selectedRecord.admissionDate)}` : ""}
+                          {selectedRecord.admissionDate && selectedRecord.dischargeDate ? " • " : ""}
+                          {selectedRecord.dischargeDate ? `خروج: ${formatDate(selectedRecord.dischargeDate)}` : ""}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 <div className="mt-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
                   <div className="text-xs text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1.5">
                     <Droplets className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
@@ -523,7 +676,7 @@ export default function MedicalRecordsPage() {
                     className="text-3xl font-black text-rose-900 dark:text-rose-200 font-mono tabular-nums mt-1"
                     dir="ltr"
                   >
-                    {selectedRecord.bloodGroup}
+                    {patientBloodGroup}
                   </div>
                 </div>
 
@@ -944,6 +1097,74 @@ export default function MedicalRecordsPage() {
             </div>
           </div>
         </>
+      ) : patientCitizen ? (
+        <BentoCard className="rounded-3xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+            <div className="flex items-center gap-3.5">
+              {patientCitizen.photoUrl ? (
+                <img
+                  src={patientCitizen.photoUrl}
+                  alt={patientCitizen.fullName}
+                  className="w-14 h-14 rounded-2xl object-cover border border-[#0C4A4E]/15 shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-lg shrink-0">
+                  {patientCitizen.fullName.slice(0, 2)}
+                </div>
+              )}
+              <div>
+                <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+                  {patientCitizen.fullName}
+                </h3>
+                <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-mono">
+                  الرقم الوطني: {patientCitizen.nationalNumber}
+                </div>
+              </div>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25">
+              {isServiceUnavailable
+                ? "تم استرجاع الهوية المدنية — خدمة EHR غير متوفرة حالياً"
+                : "تم استرجاع الهوية المدنية — لا يوجد ملف سريري مسجل"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">تاريخ الميلاد</span>
+              <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                {patientCitizen.dateOfBirth ? formatDate(patientCitizen.dateOfBirth) : "—"}
+              </span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">محل الميلاد</span>
+              <span className="font-bold text-[#163D42] dark:text-white">{patientCitizen.placeOfBirth || "—"}</span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الجنس</span>
+              <span className="font-bold text-[#163D42] dark:text-white">{patientGenderLabel}</span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">فصيلة الدم</span>
+              <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">
+                {patientCitizen.bloodType || "—"}
+              </span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الحالة الاجتماعية</span>
+              <span className="font-bold text-[#163D42] dark:text-white">{patientMaritalLabel}</span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">رقم الهاتف</span>
+              <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                {patientCitizen.phoneNumber || "—"}
+              </span>
+            </div>
+            <div className="hw-glass-subtle p-3 rounded-2xl col-span-2">
+              <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">العنوان والسكن</span>
+              <span className="font-bold text-[#163D42] dark:text-white">{patientResidence || "—"}</span>
+            </div>
+          </div>
+        </BentoCard>
       ) : (
         <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-16 text-center text-[#6D898A] dark:text-[#93B4B1]">
           {isLoading ? (
@@ -1513,8 +1734,30 @@ export default function MedicalRecordsPage() {
                       className="font-mono font-bold text-rose-700 dark:text-rose-300"
                       dir="ltr"
                     >
-                      {selectedRecord.bloodGroup}
+                      {patientBloodGroup}
                     </span>
+                  </div>
+                  <div>
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">تاريخ الميلاد: </span>
+                    <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                      {patientDob ? formatDate(patientDob) : "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الجنس: </span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientGenderLabel}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">محل الميلاد: </span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientBirthPlace || "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الحالة الاجتماعية: </span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientMaritalLabel}</span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">العنوان: </span>
+                    <span className="font-bold text-[#163D42] dark:text-white">{patientResidence || "—"}</span>
                   </div>
                 </div>
 
@@ -1617,5 +1860,20 @@ export default function MedicalRecordsPage() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function MedicalRecordsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-24 text-xs text-[#6D898A]">
+          <Loader2 className="w-6 h-6 animate-spin text-[#147A77] ml-2" />
+          <span>جاري تحميل السجلات الطبية...</span>
+        </div>
+      }
+    >
+      <MedicalRecordsContent />
+    </Suspense>
   );
 }

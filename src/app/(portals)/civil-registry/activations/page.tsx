@@ -20,22 +20,24 @@ import {
   MapPin,
   Phone,
   X,
-  AlertCircle,
+  Ban,
+  RotateCcw,
+  Loader2,
 } from "lucide-react";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { filesService } from "@/lib/api/filesService";
+import { formatMaritalStatusArabic, splitArabicFullName } from "@/lib/api/citizenMappers";
 import { CitizenCivilRecord } from "@/types/civilRegistry";
 import {
   apiGetCitizenAccountStatus,
-  apiSuspendCitizenAccount,
-  apiUnsuspendCitizenAccount,
   apiGetActivationCenters,
   CitizenAccountStatusDto,
   ServiceCenterBranchDto,
 } from "@/lib/api/authService";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, canManageCitizenAccountSuspension } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
+import { CitizenAccountSuspendModal } from "@/components/shared/CitizenAccountSuspendModal";
 import { formatDate } from "@/lib/utils";
 import { BentoCard } from "@/components/motion";
 
@@ -45,6 +47,7 @@ function ActivationsContent() {
   const searchParams = useSearchParams();
   const initialNid = searchParams.get("nid") || "";
   const { user } = useAuth();
+  const canManageSuspension = canManageCitizenAccountSuspension(user);
   const { toast, confirm } = useNotification();
   const prefersReduced = useReducedMotion();
 
@@ -56,18 +59,14 @@ function ActivationsContent() {
   const [notFound, setNotFound] = useState(false);
 
   const [activating, setActivating] = useState(false);
-  const [statusChanging, setStatusChanging] = useState(false);
-
-  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
-  const [suspendReason, setSuspendReason] = useState("");
-  const [suspendError, setSuspendError] = useState<string | null>(null);
+  const [suspendModalOpen, setSuspendModalOpen] = useState(false);
+  const [suspending, setSuspending] = useState(false);
+  const [unsuspending, setUnsuspending] = useState(false);
 
   const [isCentersModalOpen, setIsCentersModalOpen] = useState(false);
   const [centersLoading, setCentersLoading] = useState(false);
   const [centersGovFilter, setCentersGovFilter] = useState("");
   const [activationCenters, setActivationCenters] = useState<ServiceCenterBranchDto[]>([]);
-
-  const canSuspendOrUnsuspend = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   useAutoRefresh(() => {
     if (citizen?.nationalNumber) {
@@ -129,27 +128,30 @@ function ActivationsContent() {
       }
 
       if (found) {
-        setHasIdCard(true);
+        setHasIdCard(Boolean(found.idCardIssueDate || found.biometricRegistered));
         found.accountStatus = acc?.hasRegisteredAccount
           ? ((acc.status as CitizenCivilRecord["accountStatus"]) || "PendingActivation")
           : ("PendingActivation" as const);
+        if (!found.phoneNumber && acc?.phoneNumber) found.phoneNumber = acc.phoneNumber;
+        if (!found.email && acc?.email) found.email = acc.email;
         setCitizen(found);
       } else if (acc) {
         setHasIdCard(false);
+        const split = splitArabicFullName(acc.personFullName);
         const fallbackCitizen: CitizenCivilRecord = {
           id: acc.personId || acc.userId || "",
           nationalNumber: acc.nationalNumber,
-          firstName: acc.personFullName?.split(" ")[0] || "",
-          fatherName: acc.personFullName?.split(" ")[1] || "",
-          grandfatherName: acc.personFullName?.split(" ")[2] || "",
-          familyName: acc.personFullName?.split(" ")[3] || "",
+          firstName: split.firstName,
+          fatherName: split.fatherName,
+          grandfatherName: split.grandfatherName,
+          familyName: split.familyName,
           fullName: acc.personFullName || "مواطن مسجل",
           motherName: "",
           dateOfBirth: "",
           placeOfBirth: "",
-          gender: "Male",
-          nationality: "",
-          maritalStatus: "Single",
+          gender: "",
+          nationality: "يمني",
+          maritalStatus: "",
           bloodType: "",
           governorate: "",
           district: "",
@@ -219,45 +221,42 @@ function ActivationsContent() {
     }
   };
 
-  const handleConfirmSuspend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!citizen || statusChanging) return;
-
-    const trimmedReason = suspendReason.trim();
-    if (trimmedReason.length < 5 || trimmedReason.length > 500) {
-      setSuspendError("يجب أن يتراوح سبب الإيقاف بين 5 و 500 حرف.");
-      return;
+  const refreshAccountStatus = async (nid: string) => {
+    const accountRes = await apiGetCitizenAccountStatus(nid).catch(() => null);
+    const acc = accountRes && accountRes.isSuccess && accountRes.data ? accountRes.data : null;
+    if (acc) {
+      setAccountInfo(acc);
+      setCitizen((prev) =>
+        prev
+          ? {
+              ...prev,
+              accountStatus: acc.hasRegisteredAccount
+                ? ((acc.status as CitizenCivilRecord["accountStatus"]) || "PendingActivation")
+                : ("PendingActivation" as const),
+            }
+          : prev
+      );
     }
+  };
 
-    setStatusChanging(true);
-    setSuspendError(null);
+  const handleConfirmSuspend = async (reason?: string) => {
+    if (!citizen || suspending) return;
+    setSuspending(true);
     try {
-      const res = await apiSuspendCitizenAccount({
-        nationalNumber: citizen.nationalNumber,
-        reason: trimmedReason,
-      });
-      if (res.isSuccess) {
-        setCitizen((prev) => (prev ? { ...prev, accountStatus: "Suspended" } : prev));
-        setAccountInfo((prev) => (prev ? { ...prev, status: "Suspended" } : prev));
-        setIsSuspendModalOpen(false);
-        setSuspendReason("");
-        showNotification("success", `تم إيقاف حساب المواطن (${citizen.fullName}) إدارياً بنجاح.`);
-      } else {
-        const msg = res.message || "فشلت عملية إيقاف الحساب.";
-        setSuspendError(msg);
-        showNotification("error", msg);
-      }
+      await civilRegistryService.suspendAccount(citizen.nationalNumber, reason);
+      await refreshAccountStatus(citizen.nationalNumber);
+      setSuspendModalOpen(false);
+      showNotification("success", "تم توقيف الحساب الرقمي للمواطن في تطبيق هويتي بنجاح.");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشلت عملية إيقاف الحساب.";
-      setSuspendError(msg);
+      const msg = err instanceof Error ? err.message : "فشلت عملية توقيف الحساب الرقمي.";
       showNotification("error", msg);
     } finally {
-      setStatusChanging(false);
+      setSuspending(false);
     }
   };
 
   const handleUnsuspendCitizen = async () => {
-    if (!citizen || statusChanging) return;
+    if (!citizen || unsuspending) return;
 
     const confirmed = await confirm({
       title: "فك إيقاف حساب المواطن",
@@ -268,29 +267,16 @@ function ActivationsContent() {
     });
     if (!confirmed) return;
 
-    setStatusChanging(true);
+    setUnsuspending(true);
     try {
-      const res = await apiUnsuspendCitizenAccount(citizen.nationalNumber);
-      if (res.isSuccess) {
-        setCitizen((prev) => (prev ? { ...prev, accountStatus: "Active" } : prev));
-        setAccountInfo((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: "Active",
-                activatedAt: prev.activatedAt || new Date().toISOString(),
-              }
-            : prev
-        );
-        showNotification("success", `تم فك إيقاف حساب المواطن (${citizen.fullName}) بنجاح.`);
-      } else {
-        showNotification("error", res.message || "فشلت عملية فك الإيقاف.");
-      }
+      await civilRegistryService.unsuspendAccount(citizen.nationalNumber);
+      await refreshAccountStatus(citizen.nationalNumber);
+      showNotification("success", "تمت إعادة تفعيل الحساب الرقمي للمواطن بنجاح.");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشلت عملية فك الإيقاف.";
+      const msg = err instanceof Error ? err.message : "فشلت عملية إعادة تفعيل الحساب الرقمي.";
       showNotification("error", msg);
     } finally {
-      setStatusChanging(false);
+      setUnsuspending(false);
     }
   };
 
@@ -316,7 +302,6 @@ function ActivationsContent() {
     setIsCentersModalOpen(true);
     void loadActivationCenters(centersGovFilter);
   };
-
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
@@ -501,68 +486,40 @@ function ActivationsContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">اسم الأم:</span>
-                      <strong className="text-[#163D42] dark:text-white">
-                        {hasIdCard && citizen.motherName ? citizen.motherName : "غير مسجل"}
-                      </strong>
+                      <strong className="text-[#163D42] dark:text-white">{citizen.motherName || "—"}</strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">تاريخ ومحل الميلاد:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        {hasIdCard && citizen.dateOfBirth && citizen.dateOfBirth !== "—" ? (
-                          <>
-                            <span dir="ltr" className="font-mono tabular-nums inline-block">
-                              {formatDate(citizen.dateOfBirth)}
-                            </span>
-                            {citizen.placeOfBirth && citizen.placeOfBirth !== "—"
-                              ? ` (${citizen.placeOfBirth})`
-                              : ""}
-                          </>
-                        ) : (
-                          "غير مسجل"
-                        )}
+                        <span dir="ltr" className="font-mono tabular-nums inline-block">
+                          {formatDate(citizen.dateOfBirth)}
+                        </span>
+                        {citizen.placeOfBirth ? ` (${citizen.placeOfBirth})` : ""}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">الجنسية والحالة الاجتماعية:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        {hasIdCard
-                          ? `${citizen.nationality || "غير مسجل"} - ${
-                              citizen.maritalStatus === "Married"
-                                ? "متزوج"
-                                : citizen.maritalStatus === "Divorced"
-                                  ? "مطلق"
-                                  : citizen.maritalStatus === "Widowed"
-                                    ? "أرمل"
-                                    : citizen.maritalStatus === "Single"
-                                      ? "أعزب"
-                                      : "غير مسجل"
-                            }`
-                          : "غير مسجل"}
+                        {citizen.nationality || "يمني"}
+                        {citizen.maritalStatus ? ` - ${formatMaritalStatusArabic(citizen.maritalStatus)}` : ""}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">فصيلة الدم:</span>
                       <strong className="text-rose-700 dark:text-rose-300 font-mono font-bold">
-                        {hasIdCard && citizen.bloodType && citizen.bloodType !== "—"
-                          ? citizen.bloodType
-                          : "غير مسجل"}
+                        {citizen.bloodType || "—"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">محل الإقامة الحالي:</span>
                       <strong className="text-[#163D42] dark:text-white">
-                        {hasIdCard &&
-                        [citizen.governorate, citizen.district].filter((v) => v && v !== "—").length > 0
-                          ? [citizen.governorate, citizen.district]
-                              .filter((v) => v && v !== "—")
-                              .join(" - ")
-                          : "غير مسجل"}
+                        {[citizen.governorate, citizen.district, citizen.addressDetails].filter(Boolean).join(" - ") || "—"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
                       <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">رقم هاتف التواصل:</span>
                       <strong className="font-mono tabular-nums text-[#163D42] dark:text-white">
-                        {citizen.phoneNumber || "غير مسجل"}
+                        {citizen.phoneNumber || accountInfo?.phoneNumber || "—"}
                       </strong>
                     </div>
                   </div>
@@ -705,62 +662,64 @@ function ActivationsContent() {
                   )}
                   <span>تفعيل الحساب الرقمي للمواطن</span>
                 </button>
-              ) : accountInfo.status === "Suspended" ? (
+              ) : accountInfo.status === "Active" ? (
                 <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="flex-1 p-4 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-3 text-rose-800 dark:text-rose-200 text-xs font-bold">
-                    <ShieldBan className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
-                    <span>
-                      هذا الحساب موقوف إدارياً ولا يمكن لصاحبه تسجيل الدخول.
-                      {!canSuspendOrUnsuspend &&
-                        " يتطلب فك الإيقاف صلاحية مدير فرع الأحوال المدنية أو المشرف العام."}
-                    </span>
-                  </div>
-                  {canSuspendOrUnsuspend && (
-                    <button
-                      type="button"
-                      onClick={handleUnsuspendCitizen}
-                      disabled={statusChanging}
-                      className="px-6 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shrink-0"
-                    >
-                      {statusChanging ? (
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                      ) : (
-                        <ShieldCheck className="w-5 h-5" />
-                      )}
-                      <span>فك الإيقاف وإعادة التنشيط</span>
-                    </button>
-                  )}
-                </div>
-              ) : accountInfo.status === "Deactivated" ? (
-                <div className="w-full p-4 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center gap-3 text-slate-700 dark:text-slate-200 text-xs font-bold">
-                  <XCircle className="w-5 h-5 text-slate-500 shrink-0" />
-                  <span>
-                    هذا الحساب معطّل من قِبل المواطن ويمكن إعادة تفعيله ذاتياً عبر تطبيق هويتي.
-                  </span>
-                </div>
-              ) : (
-                <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="flex-1 p-4 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-xl flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
+                  <div className="flex-1 p-4 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-2xl flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>
                       هذا الحساب مفعل بالفعل ومصرح له بالدخول لخدمات تطبيق هويتي.
                     </span>
                   </div>
-                  {canSuspendOrUnsuspend && (
+                  {canManageSuspension && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSuspendReason("");
-                        setSuspendError(null);
-                        setIsSuspendModalOpen(true);
-                      }}
-                      disabled={statusChanging}
-                      className="px-5 py-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shrink-0"
+                      onClick={() => setSuspendModalOpen(true)}
+                      className="px-5 py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-700/40 font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
                     >
-                      <ShieldBan className="w-4 h-4" />
-                      <span>إيقاف الحساب إدارياً</span>
+                      <Ban className="w-4 h-4" />
+                      <span>توقيف الحساب الرقمي</span>
                     </button>
                   )}
+                </div>
+              ) : accountInfo.status === "Suspended" ? (
+                <div className="w-full flex flex-col gap-3">
+                  <div className="w-full p-4 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-3 text-rose-800 dark:text-rose-200 text-xs font-bold">
+                    <ShieldBan className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span>
+                      هذا الحساب الرقمي موقوف إدارياً (الحساب الرقمي فقط ولا يؤثر على البطاقة الشخصية)
+                    </span>
+                  </div>
+                  {canManageSuspension ? (
+                    <button
+                      type="button"
+                      onClick={handleUnsuspendCitizen}
+                      disabled={unsuspending}
+                      className="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 self-start"
+                    >
+                      {unsuspending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <RotateCcw className="w-4 h-4" />
+                      )}
+                      <span>إعادة تفعيل الحساب الرقمي</span>
+                    </button>
+                  ) : (
+                    <div className="p-3.5 hw-glass-subtle rounded-2xl text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-medium">
+                      يمكن لمدير فرع الأحوال المدنية أو المشرف العام فقط إعادة تفعيل الحساب الموقوف.
+                    </div>
+                  )}
+                </div>
+              ) : accountInfo.status === "Deactivated" ? (
+                <div className="w-full p-4 bg-slate-100/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center gap-3 text-slate-700 dark:text-slate-200 text-xs font-bold">
+                  <XCircle className="w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0" />
+                  <span>
+                    هذا الحساب معطّل من قِبل المواطن ويمكن إعادة تفعيله ذاتياً عبر تطبيق هويتي.
+                  </span>
+                </div>
+              ) : (
+                <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#BFE5DF] text-xs font-bold">
+                  <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+                  <span>حالة الحساب الحالية: {accountInfo.status}</span>
                 </div>
               )}
             </div>
@@ -783,123 +742,16 @@ function ActivationsContent() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {isSuspendModalOpen && citizen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md rounded-xl shadow-2xl overflow-hidden"
-            >
-              <div className="p-5 border-b border-rose-500/15 bg-rose-500/10 dark:bg-rose-950/35 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-lg">
-                    <ShieldBan className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
-                      إيقاف حساب المواطن إدارياً
-                    </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
-                      {citizen.fullName} ({citizen.nationalNumber})
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => !statusChanging && setIsSuspendModalOpen(false)}
-                  disabled={statusChanging}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer p-1.5 rounded-xl disabled:opacity-50"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleConfirmSuspend} className="p-5 space-y-4">
-                <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-                  يمنع الإيقاف الإداري المواطن من تسجيل الدخول أو استخدام خدمات الحساب لحين فك الإيقاف.
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
-                      سبب الإيقاف (5 إلى 500 حرف) *
-                    </label>
-                    <span
-                      className={`text-[11px] font-mono tabular-nums ${
-                        suspendReason.trim().length >= 5 && suspendReason.trim().length <= 500
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-600 dark:text-amber-400"
-                      }`}
-                    >
-                      {suspendReason.trim().length}/500
-                    </span>
-                  </div>
-                  <textarea
-                    rows={4}
-                    maxLength={500}
-                    required
-                    value={suspendReason}
-                    onChange={(e) => {
-                      setSuspendReason(e.target.value);
-                      if (suspendError) setSuspendError(null);
-                    }}
-                    placeholder="اكتب السبب الإداري لإيقاف الحساب (5 أحرف على الأقل)..."
-                    className="w-full text-xs p-3 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden resize-none"
-                  />
-                </div>
-
-                {suspendError && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                    <span className="flex-1 font-semibold">{suspendError}</span>
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsSuspendModalOpen(false)}
-                    disabled={statusChanging}
-                    className="hw-pill-btn px-4 py-2 text-xs disabled:opacity-50"
-                  >
-                    إلغاء
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={
-                      statusChanging ||
-                      suspendReason.trim().length < 5 ||
-                      suspendReason.trim().length > 500
-                    }
-                    className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {statusChanging ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>جاري الإيقاف...</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldBan className="w-3.5 h-3.5" />
-                        <span>تأكيد الإيقاف</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <CitizenAccountSuspendModal
+        isOpen={suspendModalOpen}
+        onClose={() => {
+          if (!suspending) setSuspendModalOpen(false);
+        }}
+        citizenName={citizen?.fullName || ""}
+        nationalNumber={citizen?.nationalNumber || ""}
+        submitting={suspending}
+        onConfirm={handleConfirmSuspend}
+      />
 
       <AnimatePresence>
         {isCentersModalOpen && (

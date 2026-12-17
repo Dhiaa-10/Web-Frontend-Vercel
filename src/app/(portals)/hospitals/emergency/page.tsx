@@ -1,9 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { hospitalService, ServiceUnavailableError } from "@/lib/api/hospitalService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { MedicalRecord } from "@/types/hospitals";
+import {
+  CitizenCivilRecord,
+  GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
+} from "@/types/civilRegistry";
 import {
   AlertOctagon,
   Search,
@@ -39,10 +46,13 @@ const EMPTY_VITAL_SIGNS = {
 const TRIAGE_INPUT_CLS =
   "w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] font-mono text-xs placeholder:text-[#6D898A] dark:placeholder:text-[#93B4B1] focus:ring-2 focus:ring-[#147A77] focus:outline-none transition";
 
-export default function EmergencyTriagePage() {
+function EmergencyTriageContent() {
   const { toast } = useNotification();
-  const [nationalIdInput, setNationalIdInput] = useState("");
+  const searchParams = useSearchParams();
+  const queryNid = searchParams.get("nid") || "";
+  const [nationalIdInput, setNationalIdInput] = useState(queryNid);
   const [patientRecord, setPatientRecord] = useState<MedicalRecord | null>(null);
+  const [patientCitizen, setPatientCitizen] = useState<CitizenCivilRecord | null>(null);
   const [isSearched, setIsSearched] = useState(false);
   const [isServiceUnavailable, setIsServiceUnavailable] = useState(false);
   const [emergencyOverrideActive, setEmergencyOverrideActive] = useState(false);
@@ -59,39 +69,77 @@ export default function EmergencyTriagePage() {
     }
   };
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!nationalIdInput.trim()) return;
+  const runEmergencyLookup = async (rawNid: string, silent = false) => {
+    const trimmed = rawNid.trim();
+    if (!trimmed) return;
+
+    const cleanNid = trimmed.replace(/\D/g, "");
+    const citizenPromise =
+      cleanNid.length === 11
+        ? civilRegistryService.lookupCitizenFull(cleanNid).catch(() => null)
+        : Promise.resolve(null);
 
     try {
-      const rec = await hospitalService.getMedicalRecordByNationalNumber(nationalIdInput.trim());
+      const [rec, citizen] = await Promise.all([
+        hospitalService.getMedicalRecordByNationalNumber(trimmed),
+        citizenPromise,
+      ]);
       setPatientRecord(rec);
+      setPatientCitizen(citizen);
       setIsSearched(true);
       setEmergencyOverrideActive(false);
       setVitalSigns({ ...EMPTY_VITAL_SIGNS });
 
       if (rec) {
-        const name = rec.patientFullName || (rec as any).citizenName;
-        if (!rec.isVisibleToPerson) {
+        const name = rec.patientFullName || (rec as any).citizenName || citizen?.fullName || "";
+        if (!silent) {
+          if (!rec.isVisibleToPerson) {
+            showToast(
+              "تنبيه: المواطن قام بتفعيل خصوصية السجل، يتم عرض البيانات المنقذة للحياة فقط.",
+              "warning"
+            );
+          } else {
+            showToast(`تم استرجاع السجل الإسعافي للمريض: ${name}`);
+          }
+        }
+      } else if (!silent) {
+        if (citizen) {
           showToast(
-            "تنبيه: المواطن قام بتفعيل خصوصية السجل، يتم عرض البيانات المنقذة للحياة فقط.",
-            "warning"
+            `تم استرجاع بيانات الهوية وفصيلة الدم للمواطن: ${citizen.fullName} (لا يوجد سجل طبي مسجل)`
           );
         } else {
-          showToast(`تم استرجاع السجل الإسعافي للمريض: ${name}`);
+          showToast("لم يتم العثور على سجل طبي بهذا الرقم الوطني", "error");
         }
-      } else {
-        showToast("لم يتم العثور على سجل طبي بهذا الرقم الوطني", "error");
       }
     } catch (err) {
+      const citizen = await citizenPromise;
+      setPatientCitizen(citizen);
+      setIsSearched(true);
       if (err instanceof ServiceUnavailableError) {
         setIsServiceUnavailable(true);
-        setIsSearched(true);
-        showToast("الخدمة غير متوفرة حالياً", "error");
-      } else {
+        if (!silent) {
+          showToast(
+            citizen
+              ? `خدمة EHR غير متوفرة حالياً — تم استرجاع فصيلة الدم والبيانات المدنية للمواطن: ${citizen.fullName}`
+              : "الخدمة غير متوفرة من الخادم حالياً",
+            "error"
+          );
+        }
+      } else if (!silent) {
         showToast("خطأ أثناء استعلام سجل الطوارئ", "error");
       }
     }
+  };
+
+  useEffect(() => {
+    if (queryNid.trim()) {
+      runEmergencyLookup(queryNid, true);
+    }
+  }, []);
+
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await runEmergencyLookup(nationalIdInput, false);
   };
 
   const handleRequestEmergencyOverride = () => {
@@ -103,11 +151,39 @@ export default function EmergencyTriagePage() {
   };
 
   const patientName = patientRecord
-    ? patientRecord.patientFullName || (patientRecord as any).citizenName || "مواطن يمني"
-    : "";
+    ? patientRecord.patientFullName ||
+      (patientRecord as any).citizenName ||
+      patientCitizen?.fullName ||
+      "مواطن يمني"
+    : patientCitizen?.fullName || "";
   const patientNid = patientRecord
-    ? patientRecord.patientNationalNumber || (patientRecord as any).nationalNumber || ""
-    : "";
+    ? patientRecord.patientNationalNumber ||
+      (patientRecord as any).nationalNumber ||
+      patientCitizen?.nationalNumber ||
+      ""
+    : patientCitizen?.nationalNumber || "";
+  const patientBloodGroup = patientRecord?.bloodGroup || patientCitizen?.bloodType || "—";
+  const patientPhoto = patientRecord?.patientPhotoUrl || patientCitizen?.photoUrl || "";
+  const patientDob = patientRecord?.patientDateOfBirth || patientCitizen?.dateOfBirth || "";
+  const patientBirthPlace = patientRecord?.patientPlaceOfBirth || patientCitizen?.placeOfBirth || "";
+  const rawPatientGender = patientRecord?.patientGender || patientCitizen?.gender || "";
+  const patientGenderLabel =
+    rawPatientGender && rawPatientGender in GENDER_LABELS
+      ? GENDER_LABELS[rawPatientGender as keyof typeof GENDER_LABELS]
+      : rawPatientGender || "—";
+  const rawMaritalStatus = patientRecord?.patientMaritalStatus || patientCitizen?.maritalStatus || "";
+  const patientMaritalLabel =
+    rawMaritalStatus && rawMaritalStatus in MARITAL_STATUS_LABELS
+      ? MARITAL_STATUS_LABELS[rawMaritalStatus as keyof typeof MARITAL_STATUS_LABELS]
+      : rawMaritalStatus || "—";
+  const patientPhone = patientRecord?.patientPhone || patientCitizen?.phoneNumber || "";
+  const patientResidence = [
+    patientRecord?.patientGovernorate || patientCitizen?.governorate,
+    patientRecord?.patientDistrict || patientCitizen?.district,
+    patientRecord?.patientAddressDetails || patientCitizen?.addressDetails,
+  ]
+    .filter((v) => v && v !== "—")
+    .join(" - ");
 
   return (
     <div className="space-y-6 pb-4">
@@ -349,12 +425,20 @@ export default function EmergencyTriagePage() {
                 <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6">
                   <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
                     <div className="flex items-center gap-4">
-                      <div
-                        className="w-16 h-16 rounded-xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-700 dark:text-rose-300 font-black text-2xl font-mono tabular-nums"
-                        dir="ltr"
-                      >
-                        {patientRecord.bloodGroup}
-                      </div>
+                      {patientPhoto ? (
+                        <img
+                          src={patientPhoto}
+                          alt={patientName}
+                          className="w-16 h-16 rounded-xl object-cover border border-rose-500/25 shadow-xs shrink-0"
+                        />
+                      ) : (
+                        <div
+                          className="w-16 h-16 rounded-xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-700 dark:text-rose-300 font-black text-2xl font-mono tabular-nums shadow-xs shrink-0"
+                          dir="ltr"
+                        >
+                          {patientBloodGroup}
+                        </div>
+                      )}
                       <div>
                         <h2 className="text-[#163D42] dark:text-white font-extrabold text-lg">
                           {patientName}
@@ -363,9 +447,38 @@ export default function EmergencyTriagePage() {
                           <span className="font-mono tabular-nums">الرقم الوطني: {patientNid}</span>
                           <span>•</span>
                           <span className="text-rose-700 dark:text-rose-300 font-bold">
-                            فصيلة الدم: <span dir="ltr">{patientRecord.bloodGroup}</span>
+                            فصيلة الدم: <span dir="ltr">{patientBloodGroup}</span>
                           </span>
+                          {patientDob && (
+                            <>
+                              <span>•</span>
+                              <span>
+                                الميلاد:{" "}
+                                <span className="font-mono" dir="ltr">
+                                  {formatDate(patientDob)}
+                                </span>
+                              </span>
+                            </>
+                          )}
+                          {patientGenderLabel !== "—" && (
+                            <>
+                              <span>•</span>
+                              <span>الجنس: {patientGenderLabel}</span>
+                            </>
+                          )}
                         </div>
+                        {(patientBirthPlace || patientMaritalLabel !== "—" || patientResidence || patientPhone) && (
+                          <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-3 mt-1 flex-wrap">
+                            {patientBirthPlace && <span>محل الميلاد: {patientBirthPlace}</span>}
+                            {patientMaritalLabel !== "—" && <span>الحالة: {patientMaritalLabel}</span>}
+                            {patientResidence && <span>العنوان: {patientResidence}</span>}
+                            {patientPhone && (
+                              <span className="font-mono" dir="ltr">
+                                الهاتف: {patientPhone}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -586,6 +699,85 @@ export default function EmergencyTriagePage() {
               </div>
             )}
           </motion.div>
+        ) : isSearched && patientCitizen ? (
+          <motion.div
+            key={patientCitizen.id || patientCitizen.nationalNumber}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.24, ease: EASE_SMOOTH }}
+          >
+            <BentoCard className="rounded-3xl p-6 space-y-5">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+                <div className="flex items-center gap-4">
+                  {patientCitizen.photoUrl ? (
+                    <img
+                      src={patientCitizen.photoUrl}
+                      alt={patientCitizen.fullName}
+                      className="w-16 h-16 rounded-2xl object-cover border border-rose-500/25 shrink-0"
+                    />
+                  ) : (
+                    <div
+                      className="w-16 h-16 rounded-2xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-700 dark:text-rose-300 font-black text-2xl font-mono shrink-0"
+                      dir="ltr"
+                    >
+                      {patientCitizen.bloodType || "—"}
+                    </div>
+                  )}
+                  <div>
+                    <h2 className="text-[#163D42] dark:text-white font-extrabold text-lg">
+                      {patientCitizen.fullName}
+                    </h2>
+                    <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 flex items-center gap-3 mt-1 flex-wrap">
+                      <span className="font-mono">الرقم الوطني: {patientCitizen.nationalNumber}</span>
+                      <span>•</span>
+                      <span className="text-rose-700 dark:text-rose-300 font-bold">
+                        فصيلة الدم: <span dir="ltr">{patientCitizen.bloodType || "غير مسجلة"}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25">
+                  {isServiceUnavailable
+                    ? "بيانات الهوية وفصيلة الدم من السجل المدني (خدمة EHR غير متوفرة)"
+                    : "بيانات الهوية وفصيلة الدم من السجل المدني (لا يوجد سجل طبي مسجل)"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="hw-glass-subtle p-3 rounded-2xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">تاريخ الميلاد</span>
+                  <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                    {patientCitizen.dateOfBirth ? formatDate(patientCitizen.dateOfBirth) : "—"}
+                  </span>
+                </div>
+                <div className="hw-glass-subtle p-3 rounded-2xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">محل الميلاد</span>
+                  <span className="font-bold text-[#163D42] dark:text-white">
+                    {patientCitizen.placeOfBirth || "—"}
+                  </span>
+                </div>
+                <div className="hw-glass-subtle p-3 rounded-2xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الجنس</span>
+                  <span className="font-bold text-[#163D42] dark:text-white">{patientGenderLabel}</span>
+                </div>
+                <div className="hw-glass-subtle p-3 rounded-2xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الحالة الاجتماعية</span>
+                  <span className="font-bold text-[#163D42] dark:text-white">{patientMaritalLabel}</span>
+                </div>
+                <div className="hw-glass-subtle p-3 rounded-2xl col-span-2">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">العنوان والسكن</span>
+                  <span className="font-bold text-[#163D42] dark:text-white">{patientResidence || "—"}</span>
+                </div>
+                <div className="hw-glass-subtle p-3 rounded-2xl col-span-2">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">رقم الهاتف</span>
+                  <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                    {patientCitizen.phoneNumber || "—"}
+                  </span>
+                </div>
+              </div>
+            </BentoCard>
+          </motion.div>
         ) : isSearched ? (
           <motion.div
             key="not-found"
@@ -627,5 +819,19 @@ export default function EmergencyTriagePage() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function EmergencyTriagePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-24 text-xs text-[#6D898A]">
+          <span>جاري تحميل وحدة الفرز الإسعافي...</span>
+        </div>
+      }
+    >
+      <EmergencyTriageContent />
+    </Suspense>
   );
 }

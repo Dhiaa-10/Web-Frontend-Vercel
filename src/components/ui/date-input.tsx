@@ -24,6 +24,11 @@ export interface DateInputProps {
   id?: string;
   name?: string;
   className?: string;
+  /** Optional class overrides for the inner input container */
+  inputClassName?: string;
+  /** Accessible label fallback when no visible label prop is provided */
+  "aria-label"?: string;
+  /** Show clear button when a value is present (default: true) */
   clearable?: boolean;
 }
 
@@ -104,6 +109,8 @@ export function DateInput({
   id,
   name,
   className,
+  inputClassName,
+  "aria-label": ariaLabel,
   clearable = true,
 }: DateInputProps) {
   const generatedId = useId();
@@ -213,8 +220,6 @@ export function DateInput({
       if (yNum >= 1000 && yNum <= 9999) {
         setViewYear(yNum);
       }
-      monthRef.current?.focus();
-      monthRef.current?.select();
     }
     emitChange(digits, month, day);
   };
@@ -226,8 +231,8 @@ export function DateInput({
       if (mNum === 0) digits = "01";
       else if (mNum > 12) digits = "12";
       setViewMonth(Number(digits));
-      dayRef.current?.focus();
-      dayRef.current?.select();
+      yearRef.current?.focus();
+      yearRef.current?.select();
     }
     setMonth(digits);
     emitChange(year, digits, day);
@@ -242,6 +247,8 @@ export function DateInput({
       const maxD = daysInMonth(yNum, mNum >= 1 && mNum <= 12 ? mNum : 1);
       if (dNum === 0) digits = "01";
       else if (dNum > maxD) digits = pad2(maxD);
+      monthRef.current?.focus();
+      monthRef.current?.select();
     }
     setDay(digits);
     emitChange(year, month, digits);
@@ -274,13 +281,30 @@ export function DateInput({
     const cleaned = text
       .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
       .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
-    const match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(cleaned);
-    if (!match) return;
+
+    let rawY: string;
+    let rawM: string;
+    let rawD: string;
+
+    // Accept both ISO (YYYY-MM-DD) and DD/MM/YYYY pasted dates
+    const isoMatch = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(cleaned);
+    if (isoMatch) {
+      rawY = isoMatch[1];
+      rawM = isoMatch[2];
+      rawD = isoMatch[3];
+    } else {
+      const dmyMatch = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(cleaned);
+      if (!dmyMatch) return;
+      rawD = dmyMatch[1];
+      rawM = dmyMatch[2];
+      rawY = dmyMatch[3];
+    }
+
     e.preventDefault();
-    const nextY = match[1];
-    const mNum = Math.max(1, Math.min(12, Number(match[2])));
+    const nextY = rawY;
+    const mNum = Math.max(1, Math.min(12, Number(rawM)));
     const maxD = daysInMonth(Number(nextY), mNum);
-    const dNum = Math.max(1, Math.min(maxD, Number(match[3])));
+    const dNum = Math.max(1, Math.min(maxD, Number(rawD)));
     const nextM = pad2(mNum);
     const nextD = pad2(dNum);
     setYear(nextY);
@@ -292,24 +316,12 @@ export function DateInput({
   };
 
   const handleSegmentKeyDown = (
-    segment: "year" | "month" | "day",
+    segment: "day" | "month" | "year",
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
     const input = e.currentTarget;
     if (e.key === "ArrowRight") {
       if (input.selectionStart === input.value.length) {
-        if (segment === "year") {
-          e.preventDefault();
-          monthRef.current?.focus();
-          monthRef.current?.select();
-        } else if (segment === "month") {
-          e.preventDefault();
-          dayRef.current?.focus();
-          dayRef.current?.select();
-        }
-      }
-    } else if (e.key === "ArrowLeft") {
-      if (input.selectionStart === 0) {
         if (segment === "day") {
           e.preventDefault();
           monthRef.current?.focus();
@@ -320,23 +332,36 @@ export function DateInput({
           yearRef.current?.select();
         }
       }
+    } else if (e.key === "ArrowLeft") {
+      if (input.selectionStart === 0) {
+        if (segment === "year") {
+          e.preventDefault();
+          monthRef.current?.focus();
+          monthRef.current?.select();
+        } else if (segment === "month") {
+          e.preventDefault();
+          dayRef.current?.focus();
+          dayRef.current?.select();
+        }
+      }
     } else if (e.key === "Backspace" && input.value === "") {
-      if (segment === "day") {
+      if (segment === "year") {
         e.preventDefault();
         monthRef.current?.focus();
       } else if (segment === "month") {
         e.preventDefault();
-        yearRef.current?.focus();
+        dayRef.current?.focus();
       }
     } else if (e.key === "-" || e.key === "/") {
       e.preventDefault();
-      if (segment === "year") {
+      if (segment === "day") {
+        handleDayBlur();
         monthRef.current?.focus();
         monthRef.current?.select();
       } else if (segment === "month") {
         handleMonthBlur();
-        dayRef.current?.focus();
-        dayRef.current?.select();
+        yearRef.current?.focus();
+        yearRef.current?.select();
       }
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
@@ -375,7 +400,7 @@ export function DateInput({
     setDay("");
     lastEmittedRef.current = "";
     onChange("");
-    yearRef.current?.focus();
+    dayRef.current?.focus();
   };
 
   const selectCalendarDate = (y: number, m: number, d: number) => {
@@ -439,7 +464,7 @@ export function DateInput({
     <div ref={containerRef} className={cn("relative w-full space-y-1.5 text-right", className)}>
       {label && (
         <label
-          htmlFor={`${baseId}-year`}
+          htmlFor={`${baseId}-day`}
           className="block text-sm font-medium text-[#163D42] dark:text-[#E6F1EE] select-none"
         >
           {label}
@@ -458,28 +483,31 @@ export function DateInput({
             ? "bg-[#F1F6F4] dark:bg-[#042426] text-[#6D898A] cursor-not-allowed border-[#E7EEEB] dark:border-[#BFE5DF]/10"
             : error
             ? "border-[#B76648] focus-within:border-[#B76648] focus-within:ring-[#B76648]/20 bg-[#FFF0E7]/30 dark:bg-rose-950/25"
-            : "border-[#E7EEEB] dark:border-[#BFE5DF]/18 hover:border-[#147A77]/50 dark:hover:border-[#BFE5DF]/30"
+            : "border-[#E7EEEB] dark:border-[#BFE5DF]/18 hover:border-[#147A77]/50 dark:hover:border-[#BFE5DF]/30",
+          inputClassName
         )}
       >
-        <div className="flex items-center gap-0.5 font-mono tabular-nums">
+        {/* Strictly LTR segments: DD / MM / YYYY */}
+        <div className="flex items-center gap-0.5 font-mono tabular-nums min-w-0">
           <input
-            ref={yearRef}
-            id={`${baseId}-year`}
+            ref={dayRef}
+            id={`${baseId}-day`}
             type="text"
             inputMode="numeric"
             autoComplete="off"
             disabled={disabled}
             required={required}
-            value={year}
-            onChange={handleYearChange}
-            onKeyDown={(e) => handleSegmentKeyDown("year", e)}
+            value={day}
+            onChange={handleDayChange}
+            onBlur={handleDayBlur}
+            onKeyDown={(e) => handleSegmentKeyDown("day", e)}
             onPaste={handlePaste}
-            placeholder="YYYY"
-            aria-label="السنة (YYYY)"
-            maxLength={4}
-            className="w-[3.2rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            placeholder="DD"
+            aria-label={ariaLabel ? `${ariaLabel} - اليوم (DD)` : "اليوم (DD)"}
+            maxLength={2}
+            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
-          <span className="text-[#6D898A] select-none font-bold">-</span>
+          <span className="text-[#6D898A] select-none font-bold">/</span>
           <input
             ref={monthRef}
             id={`${baseId}-month`}
@@ -498,24 +526,23 @@ export function DateInput({
             maxLength={2}
             className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
-          <span className="text-[#6D898A] select-none font-bold">-</span>
+          <span className="text-[#6D898A] select-none font-bold">/</span>
           <input
-            ref={dayRef}
-            id={`${baseId}-day`}
+            ref={yearRef}
+            id={`${baseId}-year`}
             type="text"
             inputMode="numeric"
             autoComplete="off"
             disabled={disabled}
             required={required}
-            value={day}
-            onChange={handleDayChange}
-            onBlur={handleDayBlur}
-            onKeyDown={(e) => handleSegmentKeyDown("day", e)}
+            value={year}
+            onChange={handleYearChange}
+            onKeyDown={(e) => handleSegmentKeyDown("year", e)}
             onPaste={handlePaste}
-            placeholder="DD"
-            aria-label="اليوم (DD)"
-            maxLength={2}
-            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            placeholder="YYYY"
+            aria-label="السنة (YYYY)"
+            maxLength={4}
+            className="w-[3.2rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
           />
         </div>
 
@@ -679,7 +706,7 @@ export function DateInput({
                 )}
               </div>
               <span dir="ltr" className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
-                {currentIso || "YYYY-MM-DD"}
+                {currentIso ? `${day}/${month}/${year}` : "DD/MM/YYYY"}
               </span>
             </div>
           </motion.div>

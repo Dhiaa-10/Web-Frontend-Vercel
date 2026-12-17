@@ -1,4 +1,7 @@
 import { apiClient } from "./client";
+import { translateBackendError } from "@/lib/utils/errorTranslator";
+import { filesService } from "./filesService";
+import { formatBloodGroupDisplay } from "./citizenMappers";
 import {
   MedicalRecord,
   HospitalDashboardMetrics,
@@ -8,6 +11,15 @@ import {
   ToggleVisibilityDto,
 } from "@/types/hospitals";
 
+function normalizeMedicalRecord(rec: MedicalRecord): MedicalRecord {
+  return {
+    ...rec,
+    bloodGroup: formatBloodGroupDisplay(rec.bloodGroup) || rec.bloodGroup,
+    patientPhotoUrl: rec.patientPhotoUrl
+      ? filesService.getFullUrl(rec.patientPhotoUrl)
+      : undefined,
+  };
+}
 export class ServiceUnavailableError extends Error {
   public readonly endpoint: string;
 
@@ -44,45 +56,50 @@ class HttpHospitalService implements IHospitalService {
         "/api/hospitals/records",
         search ? { search } : undefined
       );
-      return res.data ?? [];
-    } catch {
-      throw new ServiceUnavailableError("/api/hospitals/records");
+      return (res.data ?? []).map(normalizeMedicalRecord);
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(`GET /api/hospitals/records — ${msg}`);
     }
   }
 
   async getMedicalRecordByNationalNumber(nid: string): Promise<MedicalRecord | null> {
     try {
       const res = await apiClient.get<MedicalRecord>(`/api/hospitals/records/${nid}`);
-      return res.data ?? null;
-    } catch {
-      throw new ServiceUnavailableError(`/api/hospitals/records/${nid}`);
+      return res.data ? normalizeMedicalRecord(res.data) : null;
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(`GET /api/hospitals/records/${nid} — ${msg}`);
     }
   }
 
   async addDiagnosis(dto: AddDiagnosisDto): Promise<MedicalRecord> {
     try {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/diagnoses", dto);
-      return res.data;
-    } catch {
-      throw new ServiceUnavailableError("/api/hospitals/records/diagnoses");
+      return normalizeMedicalRecord(res.data);
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(`POST /api/hospitals/records/diagnoses — ${msg}`);
     }
   }
 
   async addOperation(dto: AddOperationDto): Promise<MedicalRecord> {
     try {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/operations", dto);
-      return res.data;
-    } catch {
-      throw new ServiceUnavailableError("/api/hospitals/records/operations");
+      return normalizeMedicalRecord(res.data);
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(`POST /api/hospitals/records/operations — ${msg}`);
     }
   }
 
   async addChronicDisease(dto: AddChronicDiseaseDto): Promise<MedicalRecord> {
     try {
       const res = await apiClient.post<MedicalRecord>("/api/hospitals/records/chronic-diseases", dto);
-      return res.data;
-    } catch {
-      throw new ServiceUnavailableError("/api/hospitals/records/chronic-diseases");
+      return normalizeMedicalRecord(res.data);
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(`POST /api/hospitals/records/chronic-diseases — ${msg}`);
     }
   }
 
@@ -92,9 +109,12 @@ class HttpHospitalService implements IHospitalService {
         `/api/hospitals/records/${dto.recordId}/visibility`,
         dto
       );
-      return res.data;
-    } catch {
-      throw new ServiceUnavailableError(`/api/hospitals/records/${dto.recordId}/visibility`);
+      return normalizeMedicalRecord(res.data);
+    } catch (err: unknown) {
+      const msg = translateBackendError(err instanceof Error ? err.message : String(err));
+      throw new ServiceUnavailableError(
+        `PATCH /api/hospitals/records/${dto.recordId}/visibility — ${msg}`
+      );
     }
   }
 }

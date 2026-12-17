@@ -17,7 +17,9 @@ import {
   Calendar,
 } from "lucide-react";
 import { employeesService } from "@/lib/api/employeesService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { Employee } from "@/types/admin";
+import { CitizenCivilRecord } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate } from "@/lib/utils";
@@ -47,8 +49,27 @@ export default function CivilRegistryEmployeesPage() {
   const [modalError, setModalError] = useState<string | null>(null);
 
   const [nationalNumber, setNationalNumber] = useState("");
+  const [citizenPreview, setCitizenPreview] = useState<CitizenCivilRecord | null>(null);
+  const [lookingUpCitizen, setLookingUpCitizen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const handleLookupCitizen = async (nid: string) => {
+    const clean = nid.replace(/\D/g, "");
+    setNationalNumber(clean);
+    if (modalError) setModalError(null);
+    if (clean.length !== 11) {
+      setCitizenPreview(null);
+      return;
+    }
+    setLookingUpCitizen(true);
+    try {
+      const found = await civilRegistryService.searchCitizenByNationalId(clean).catch(() => null);
+      setCitizenPreview(found);
+    } finally {
+      setLookingUpCitizen(false);
+    }
+  };
 
   useEffect(() => {
     loadEmployees();
@@ -240,6 +261,7 @@ export default function CivilRegistryEmployeesPage() {
               type="button"
               onClick={() => {
                 setNationalNumber("");
+                setCitizenPreview(null);
                 setModalError(null);
                 setAddModalOpen(true);
               }}
@@ -490,6 +512,7 @@ export default function CivilRegistryEmployeesPage() {
             onClick={() => {
               setAddModalOpen(false);
               setNationalNumber("");
+              setCitizenPreview(null);
               setModalError(null);
             }}
             className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-md z-50 flex items-center justify-center p-4"
@@ -512,6 +535,7 @@ export default function CivilRegistryEmployeesPage() {
                   onClick={() => {
                     setAddModalOpen(false);
                     setNationalNumber("");
+                    setCitizenPreview(null);
                     setModalError(null);
                   }}
                   className="p-1.5 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
@@ -531,8 +555,7 @@ export default function CivilRegistryEmployeesPage() {
                     maxLength={11}
                     value={nationalNumber}
                     onChange={(e) => {
-                      setNationalNumber(e.target.value.replace(/\D/g, ""));
-                      if (modalError) setModalError(null);
+                      void handleLookupCitizen(e.target.value);
                     }}
                     placeholder="مثال: 01001000001"
                     className="w-full p-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl font-mono text-sm text-[#163D42] dark:text-white focus:outline-none focus:border-[#147A77]"
@@ -540,6 +563,21 @@ export default function CivilRegistryEmployeesPage() {
                   <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
                     يشترط وجود حساب مستخدم نشط للمواطن في النظام.
                   </p>
+                  {lookingUpCitizen && (
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      جاري استرجاع بيانات المواطن...
+                    </p>
+                  )}
+                  {citizenPreview && !lookingUpCitizen && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 text-[11px] text-emerald-900 dark:text-emerald-200">
+                      <div className="font-bold">{citizenPreview.fullName}</div>
+                      <div className="opacity-85 mt-0.5">
+                        {citizenPreview.governorate ? `${citizenPreview.governorate}` : ""}
+                        {citizenPreview.phoneNumber ? ` • ${citizenPreview.phoneNumber}` : ""}
+                        {citizenPreview.email ? ` • ${citizenPreview.email}` : ""}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {modalError && (
@@ -556,6 +594,7 @@ export default function CivilRegistryEmployeesPage() {
                     onClick={() => {
                       setAddModalOpen(false);
                       setNationalNumber("");
+                      setCitizenPreview(null);
                       setModalError(null);
                     }}
                     className="hw-pill-btn !px-4 !py-2 text-xs"

@@ -74,6 +74,20 @@ export const EMPTY_USER: UserSession = {
   loginSource: "login_page",
 };
 
+/**
+ * Returns true only for SuperAdmin or Civil Registry ("الأحوال المدنية") Branch Admin.
+ * Regular employees and admins of any other agency return false.
+ */
+export function canManageCitizenAccountSuspension(
+  user?: Pick<UserSession, "role" | "agency"> | null
+): boolean {
+  return Boolean(
+    user &&
+      (user.role === "SUPER_ADMIN" ||
+        (user.role === "ADMIN" && user.agency === "الأحوال المدنية"))
+  );
+}
+
 function isPublicRoute(pathname: string | null): boolean {
   if (!pathname) return true;
   return pathname === "/" || pathname === "/login" || pathname.startsWith("/verify");

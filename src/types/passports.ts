@@ -13,9 +13,17 @@ export interface PassportRecord {
   fullName: string;
   motherName: string;
   dateOfBirth: string;
-  gender: "Male" | "Female";
+  placeOfBirth?: string;
+  gender: "Male" | "Female" | "";
+  nationality?: string;
+  maritalStatus?: string;
+  bloodGroup?: string;
+  governorate?: string;
+  district?: string;
+  addressDetails?: string;
   photoUrl: string;
-  passportNumber: string;
+  rawPhotoUrl?: string;
+  passportNumber: string; // e.g. "08451234"
   passportType: PassportType;
   passportTypeLabel: string;
   issuingBranchId: string;
@@ -66,7 +74,6 @@ export interface PassportRequest {
   branchName: string;
   status: "Pending" | "UnderReview" | "Approved" | "Rejected" | "Printed" | "Cancelled";
   previousPassportNumber?: string;
-  urgentPriority: boolean;
   fee: number;
   isPaid: boolean;
   submissionDate: string;
@@ -118,6 +125,16 @@ export interface BackendPassportDto {
   issuingBranchId: string;
   issuingBranchName: string;
   createdAt: string;
+  dateOfBirth?: string | null;
+  placeOfBirth?: string | null;
+  gender?: "Male" | "Female" | number | string | null;
+  motherName?: string | null;
+  nationality?: string | null;
+  maritalStatus?: string | number | null;
+  bloodGroup?: string | number | null;
+  governorate?: string | null;
+  district?: string | null;
+  addressDetails?: string | null;
 }
 
 export interface BackendTravelRecordDto {
@@ -159,7 +176,6 @@ export interface AddTravelRecordCommand {
 
 export interface PassportRequestFilterParams extends PaginationParams {
   status?: string;
-  urgentOnly?: boolean;
   branchId?: string;
 }
 

@@ -31,6 +31,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { adminService, CitizenLookup } from "@/lib/api/adminService";
+import { filesService } from "@/lib/api/filesService";
 import {
   Organization,
   OrganizationBranch,
@@ -977,21 +978,27 @@ export default function OrganizationAdminsPage() {
 
                   {matchedCitizen && !matchedAdmin && (
                     <div
-                      className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between ${
+                      className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between gap-2 ${
                         matchedCitizen.personStatus === "متوفى"
                           ? "bg-rose-500/10 border-rose-500/25"
                           : "bg-emerald-500/10 border-emerald-500/25"
                       }`}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         {matchedCitizen.personStatus === "متوفى" ? (
-                          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                        ) : matchedCitizen.photoUrl ? (
+                          <img
+                            src={filesService.getFullUrl(matchedCitizen.photoUrl)}
+                            alt={matchedCitizen.fullName}
+                            className="w-9 h-9 rounded-full object-cover border border-emerald-500/30 shrink-0"
+                          />
                         ) : (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <div
-                            className={`text-xs font-bold ${
+                            className={`text-xs font-bold truncate ${
                               matchedCitizen.personStatus === "متوفى"
                                 ? "text-rose-800 dark:text-rose-200"
                                 : "text-emerald-800 dark:text-emerald-200"
@@ -1003,17 +1010,38 @@ export default function OrganizationAdminsPage() {
                             className={`text-[10px] ${
                               matchedCitizen.personStatus === "متوفى"
                                 ? "text-rose-600 dark:text-rose-300"
-                                : "text-emerald-600 dark:text-emerald-300"
+                                : "text-emerald-700 dark:text-emerald-300"
                             }`}
                           >
-                            {matchedCitizen.personStatus === "متوفى"
-                              ? "مسجل كمتوفى في السجل المدني — لا يمكن تكليفه كمدير"
-                              : `${matchedCitizen.governorate} • ${matchedCitizen.gender} • مسجل في السجل المركزي`}
+                            {matchedCitizen.personStatus === "متوفى" ? (
+                              "مسجل كمتوفى في السجل المدني — لا يمكن تكليفه كمدير"
+                            ) : (
+                              <>
+                                {matchedCitizen.governorate}
+                                {matchedCitizen.district && matchedCitizen.district !== "غير محدد"
+                                  ? ` (${matchedCitizen.district})`
+                                  : ""}{" "}
+                                • {matchedCitizen.gender}
+                                {matchedCitizen.dateOfBirth
+                                  ? ` • الميلاد: ${formatDate(matchedCitizen.dateOfBirth)}`
+                                  : ""}
+                                {matchedCitizen.bloodGroup ? ` • ${matchedCitizen.bloodGroup}` : ""}
+                                {matchedCitizen.maritalStatus ? ` • ${matchedCitizen.maritalStatus}` : ""}
+                                {matchedCitizen.accountStatus
+                                  ? ` • الحساب: ${
+                                      matchedCitizen.accountStatus === "Active"
+                                        ? "مفعل"
+                                        : matchedCitizen.accountStatus
+                                    }`
+                                  : ""}
+                                {matchedCitizen.personStatus ? ` • ${matchedCitizen.personStatus}` : ""}
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                        className={`text-[10px] px-2 py-0.5 rounded font-bold shrink-0 ${
                           matchedCitizen.personStatus === "متوفى"
                             ? "bg-rose-500/15 text-rose-800 dark:text-rose-200"
                             : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
@@ -1155,11 +1183,27 @@ export default function OrganizationAdminsPage() {
               </div>
 
               <form onSubmit={handleTransferAdmin} autoComplete="off" className="p-5 space-y-4">
-                <div className="hw-glass-subtle p-3.5 rounded-xl text-xs space-y-1">
-                  <div className="text-[#6D898A] dark:text-[#93B4B1]">الفرع الحالي:</div>
-                  <div className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
-                    {selectedAdmin.branchName} ({selectedAdmin.organizationName})
+                <div className="hw-glass-subtle p-3.5 rounded-xl text-xs space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الفرع الحالي:</span>
+                    <span className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                      {selectedAdmin.branchName} ({selectedAdmin.organizationName})
+                    </span>
                   </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الرقم الوطني / الوظيفي:</span>
+                    <span className="font-mono font-semibold text-[#163D42] dark:text-[#BFE5DF]">
+                      {selectedAdmin.nationalNumber} • {selectedAdmin.employeeNumber}
+                    </span>
+                  </div>
+                  {(selectedAdmin.phoneNumber || selectedAdmin.email) && (
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#6D898A] dark:text-[#93B4B1]">التواصل:</span>
+                      <span className="font-mono text-[#456A6D] dark:text-[#93B4B1]" dir="ltr">
+                        {selectedAdmin.phoneNumber || selectedAdmin.email}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1612,20 +1656,42 @@ export default function OrganizationAdminsPage() {
                       />
                     </div>
                     {matchedTransferTarget && (
-                      <div className="mt-2 p-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/25 flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <div>
-                            <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                      <div className="mt-2 p-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/25 flex items-center justify-between text-xs gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {matchedTransferTarget.photoUrl ? (
+                            <img
+                              src={filesService.getFullUrl(matchedTransferTarget.photoUrl)}
+                              alt={matchedTransferTarget.fullName}
+                              className="w-8 h-8 rounded-full object-cover border border-emerald-500/30 shrink-0"
+                            />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
                               {matchedTransferTarget.fullName}
                             </div>
                             <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
-                              {matchedTransferTarget.governorate} • الحالة:{" "}
-                              {matchedTransferTarget.personStatus}
+                              {matchedTransferTarget.governorate}
+                              {matchedTransferTarget.district && matchedTransferTarget.district !== "غير محدد"
+                                ? ` (${matchedTransferTarget.district})`
+                                : ""}{" "}
+                              • {matchedTransferTarget.gender}
+                              {matchedTransferTarget.dateOfBirth
+                                ? ` • ${formatDate(matchedTransferTarget.dateOfBirth)}`
+                                : ""}{" "}
+                              {matchedTransferTarget.accountStatus
+                                ? `• الحساب: ${
+                                    matchedTransferTarget.accountStatus === "Active"
+                                      ? "مفعل"
+                                      : matchedTransferTarget.accountStatus
+                                  } `
+                                : ""}
+                              • الحالة: {matchedTransferTarget.personStatus}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[10px] bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded font-bold">
+                        <span className="text-[10px] bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded font-bold shrink-0">
                           مسجل
                         </span>
                       </div>

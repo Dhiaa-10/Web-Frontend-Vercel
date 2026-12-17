@@ -20,7 +20,14 @@ import {
   Calendar,
 } from "lucide-react";
 import { employeesService } from "@/lib/api/employeesService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { apiGetCitizenAccountStatus, CitizenAccountStatusDto } from "@/lib/api/authService";
 import { Employee } from "@/types/admin";
+import {
+  CitizenCivilRecord,
+  GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
+} from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate } from "@/lib/utils";
@@ -49,6 +56,10 @@ export default function HospitalEmployeesPage() {
   const [modalError, setModalError] = useState<string | null>(null);
 
   const [nationalNumber, setNationalNumber] = useState("");
+  const [lookingUpCandidate, setLookingUpCandidate] = useState(false);
+  const [candidateCitizen, setCandidateCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [candidateAccount, setCandidateAccount] = useState<CitizenAccountStatusDto | null>(null);
+  const [employeeCitizen, setEmployeeCitizen] = useState<CitizenCivilRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -145,6 +156,9 @@ export default function HospitalEmployeesPage() {
 
   const openAddModal = () => {
     setNationalNumber("");
+    setCandidateCitizen(null);
+    setCandidateAccount(null);
+    setLookingUpCandidate(false);
     setModalError(null);
     setAddModalOpen(true);
   };
@@ -152,7 +166,33 @@ export default function HospitalEmployeesPage() {
   const closeAddModal = () => {
     setAddModalOpen(false);
     setNationalNumber("");
+    setCandidateCitizen(null);
+    setCandidateAccount(null);
+    setLookingUpCandidate(false);
     setModalError(null);
+  };
+
+  const handleCandidateNidChange = async (rawValue: string) => {
+    const clean = rawValue.replace(/\D/g, "");
+    setNationalNumber(clean);
+    setModalError(null);
+
+    if (clean.length === 11) {
+      setLookingUpCandidate(true);
+      try {
+        const [citizen, statusRes] = await Promise.all([
+          civilRegistryService.lookupCitizenFull(clean).catch(() => null),
+          apiGetCitizenAccountStatus(clean).catch(() => null),
+        ]);
+        setCandidateCitizen(citizen);
+        setCandidateAccount(statusRes?.isSuccess ? statusRes.data ?? null : null);
+      } finally {
+        setLookingUpCandidate(false);
+      }
+    } else {
+      setCandidateCitizen(null);
+      setCandidateAccount(null);
+    }
   };
 
   const handleAddEmployee = async (e: React.FormEvent) => {
@@ -191,12 +231,21 @@ export default function HospitalEmployeesPage() {
 
   const openDetailsModal = async (emp: Employee) => {
     setSelectedEmployee(emp);
+    setEmployeeCitizen(null);
     setDetailsModalOpen(true);
     setFetchingDetails(true);
     try {
-      const res = await employeesService.getEmployeeById(emp.id);
-      if (res.isSuccess && res.employee) {
+      const [res, citizen] = await Promise.all([
+        employeesService.getEmployeeById(emp.id).catch(() => null),
+        /^\d{11}$/.test(emp.nationalNumber.trim())
+          ? civilRegistryService.lookupCitizenFull(emp.nationalNumber.trim()).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (res?.isSuccess && res.employee) {
         setSelectedEmployee(res.employee);
+      }
+      if (citizen) {
+        setEmployeeCitizen(citizen);
       }
     } catch {
       // keep optimistic data
@@ -554,10 +603,84 @@ export default function HospitalEmployeesPage() {
                     maxLength={11}
                     placeholder="مثال: 01001000001"
                     value={nationalNumber}
-                    onChange={(e) => setNationalNumber(e.target.value.replace(/\D/g, ""))}
+                    onChange={(e) => handleCandidateNidChange(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] font-mono text-xs focus:ring-2 focus:ring-[#147A77] focus:outline-none transition"
                   />
                 </div>
+
+                {lookingUpCandidate && (
+                  <div className="hw-glass-subtle p-3 rounded-2xl flex items-center gap-2 text-[#6D898A] dark:text-[#93B4B1] text-xs">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#147A77]" />
+                    <span>جارٍ استرجاع بيانات المواطن من السجل المدني...</span>
+                  </div>
+                )}
+
+                {!lookingUpCandidate && (candidateCitizen || candidateAccount) && (
+                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-2 border border-emerald-500/25">
+                    <div className="flex items-center gap-3">
+                      {candidateCitizen?.photoUrl && (
+                        <img
+                          src={candidateCitizen.photoUrl}
+                          alt={candidateCitizen.fullName}
+                          className="w-10 h-10 rounded-xl object-cover border border-[#0C4A4E]/15 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-[#163D42] dark:text-white truncate">
+                          {candidateCitizen?.fullName || candidateAccount?.personFullName}
+                        </div>
+                        <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] font-mono">
+                          الحساب الرقمي:{" "}
+                          {candidateAccount?.hasRegisteredAccount
+                            ? candidateAccount.status === "Active"
+                              ? "مفعّل"
+                              : candidateAccount.status || "مسجل"
+                            : "غير مسجل"}
+                        </div>
+                      </div>
+                    </div>
+                    {candidateCitizen && (
+                      <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-2 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+                        <div>
+                          <span className="text-[#6D898A] dark:text-[#93B4B1]">الميلاد: </span>
+                          <span className="font-mono font-semibold" dir="ltr">
+                            {candidateCitizen.dateOfBirth ? formatDate(candidateCitizen.dateOfBirth) : "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[#6D898A] dark:text-[#93B4B1]">محل الميلاد: </span>
+                          <span className="font-semibold">{candidateCitizen.placeOfBirth || "—"}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#6D898A] dark:text-[#93B4B1]">الجنس: </span>
+                          <span className="font-semibold">
+                            {candidateCitizen.gender && candidateCitizen.gender in GENDER_LABELS
+                              ? GENDER_LABELS[candidateCitizen.gender as keyof typeof GENDER_LABELS]
+                              : candidateCitizen.gender || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[#6D898A] dark:text-[#93B4B1]">فصيلة الدم: </span>
+                          <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">
+                            {candidateCitizen.bloodType || "—"}
+                          </span>
+                        </div>
+                        <div className="col-span-2 truncate">
+                          <span className="text-[#6D898A] dark:text-[#93B4B1]">السكن: </span>
+                          <span className="font-semibold">
+                            {[
+                              candidateCitizen.governorate,
+                              candidateCitizen.district,
+                              candidateCitizen.addressDetails,
+                            ]
+                              .filter((v) => v && v !== "—")
+                              .join(" - ") || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {modalError && (
                   <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-center gap-2 text-rose-700 dark:text-rose-300 text-xs font-bold">
@@ -630,9 +753,17 @@ export default function HospitalEmployeesPage() {
 
               <div className="p-6 space-y-4">
                 <div className="hw-glass-subtle p-4 rounded-xl flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-base shrink-0">
-                    <Stethoscope className="w-6 h-6" />
-                  </div>
+                  {employeeCitizen?.photoUrl ? (
+                    <img
+                      src={employeeCitizen.photoUrl}
+                      alt={selectedEmployee.fullName}
+                      className="w-12 h-12 rounded-xl object-cover border border-[#0C4A4E]/15 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center font-bold text-base shrink-0">
+                      <Stethoscope className="w-6 h-6" />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-bold text-sm text-[#163D42] dark:text-white truncate">
@@ -714,6 +845,64 @@ export default function HospitalEmployeesPage() {
                       </span>
                     </div>
                   </div>
+                  {employeeCitizen && (
+                    <>
+                      <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
+                          تاريخ ومحل الميلاد
+                        </span>
+                        <span className="font-semibold text-[#456A6D] dark:text-[#E6F1EE] text-xs">
+                          <span dir="ltr" className="font-mono">
+                            {employeeCitizen.dateOfBirth
+                              ? formatDate(employeeCitizen.dateOfBirth)
+                              : "—"}
+                          </span>
+                          {employeeCitizen.placeOfBirth ? ` • ${employeeCitizen.placeOfBirth}` : ""}
+                        </span>
+                      </div>
+                      <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
+                          الجنس وفصيلة الدم
+                        </span>
+                        <span className="font-semibold text-[#456A6D] dark:text-[#E6F1EE] text-xs">
+                          {employeeCitizen.gender && employeeCitizen.gender in GENDER_LABELS
+                            ? GENDER_LABELS[employeeCitizen.gender as keyof typeof GENDER_LABELS]
+                            : employeeCitizen.gender || "—"}{" "}
+                          •{" "}
+                          <span className="font-mono text-rose-700 dark:text-rose-300" dir="ltr">
+                            {employeeCitizen.bloodType || "—"}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
+                          الحالة الاجتماعية
+                        </span>
+                        <span className="font-semibold text-[#456A6D] dark:text-[#E6F1EE] text-xs">
+                          {employeeCitizen.maritalStatus &&
+                          employeeCitizen.maritalStatus in MARITAL_STATUS_LABELS
+                            ? MARITAL_STATUS_LABELS[
+                                employeeCitizen.maritalStatus as keyof typeof MARITAL_STATUS_LABELS
+                              ]
+                            : employeeCitizen.maritalStatus || "—"}
+                        </span>
+                      </div>
+                      <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-semibold block">
+                          العنوان والسكن الحالي
+                        </span>
+                        <span className="font-semibold text-[#456A6D] dark:text-[#E6F1EE] text-xs">
+                          {[
+                            employeeCitizen.governorate,
+                            employeeCitizen.district,
+                            employeeCitizen.addressDetails,
+                          ]
+                            .filter((v) => v && v !== "—")
+                            .join(" - ") || "—"}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="hw-glass-subtle p-3 rounded-lg text-[#456A6D] dark:text-[#BFE5DF]/80 text-[11px] leading-relaxed">

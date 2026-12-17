@@ -186,3 +186,33 @@ export function evaluateStoredPhotoValidity(
     validUntilFormatted: formatDate(validUntil),
   };
 }
+
+/**
+ * Calculates whole days remaining until `expiryDate`.
+ * Returns `0` for missing, invalid, or already-expired dates.
+ */
+export function getDaysRemaining(expiryDate?: string | null): number {
+  if (!expiryDate) return 0;
+  const trimmed = expiryDate.trim();
+  if (!trimmed) return 0;
+
+  let expiry: Date;
+  const exactMatch = DATE_ONLY_OR_MIDNIGHT_RE.exec(trimmed);
+  if (exactMatch) {
+    const y = Number(exactMatch[1]);
+    const m = Number(exactMatch[2]);
+    const d = Number(exactMatch[3]);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return 0;
+    expiry = new Date(y, m - 1, d);
+  } else {
+    expiry = new Date(trimmed);
+  }
+
+  if (Number.isNaN(expiry.getTime())) return 0;
+
+  const today = new Date();
+  expiry.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  const diffMs = expiry.getTime() - today.getTime();
+  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+}

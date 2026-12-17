@@ -1,8 +1,45 @@
 import { PaginationParams } from "./api";
+import { BloodGroupCode, Gender, MaritalStatus } from "./civilRegistry";
 
 export type AgencyType = "security" | "civil" | "health" | "judicial" | "financial";
 export type AgencyStatus = "active" | "inactive";
 
+/**
+ * Full citizen lookup model returned by SuperAdmin / central person endpoints
+ */
+export interface CitizenLookup {
+  id: string;
+  nationalNumber: string;
+  firstName: string;
+  fatherName: string;
+  grandfatherName: string;
+  familyName: string;
+  fullName: string;
+  motherName?: string;
+  dateOfBirth: string;
+  placeOfBirth: string;
+  governorate: string;
+  district: string;
+  addressDetails: string;
+  gender: string;
+  genderCode?: Gender | "";
+  bloodGroup?: string;
+  bloodGroupCode?: BloodGroupCode | "";
+  maritalStatus?: string;
+  maritalStatusCode?: MaritalStatus | "";
+  personStatus: string;
+  accountStatus?: string;
+  phoneNumber?: string;
+  email?: string;
+  photoUrl?: string | null;
+  rawPhotoUrl?: string | null;
+  nationality: string;
+  createdAt?: string;
+}
+
+/**
+ * Represents the Organization table from ERD.sql
+ */
 export interface Organization {
   id: string;
   name: string;

@@ -135,12 +135,16 @@ export default function CitizensRegistryPage() {
   }, [citizens, searchTerm, governorateFilter, genderFilter, statusFilter]);
 
   const calculateAge = (dobString: string): number | null => {
-    if (!dobString) return null;
-    const dob = new Date(dobString);
-    if (Number.isNaN(dob.getTime())) return null;
-    const diff = Date.now() - dob.getTime();
-    const ageDate = new Date(diff);
-    return Math.abs(ageDate.getUTCFullYear() - 1970);
+    if (!dobString || dobString === "—") return null;
+    try {
+      const dob = new Date(dobString);
+      if (Number.isNaN(dob.getTime())) return null;
+      const diff = Date.now() - dob.getTime();
+      const ageDate = new Date(diff);
+      return Math.abs(ageDate.getUTCFullYear() - 1970);
+    } catch {
+      return null;
+    }
   };
 
   return (
@@ -594,7 +598,7 @@ export default function CitizensRegistryPage() {
                         <div>
                           <span className="text-[#BFE5DF]/80 block text-[9px]">فصيلة الدم:</span>
                           <span dir="ltr" className="inline-block font-bold text-rose-300">
-                            {selectedCitizen.bloodGroup}
+                            {selectedCitizen.bloodGroup || "غير محدد"}
                           </span>
                         </div>
                       </div>
@@ -661,6 +665,68 @@ export default function CitizensRegistryPage() {
                       </span>
                       <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
                         {selectedCitizen.district}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        الجنسية:
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
+                        {selectedCitizen.nationality || "يمني"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        تاريخ الميلاد:
+                      </span>
+                      <span className="font-mono font-semibold text-[#163D42] dark:text-[#F1F6F4]" dir="ltr">
+                        {formatDate(selectedCitizen.dateOfBirth)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        الحالة الاجتماعية:
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
+                        {selectedCitizen.maritalStatus || "غير محدد"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        اسم الأم:
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
+                        {selectedCitizen.motherName || "غير محدد"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        رقم الهاتف:
+                      </span>
+                      <span className="font-mono font-semibold text-[#163D42] dark:text-[#F1F6F4]" dir="ltr">
+                        {selectedCitizen.phoneNumber || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        البريد الإلكتروني:
+                      </span>
+                      <span className="font-mono font-semibold text-[#163D42] dark:text-[#F1F6F4] break-all">
+                        {selectedCitizen.email || "—"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#6D898A] dark:text-[#93B4B1] block text-[10px]">
+                        حالة الحساب الرقمي:
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4]">
+                        {selectedCitizen.accountStatus === "Active"
+                          ? "مفعل"
+                          : selectedCitizen.accountStatus === "PendingActivation"
+                          ? "بانتظار التفعيل"
+                          : selectedCitizen.accountStatus === "Suspended"
+                          ? "معلق"
+                          : "غير مسجل"}
                       </span>
                     </div>
                     <div className="col-span-2">

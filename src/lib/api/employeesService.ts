@@ -12,8 +12,10 @@ export interface BackendEmployeeDto {
   employeeNumber: string;
   branchId: string;
   branchName: string;
+  organizationId?: string;
   organizationName: string;
   isActive: boolean;
+  photoUrl?: string | null;
   createdAt: string;
 }
 
@@ -41,7 +43,7 @@ function mapBackendEmployee(dto: BackendEmployeeDto): Employee {
     userId: dto.userId,
     branchId: dto.branchId,
     branchName: dto.branchName,
-    organizationId: "",
+    organizationId: dto.organizationId ?? "",
     organizationName: dto.organizationName,
     employeeNumber: dto.employeeNumber,
     nationalNumber: dto.nationalNumber,

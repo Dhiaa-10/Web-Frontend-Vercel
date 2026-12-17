@@ -854,6 +854,21 @@ function AgenciesAndBranchesContent() {
                               <span className="font-bold">{matchedCitizen.fullName}</span>
                               <span className="text-[10px] text-emerald-600 dark:text-emerald-300 block">
                                 الرقم الوطني: {matchedCitizen.nationalNumber}
+                                {matchedCitizen.governorate && matchedCitizen.governorate !== "غير محدد"
+                                  ? ` • ${matchedCitizen.governorate}`
+                                  : ""}
+                                {matchedCitizen.district && matchedCitizen.district !== "غير محدد"
+                                  ? ` (${matchedCitizen.district})`
+                                  : ""}
+                                {matchedCitizen.gender ? ` • ${matchedCitizen.gender}` : ""}
+                                {matchedCitizen.accountStatus
+                                  ? ` • الحساب: ${
+                                      matchedCitizen.accountStatus === "Active"
+                                        ? "مفعل"
+                                        : matchedCitizen.accountStatus
+                                    }`
+                                  : ""}
+                                {matchedCitizen.personStatus ? ` • ${matchedCitizen.personStatus}` : ""}
                               </span>
                             </div>
                           </div>
@@ -943,25 +958,72 @@ function AgenciesAndBranchesContent() {
               <form onSubmit={handleUpdateBranch} autoComplete="off" className="p-6 space-y-4 text-right text-xs">
                 <div>
                   <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    القطاع الحكومي التابع له
+                  </label>
+                  <select
+                    required
+                    value={editForm.organizationId || ""}
+                    onChange={(e) => setEditForm({ ...editForm, organizationId: e.target.value })}
+                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                  >
+                    <option value="">اختر القطاع الحكومي...</option>
+                    {organizations.map((org) => (
+                      <option key={org.id} value={org.id}>
+                        {org.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
                     اسم الفرع *
                   </label>
                   <input
                     type="text"
                     required
-                    value={editForm.branchName}
+                    value={editForm.branchName || ""}
                     onChange={(e) => setEditForm({ ...editForm, branchName: e.target.value })}
                     className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
                   />
                 </div>
 
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                      المحافظة *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.governorate || ""}
+                      onChange={(e) => setEditForm({ ...editForm, governorate: e.target.value })}
+                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                      المديرية *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.district || ""}
+                      onChange={(e) => setEditForm({ ...editForm, district: e.target.value })}
+                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
-                    المحافظة
+                    تفاصيل العنوان والموقع
                   </label>
                   <input
                     type="text"
-                    value={editForm.governorate || ""}
-                    onChange={(e) => setEditForm({ ...editForm, governorate: e.target.value })}
+                    placeholder="شارع تعز، جوار جولة 45"
+                    value={editForm.addressDetails || ""}
+                    onChange={(e) => setEditForm({ ...editForm, addressDetails: e.target.value })}
                     className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
                   />
                 </div>

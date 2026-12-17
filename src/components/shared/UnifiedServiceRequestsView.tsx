@@ -15,11 +15,9 @@ import {
   Ban,
   PlusCircle,
   AlertCircle,
-  Zap,
   Filter,
   RotateCcw,
   Building2,
-  Calendar,
   ArrowUpDown,
   MessageSquare,
   ShieldCheck,
@@ -40,7 +38,14 @@ import {
   REQUEST_STATUS_LABELS,
   REQUEST_STATUS_COLORS,
 } from "@/types/serviceRequests";
+import {
+  BLOOD_GROUP_BY_NUMBER,
+  BLOOD_GROUP_CODE_TO_DISPLAY,
+  MARITAL_STATUS_LABELS,
+  GENDER_LABELS,
+} from "@/types/civilRegistry";
 import { CreateRequestModal } from "@/components/shared/CreateRequestModal";
+import { DateInput } from "@/components/ui/date-input";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import {
@@ -79,57 +84,72 @@ interface ParsedDetailField {
 
 interface ParsedRequestData {
   citizenNote: string | null;
-  urgentPriority: boolean;
   photoUrl: string | null;
   attachments: ParsedAttachment[];
   details: ParsedDetailField[];
 }
 
-const MARITAL_STATUS_MAP: Record<number, string> = {
-  1: "أعزب / عزباء",
-  2: "متزوج / متزوجة",
-  3: "مطلق / مطلقة",
-  4: "أرمل / أرملة",
+const MARITAL_STATUS_MAP: Record<string | number, string> = {
+  1: MARITAL_STATUS_LABELS.Single,
+  Single: MARITAL_STATUS_LABELS.Single,
+  2: MARITAL_STATUS_LABELS.Married,
+  Married: MARITAL_STATUS_LABELS.Married,
+  3: MARITAL_STATUS_LABELS.Divorced,
+  Divorced: MARITAL_STATUS_LABELS.Divorced,
+  4: MARITAL_STATUS_LABELS.Widowed,
+  Widowed: MARITAL_STATUS_LABELS.Widowed,
 };
 
-const PASSPORT_TYPE_MAP: Record<number, string> = {
+const PASSPORT_TYPE_MAP: Record<string | number, string> = {
   1: "جواز سفر عادي",
+  Regular: "جواز سفر عادي",
   2: "جواز سفر دبلوماسي",
+  Diplomatic: "جواز سفر دبلوماسي",
   3: "جواز سفر خاص",
+  Special: "جواز سفر خاص",
 };
 
-const GENDER_MAP: Record<number, string> = {
-  1: "ذكر",
-  2: "أنثى",
+const GENDER_MAP: Record<string | number, string> = {
+  1: GENDER_LABELS.Male,
+  Male: GENDER_LABELS.Male,
+  2: GENDER_LABELS.Female,
+  Female: GENDER_LABELS.Female,
 };
 
-const BLOOD_GROUP_MAP: Record<number, string> = {
-  1: "A+",
-  2: "A-",
-  3: "B+",
-  4: "B-",
-  5: "AB+",
-  6: "AB-",
-  7: "O+",
-  8: "O-",
+const BLOOD_GROUP_MAP: Record<string | number, string> = {
+  ...BLOOD_GROUP_BY_NUMBER,
+  ...BLOOD_GROUP_CODE_TO_DISPLAY,
 };
 
 const DETAIL_LABELS: Record<string, string> = {
   nationalNumber: "الرقم الوطني",
   maritalStatus: "الحالة الاجتماعية",
   governorate: "المحافظة",
+  residenceGovernorate: "محافظة السكن الحالي",
   district: "المديرية",
+  residenceDirectorate: "مديرية السكن الحالي",
   addressDetails: "العنوان التفصيلي",
+  residenceDetails: "تفاصيل العنوان الحالي",
   passportType: "نوع الجواز",
   previousPassportNumber: "رقم الجواز السابق",
   familyNumber: "رقم البطاقة العائلية",
   fatherNationalNumber: "الرقم الوطني للأب",
   motherNationalNumber: "الرقم الوطني للأم",
-  firstName: "اسم المولود",
+  firstName: "الاسم الأول",
+  fatherName: "اسم الأب",
+  grandfatherName: "اسم الجد",
+  familyName: "اللقب",
+  motherName: "اسم الأم",
   dateOfBirth: "تاريخ الميلاد",
+  birthDate: "تاريخ الميلاد",
   placeOfBirth: "مكان الميلاد",
+  birthPlace: "محل الميلاد",
   gender: "الجنس",
   bloodGroup: "فصيلة الدم",
+  bloodType: "فصيلة الدم",
+  nationality: "الجنسية",
+  phoneNumber: "رقم الهاتف",
+  email: "البريد الإلكتروني",
   deceasedNationalNumber: "الرقم الوطني للمتوفى",
   deathDate: "تاريخ الوفاة",
   placeOfDeath: "مكان الوفاة",
@@ -177,13 +197,9 @@ function guessAttachmentKind(url: string): "image" | "document" {
   return "document";
 }
 
-function parseRequestData(
-  requestDataJson?: string | null,
-  serviceTypeCode?: string | null
-): ParsedRequestData {
+function parseRequestData(requestDataJson?: string | null): ParsedRequestData {
   const result: ParsedRequestData = {
     citizenNote: null,
-    urgentPriority: Boolean(serviceTypeCode?.toUpperCase().includes("URGENT")),
     photoUrl: null,
     attachments: [],
     details: [],
@@ -222,16 +238,7 @@ function parseRequestData(
     }
   }
 
-  if (
-    parsed.urgentPriority === true ||
-    parsed.isUrgent === true ||
-    parsed.priority === "urgent" ||
-    parsed.priority === "high" ||
-    parsed.priority === 1
-  ) {
-    result.urgentPriority = true;
-  }
-
+  // 2. Attachments via filesService.getFullUrl
   const addAttachment = (
     id: string,
     label: string,
@@ -281,21 +288,23 @@ function parseRequestData(
     });
   }
 
+  // 3. Structured detail fields
   for (const [key, rawVal] of Object.entries(parsed)) {
     if (IGNORED_DETAIL_KEYS.has(key)) continue;
     if (rawVal === null || rawVal === undefined || rawVal === "") continue;
     if (typeof rawVal === "object") continue;
 
     let formattedVal = String(rawVal);
-    if (key === "maritalStatus" && typeof rawVal === "number") {
-      formattedVal = MARITAL_STATUS_MAP[rawVal] || formattedVal;
-    } else if (key === "passportType" && typeof rawVal === "number") {
-      formattedVal = PASSPORT_TYPE_MAP[rawVal] || formattedVal;
-    } else if (key === "gender" && typeof rawVal === "number") {
-      formattedVal = GENDER_MAP[rawVal] || formattedVal;
-    } else if (key === "bloodGroup" && typeof rawVal === "number") {
-      formattedVal = BLOOD_GROUP_MAP[rawVal] || formattedVal;
-    } else if (key === "dateOfBirth" || key === "deathDate") {
+    const lookupKey = typeof rawVal === "number" || typeof rawVal === "string" ? String(rawVal).trim() : formattedVal;
+    if (key === "maritalStatus") {
+      formattedVal = MARITAL_STATUS_MAP[lookupKey] || formattedVal;
+    } else if (key === "passportType") {
+      formattedVal = PASSPORT_TYPE_MAP[lookupKey] || formattedVal;
+    } else if (key === "gender") {
+      formattedVal = GENDER_MAP[lookupKey] || formattedVal;
+    } else if (key === "bloodGroup" || key === "bloodType") {
+      formattedVal = BLOOD_GROUP_MAP[lookupKey] || formattedVal;
+    } else if (key === "dateOfBirth" || key === "birthDate" || key === "deathDate") {
       formattedVal = formatDate(String(rawVal));
     } else if (typeof rawVal === "boolean") {
       formattedVal = rawVal ? "نعم" : "لا";
@@ -365,7 +374,6 @@ export function UnifiedServiceRequestsView({
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const [urgentOnly, setUrgentOnly] = useState<boolean>(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
 
   const [autoRefresh, setAutoRefresh] = useState<{ enabled: boolean; intervalSec: number }>(() =>
@@ -439,7 +447,7 @@ export function UnifiedServiceRequestsView({
   const parsedById = useMemo(() => {
     const map = new Map<string, ParsedRequestData>();
     for (const req of requests) {
-      map.set(req.id, parseRequestData(req.requestDataJson, req.serviceTypeCode));
+      map.set(req.id, parseRequestData(req.requestDataJson));
     }
     return map;
   }, [requests]);
@@ -481,17 +489,13 @@ export function UnifiedServiceRequestsView({
       Rejected: 0,
       Cancelled: 0,
     };
-    let urgent = 0;
     for (const req of requests) {
       if (counts[req.status] !== undefined) {
         counts[req.status] += 1;
       }
-      if (parsedById.get(req.id)?.urgentPriority) {
-        urgent += 1;
-      }
     }
-    return { ...counts, urgent };
-  }, [requests, parsedById]);
+    return counts;
+  }, [requests]);
 
   const filteredRequests = useMemo(() => {
     const kw = searchKeyword.trim().toLowerCase();
@@ -512,7 +516,6 @@ export function UnifiedServiceRequestsView({
       }
 
       const parsed = parsedById.get(req.id);
-      if (urgentOnly && !parsed?.urgentPriority) return false;
 
       if (fromTime !== null || toTime !== null) {
         const rawDate = req.submissionDate || req.createdAt;
@@ -556,7 +559,6 @@ export function UnifiedServiceRequestsView({
     dateFrom,
     dateTo,
     sortOrder,
-    urgentOnly,
   ]);
 
   const activeFiltersCount =
@@ -566,7 +568,6 @@ export function UnifiedServiceRequestsView({
     (branchFilter !== "all" ? 1 : 0) +
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0) +
-    (urgentOnly ? 1 : 0) +
     (sortOrder !== "newest" ? 1 : 0);
 
   const resetFilters = () => {
@@ -577,7 +578,6 @@ export function UnifiedServiceRequestsView({
     setDateFrom("");
     setDateTo("");
     setSortOrder("newest");
-    setUrgentOnly(false);
   };
 
   // Automatic Pending -> UnderReview transition when opening a Pending request or viewing its attachment
@@ -701,7 +701,7 @@ export function UnifiedServiceRequestsView({
 
   const selectedParsed = selectedRequest
     ? parsedById.get(selectedRequest.id) ??
-      parseRequestData(selectedRequest.requestDataJson, selectedRequest.serviceTypeCode)
+      parseRequestData(selectedRequest.requestDataJson)
     : null;
 
   const allAttachmentsVerified =
@@ -751,8 +751,8 @@ export function UnifiedServiceRequestsView({
         </div>
       </div>
 
-      <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <StaggerItem className="lg:col-span-3">
+      <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <StaggerItem>
           <BentoCard
             variant="hero"
             onClick={() => setStatusFilter("all")}
@@ -769,91 +769,72 @@ export function UnifiedServiceRequestsView({
           </BentoCard>
         </StaggerItem>
 
-        <div className="lg:col-span-9 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <StaggerItem>
-            <BentoCard
-              onClick={() => setStatusFilter("Pending")}
-              className={`h-full p-4 cursor-pointer transition-colors ${
-                statusFilter === "Pending" ? "ring-2 ring-amber-500" : ""
-              }`}
-            >
-              <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                قيد الانتظار
-              </div>
-              <div className="text-2xl font-black text-amber-800 dark:text-amber-200 mt-1.5 font-mono tabular-nums">
-                <AnimatedCounter value={statusCounts.Pending} />
-              </div>
-            </BentoCard>
-          </StaggerItem>
+        <StaggerItem>
+          <BentoCard
+            onClick={() => setStatusFilter("Pending")}
+            className={`h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "Pending" ? "ring-2 ring-amber-500" : ""
+            }`}
+          >
+            <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+              قيد الانتظار
+            </div>
+            <div className="text-2xl font-black text-amber-800 dark:text-amber-200 mt-1.5 font-mono tabular-nums">
+              <AnimatedCounter value={statusCounts.Pending} />
+            </div>
+          </BentoCard>
+        </StaggerItem>
 
-          <StaggerItem>
-            <BentoCard
-              onClick={() => setStatusFilter("UnderReview")}
-              className={`h-full p-4 cursor-pointer transition-colors ${
-                statusFilter === "UnderReview" ? "ring-2 ring-sky-500" : ""
-              }`}
-            >
-              <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                قيد المراجعة
-              </div>
-              <div className="text-2xl font-black text-sky-800 dark:text-sky-200 mt-1.5 font-mono tabular-nums">
-                <AnimatedCounter value={statusCounts.UnderReview} />
-              </div>
-            </BentoCard>
-          </StaggerItem>
+        <StaggerItem>
+          <BentoCard
+            onClick={() => setStatusFilter("UnderReview")}
+            className={`h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "UnderReview" ? "ring-2 ring-sky-500" : ""
+            }`}
+          >
+            <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
+              قيد المراجعة
+            </div>
+            <div className="text-2xl font-black text-sky-800 dark:text-sky-200 mt-1.5 font-mono tabular-nums">
+              <AnimatedCounter value={statusCounts.UnderReview} />
+            </div>
+          </BentoCard>
+        </StaggerItem>
 
-          <StaggerItem>
-            <BentoCard
-              onClick={() => setStatusFilter("Approved")}
-              className={`h-full p-4 cursor-pointer transition-colors ${
-                statusFilter === "Approved" ? "ring-2 ring-blue-500" : ""
-              }`}
-            >
-              <div className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
-                تم الاعتماد
-              </div>
-              <div className="text-2xl font-black text-blue-800 dark:text-blue-200 mt-1.5 font-mono tabular-nums">
-                <AnimatedCounter value={statusCounts.Approved} />
-              </div>
-            </BentoCard>
-          </StaggerItem>
+        <StaggerItem>
+          <BentoCard
+            onClick={() => setStatusFilter("Approved")}
+            className={`h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "Approved" ? "ring-2 ring-blue-500" : ""
+            }`}
+          >
+            <div className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+              تم الاعتماد
+            </div>
+            <div className="text-2xl font-black text-blue-800 dark:text-blue-200 mt-1.5 font-mono tabular-nums">
+              <AnimatedCounter value={statusCounts.Approved} />
+            </div>
+          </BentoCard>
+        </StaggerItem>
 
-          <StaggerItem>
-            <BentoCard
-              onClick={() => setStatusFilter("Issued")}
-              className={`h-full p-4 cursor-pointer transition-colors ${
-                statusFilter === "Issued" ? "ring-2 ring-emerald-500" : ""
-              }`}
-            >
-              <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                تم الإصدار
-              </div>
-              <div className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1.5 font-mono tabular-nums">
-                <AnimatedCounter value={statusCounts.Issued} />
-              </div>
-            </BentoCard>
-          </StaggerItem>
-
-          <StaggerItem>
-            <BentoCard
-              onClick={() => setUrgentOnly((prev) => !prev)}
-              className={`h-full p-4 cursor-pointer transition-colors ${
-                urgentOnly ? "ring-2 ring-rose-500 bg-rose-50/40 dark:bg-rose-950/20" : ""
-              }`}
-            >
-              <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5" />
-                <span>طلبات عاجلة</span>
-              </div>
-              <div className="text-2xl font-black text-rose-800 dark:text-rose-200 mt-1.5 font-mono tabular-nums">
-                <AnimatedCounter value={statusCounts.urgent} />
-              </div>
-            </BentoCard>
-          </StaggerItem>
-        </div>
+        <StaggerItem>
+          <BentoCard
+            onClick={() => setStatusFilter("Issued")}
+            className={`h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "Issued" ? "ring-2 ring-emerald-500" : ""
+            }`}
+          >
+            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              تم الإصدار
+            </div>
+            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1.5 font-mono tabular-nums">
+              <AnimatedCounter value={statusCounts.Issued} />
+            </div>
+          </BentoCard>
+        </StaggerItem>
       </StaggerGrid>
 
-      <BentoCard className="p-4 md:p-5 space-y-4">
+      <BentoCard className="relative z-20 p-4 md:p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/10 pb-3.5">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.key;
@@ -933,7 +914,7 @@ export function UnifiedServiceRequestsView({
               type="button"
               onClick={() => setShowAdvancedFilters((prev) => !prev)}
               className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                showAdvancedFilters || branchFilter !== "all" || dateFrom || dateTo || urgentOnly
+                showAdvancedFilters || branchFilter !== "all" || dateFrom || dateTo
                   ? "bg-[#0C4A4E]/10 dark:bg-teal-500/15 border-[#0C4A4E]/30 text-[#0C4A4E] dark:text-teal-300"
                   : "bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-[#355A5E] dark:text-[#A9C9C4]"
               }`}
@@ -947,11 +928,11 @@ export function UnifiedServiceRequestsView({
         <AnimatePresence>
           {showAdvancedFilters && (
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={prefersReduced ? false : { opacity: 0, height: 0, overflow: "hidden" }}
+              animate={{ opacity: 1, height: "auto", transitionEnd: { overflow: "visible" } }}
+              exit={{ opacity: 0, height: 0, overflow: "hidden" }}
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-              className="overflow-hidden"
+              className="overflow-visible"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/10">
                 <div>
@@ -976,52 +957,39 @@ export function UnifiedServiceRequestsView({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1">
+                  <label
+                    htmlFor="requests-date-from-day"
+                    className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1"
+                  >
                     من تاريخ
                   </label>
-                  <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 text-[#6B8C90] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="date"
-                      dir="ltr"
-                      value={dateFrom}
-                      onChange={(e) => setDateFrom(e.target.value)}
-                      className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs font-mono text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
-                    />
-                  </div>
+                  <DateInput
+                    id="requests-date-from"
+                    value={dateFrom}
+                    onChange={setDateFrom}
+                    aria-label="من تاريخ"
+                    inputClassName="rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 py-1 text-xs"
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1">
+                  <label
+                    htmlFor="requests-date-to-day"
+                    className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1"
+                  >
                     إلى تاريخ
                   </label>
-                  <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 text-[#6B8C90] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="date"
-                      dir="ltr"
-                      value={dateTo}
-                      onChange={(e) => setDateTo(e.target.value)}
-                      className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs font-mono text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
-                    />
-                  </div>
+                  <DateInput
+                    id="requests-date-to"
+                    value={dateTo}
+                    onChange={setDateTo}
+                    aria-label="إلى تاريخ"
+                    inputClassName="rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 py-1 text-xs"
+                  />
                 </div>
 
-                <div className="flex items-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setUrgentOnly((prev) => !prev)}
-                    className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      urgentOnly
-                        ? "bg-rose-600 text-white border-rose-600"
-                        : "bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-[#355A5E] dark:text-[#A9C9C4]"
-                    }`}
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>العاجل فقط</span>
-                  </button>
-
-                  {activeFiltersCount > 0 && (
+                {activeFiltersCount > 0 && (
+                  <div className="flex items-end">
                     <button
                       type="button"
                       onClick={resetFilters}
@@ -1029,10 +997,10 @@ export function UnifiedServiceRequestsView({
                       className="py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>مسح</span>
+                      <span>مسح الفلاتر</span>
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
@@ -1108,17 +1076,9 @@ export function UnifiedServiceRequestsView({
                       className="hover:bg-[#F7FAFA]/80 dark:hover:bg-[#05292B]/60 transition-colors cursor-pointer"
                     >
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono tabular-nums font-bold text-[#0F2F33] dark:text-white">
-                            {req.requestNumber}
-                          </span>
-                          {parsed?.urgentPriority && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                              <Zap className="w-2.5 h-2.5" />
-                              عاجل
-                            </span>
-                          )}
-                        </div>
+                        <span className="font-mono tabular-nums font-bold text-[#0F2F33] dark:text-white">
+                          {req.requestNumber}
+                        </span>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -1231,12 +1191,6 @@ export function UnifiedServiceRequestsView({
                         {REQUEST_STATUS_LABELS[selectedRequest.status] ||
                           selectedRequest.status}
                       </span>
-                      {selectedParsed.urgentPriority && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
-                          <Zap className="w-3 h-3" />
-                          أولوية عاجلة
-                        </span>
-                      )}
                     </div>
                     <p className="text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA] mt-0.5">
                       {selectedRequest.serviceTypeName} • {selectedRequest.branchName}

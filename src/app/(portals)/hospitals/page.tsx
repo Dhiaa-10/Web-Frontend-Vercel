@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Stethoscope,
   Baby,
@@ -32,6 +33,7 @@ import {
 
 export default function HospitalsDashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
   const [metrics, setMetrics] = useState<HospitalDashboardMetrics | null>(null);
   const [metricsUnavailable, setMetricsUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -164,9 +166,16 @@ export default function HospitalsDashboardPage() {
             <input
               type="text"
               autoComplete="off"
+              maxLength={11}
               value={patientSearch}
-              onChange={(e) => setPatientSearch(e.target.value)}
-              placeholder="أدخل الرقم الوطني للمريض"
+              onChange={(e) => setPatientSearch(e.target.value.replace(/\D/g, ""))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && trimmedNid) {
+                  e.preventDefault();
+                  router.push(recordsHref);
+                }
+              }}
+              placeholder="أدخل الرقم الوطني للمريض (مثال: 01010000001)..."
               className="w-full bg-white/10 border border-white/20 rounded-full pr-10 pl-4 py-2.5 text-xs text-white placeholder:text-[#BFE5DF]/65 focus:outline-none focus:ring-2 focus:ring-[#BFE5DF]/50 focus:bg-white/15 font-mono transition"
             />
           </div>

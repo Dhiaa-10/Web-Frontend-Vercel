@@ -16,28 +16,17 @@ import {
   UpdateAdminDto,
   RequestTransferSuperAdminDto,
   ConfirmTransferSuperAdminDto,
+  CitizenLookup,
 } from "@/types/admin";
-import { filesService } from "./filesService";
+import { apiGetAllUserAccounts, RegisteredUserAccountDto } from "./authService";
+import { civilRegistryService } from "./civilRegistryService";
+import {
+  extractRawPersonFields,
+  formatGenderArabic,
+  formatMaritalStatusArabic,
+} from "./citizenMappers";
 
-export interface CitizenLookup {
-  id: string;
-  nationalNumber: string;
-  firstName: string;
-  fatherName: string;
-  grandfatherName: string;
-  familyName: string;
-  fullName: string;
-  dateOfBirth: string;
-  placeOfBirth: string;
-  governorate: string;
-  district: string;
-  addressDetails: string;
-  gender: string;
-  bloodGroup?: string;
-  personStatus: string;
-  photoUrl?: string | null;
-  nationality: string;
-}
+export type { CitizenLookup };
 
 interface BackendOrganizationDto {
   id: string;
@@ -147,6 +136,7 @@ export interface IAdminService {
     dto: ConfirmTransferSuperAdminDto
   ): Promise<{ success: boolean; message: string }>;
   getCitizens(): Promise<CitizenLookup[]>;
+  getCitizenByNationalId(nationalNumber: string): Promise<CitizenLookup | null>;
   getEmployees(branchId?: string, organizationId?: string): Promise<Employee[]>;
   createEmployee(dto: CreateEmployeeDto): Promise<Employee>;
   updateEmployee(id: string, dto: UpdateEmployeeDto): Promise<Employee>;
@@ -353,54 +343,107 @@ class HttpAdminService implements IAdminService {
   }
 
   async getCitizens(): Promise<CitizenLookup[]> {
-    const bloodGroupMap: Record<string | number, string> = {
-      1: "O+", OPositive: "O+", "O+": "O+",
-      2: "O-", ONegative: "O-", "O-": "O-",
-      3: "A+", APositive: "A+", "A+": "A+",
-      4: "A-", ANegative: "A-", "A-": "A-",
-      5: "B+", BPositive: "B+", "B+": "B+",
-      6: "B-", BNegative: "B-", "B-": "B-",
-      7: "AB+", ABPositive: "AB+", "AB+": "AB+",
-      8: "AB-", ABNegative: "AB-", "AB-": "AB-",
-    };
-    const statusMap: Record<string | number, string> = {
-      1: "نشط", Active: "نشط", "نشط": "نشط",
-      2: "معلق", Suspended: "معلق", "معلق": "معلق",
-      3: "متوفى", Deceased: "متوفى", "متوفى": "متوفى",
-    };
-    const genderMap: Record<string | number, string> = {
-      0: "ذكر",
-      1: "ذكر", Male: "ذكر", "ذكر": "ذكر",
-      2: "أنثى", Female: "أنثى", "أنثى": "أنثى",
+    const statusMap: Record<string, string> = {
+      Active: "نشط",
+      Suspended: "معلق",
+      Deceased: "متوفى",
     };
 
-    const res = await apiClient.get<any[]>("/api/v1/Person");
+    const [res, usersRes] = await Promise.all([
+      apiClient.get<any[]>("/api/v1/Person"),
+      apiGetAllUserAccounts().catch(() => null),
+    ]);
     const rawList = res.data ?? [];
 
+    const usersByNid = new Map<string, RegisteredUserAccountDto>();
+    if (usersRes?.isSuccess && Array.isArray(usersRes.data)) {
+      for (const u of usersRes.data) {
+        if (u.nationalNumber) {
+          usersByNid.set(u.nationalNumber.trim(), u);
+        }
+      }
+    }
+
     return rawList.map((p: any) => {
-      const fullName = `${p.firstName ?? ""} ${p.fatherName ?? ""} ${p.grandfatherName ?? ""} ${p.familyName ?? ""}`.trim();
-      const resolvedPhotoUrl = p.photoUrl ? filesService.getFullUrl(p.photoUrl) : null;
+      const f = extractRawPersonFields(p);
+      const userAcc = usersByNid.get(f.nationalNumber);
+      const genderLabel = formatGenderArabic(p?.gender ?? f.gender) || "ذكر";
+      const maritalLabel = formatMaritalStatusArabic(p?.maritalStatus ?? f.maritalStatus);
 
       return {
-        id: p.id,
-        nationalNumber: p.nationalNumber,
-        firstName: p.firstName,
-        fatherName: p.fatherName,
-        grandfatherName: p.grandfatherName,
-        familyName: p.familyName,
-        fullName: fullName || p.nationalNumber,
-        dateOfBirth: p.dateOfBirth,
-        placeOfBirth: p.placeOfBirth || "غير محدد",
-        governorate: p.governorate || "غير محدد",
-        district: p.district || "غير محدد",
-        addressDetails: p.addressDetails || "",
-        gender: genderMap[p.gender] || (p.gender === 2 || p.gender === "Female" ? "أنثى" : "ذكر"),
-        bloodGroup: bloodGroupMap[p.bloodGroup] || (p.bloodGroup ? String(p.bloodGroup) : undefined),
-        personStatus: statusMap[p.personStatus] || "نشط",
-        photoUrl: resolvedPhotoUrl,
-        nationality: p.nationality || "يمني",
+        id: f.personId,
+        nationalNumber: f.nationalNumber,
+        firstName: f.firstName,
+        fatherName: f.fatherName,
+        grandfatherName: f.grandfatherName,
+        familyName: f.familyName,
+        fullName: f.fullName || f.nationalNumber,
+        motherName: f.motherName || undefined,
+        dateOfBirth: f.dateOfBirth,
+        placeOfBirth: f.placeOfBirth || "غير محدد",
+        governorate: f.governorate || "غير محدد",
+        district: f.district || "غير محدد",
+        addressDetails: f.addressDetails || "",
+        gender: genderLabel,
+        genderCode: f.gender,
+        bloodGroup: f.bloodType || undefined,
+        bloodGroupCode: f.bloodGroupCode || undefined,
+        maritalStatus: maritalLabel || undefined,
+        maritalStatusCode: f.maritalStatus || undefined,
+        personStatus: statusMap[f.personStatus] || "نشط",
+        accountStatus: userAcc?.status || undefined,
+        phoneNumber: f.phoneNumber || userAcc?.phoneNumber || undefined,
+        email: f.email || userAcc?.email || undefined,
+        photoUrl: f.photoUrl || null,
+        rawPhotoUrl: f.rawPhotoUrl || null,
+        nationality: f.nationality || "يمني",
+        createdAt: f.createdAt || undefined,
       } as CitizenLookup;
     });
+  }
+
+  async getCitizenByNationalId(nationalNumber: string): Promise<CitizenLookup | null> {
+    const nid = nationalNumber?.trim();
+    if (!nid) return null;
+    try {
+      const all = await this.getCitizens();
+      const found = all.find((c) => c.nationalNumber?.trim() === nid);
+      if (found) return found;
+    } catch {
+      // Fallback for non-SuperAdmin or 403 on /api/v1/Person
+    }
+
+    const record = await civilRegistryService.searchCitizenByNationalId(nid);
+    if (!record) return null;
+    return {
+      id: record.id,
+      nationalNumber: record.nationalNumber,
+      firstName: record.firstName,
+      fatherName: record.fatherName,
+      grandfatherName: record.grandfatherName,
+      familyName: record.familyName,
+      fullName: record.fullName || record.nationalNumber,
+      motherName: record.motherName || undefined,
+      dateOfBirth: record.dateOfBirth,
+      placeOfBirth: record.placeOfBirth || "غير محدد",
+      governorate: record.governorate || "غير محدد",
+      district: record.district || "غير محدد",
+      addressDetails: record.addressDetails || "",
+      gender: formatGenderArabic(record.gender) || "",
+      genderCode: record.gender,
+      bloodGroup: record.bloodType || undefined,
+      bloodGroupCode: record.bloodGroup || undefined,
+      maritalStatus: formatMaritalStatusArabic(record.maritalStatus) || undefined,
+      maritalStatusCode: record.maritalStatus,
+      personStatus: record.personStatus === "Deceased" ? "متوفى" : "نشط",
+      accountStatus: record.accountStatus,
+      phoneNumber: record.phoneNumber || undefined,
+      email: record.email || undefined,
+      photoUrl: record.photoUrl || null,
+      rawPhotoUrl: record.rawPhotoUrl || null,
+      nationality: record.nationality || "يمني",
+      createdAt: record.createdAt || undefined,
+    };
   }
 
   async getEmployees(branchId?: string, organizationId?: string): Promise<Employee[]> {

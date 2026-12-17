@@ -4,10 +4,97 @@ export type Gender = "Male" | "Female";
 export type GenderType = Gender;
 export type MaritalStatus = "Single" | "Married" | "Divorced" | "Widowed";
 export type MaritalStatusType = MaritalStatus;
+export type BloodGroupCode =
+  | "OPositive"
+  | "ONegative"
+  | "APositive"
+  | "ANegative"
+  | "BPositive"
+  | "BNegative"
+  | "ABPositive"
+  | "ABNegative";
 export type FamilyMemberStatus = "Active" | "Divorced" | "Deceased" | "Separated";
 export type PersonStatus = "Active" | "Deceased";
 export type AccountStatus = "Active" | "PendingActivation" | "Suspended";
 
+/**
+ * Canonical backend BloodGroup enum mappings (1-based: 1=O+ .. 8=AB-)
+ */
+export const BLOOD_GROUP_OPTIONS: ReadonlyArray<{
+  code: BloodGroupCode;
+  num: number;
+  label: string;
+}> = [
+  { code: "OPositive", num: 1, label: "O+" },
+  { code: "ONegative", num: 2, label: "O-" },
+  { code: "APositive", num: 3, label: "A+" },
+  { code: "ANegative", num: 4, label: "A-" },
+  { code: "BPositive", num: 5, label: "B+" },
+  { code: "BNegative", num: 6, label: "B-" },
+  { code: "ABPositive", num: 7, label: "AB+" },
+  { code: "ABNegative", num: 8, label: "AB-" },
+];
+
+export const BLOOD_GROUP_BY_NUMBER: Record<number, string> = {
+  1: "O+",
+  2: "O-",
+  3: "A+",
+  4: "A-",
+  5: "B+",
+  6: "B-",
+  7: "AB+",
+  8: "AB-",
+};
+
+export const BLOOD_GROUP_CODE_TO_DISPLAY: Record<BloodGroupCode, string> = {
+  OPositive: "O+",
+  ONegative: "O-",
+  APositive: "A+",
+  ANegative: "A-",
+  BPositive: "B+",
+  BNegative: "B-",
+  ABPositive: "AB+",
+  ABNegative: "AB-",
+};
+
+export const BLOOD_GROUP_DISPLAY_TO_CODE: Record<string, BloodGroupCode> = {
+  "O+": "OPositive",
+  "O-": "ONegative",
+  "A+": "APositive",
+  "A-": "ANegative",
+  "B+": "BPositive",
+  "B-": "BNegative",
+  "AB+": "ABPositive",
+  "AB-": "ABNegative",
+};
+
+export const MARITAL_STATUS_LABELS: Record<MaritalStatus, string> = {
+  Single: "أعزب / عزباء",
+  Married: "متزوج / متزوجة",
+  Divorced: "مطلق / مطلقة",
+  Widowed: "أرمل / أرملة",
+};
+
+export const MARITAL_STATUS_BY_NUMBER: Record<number, MaritalStatus> = {
+  1: "Single",
+  2: "Married",
+  3: "Divorced",
+  4: "Widowed",
+};
+
+export const GENDER_LABELS: Record<Gender, string> = {
+  Male: "ذكر",
+  Female: "أنثى",
+};
+
+export const GENDER_BY_NUMBER: Record<number, Gender> = {
+  1: "Male",
+  2: "Female",
+};
+
+/**
+ * Represents Person entity joined with ApplicationUser and NationalIdCard
+ */
 export interface CitizenCivilRecord {
   id: string;
   nationalNumber: string;
@@ -19,15 +106,17 @@ export interface CitizenCivilRecord {
   motherName: string;
   dateOfBirth: string;
   placeOfBirth: string;
-  gender: Gender;
+  gender: Gender | "";
   nationality: string;
-  maritalStatus: MaritalStatus;
-  bloodType: string;
+  maritalStatus: MaritalStatus | "";
+  bloodType: string; // Display label e.g. "O+", "A-" (empty if unknown)
+  bloodGroup?: BloodGroupCode | ""; // Canonical backend enum code e.g. "OPositive"
   governorate: string;
   district: string;
   addressDetails: string;
   photoUrl: string;
   photoUpdatedAt?: string | null;
+  rawPhotoUrl?: string; // Un-prefixed relative backend path for mutation payloads
   personStatus: PersonStatus;
   accountStatus: AccountStatus;
   phoneNumber: string;
@@ -95,6 +184,10 @@ export interface VitalEvent {
   documentPhotoUrl?: string;
   qrCodePayload?: string | null;
   verificationUrl?: string | null;
+  gender?: Gender | "";
+  dateOfBirth?: string;
+  bloodType?: string;
+  addressDetails?: string;
 }
 
 export interface CivilRegistryMetrics {
@@ -195,6 +288,11 @@ export interface BirthCertificateDto {
   qrCodePayload?: string | null;
   verificationUrl?: string | null;
   createdAt: string;
+  bloodGroup?: BloodGroupCode | string | number;
+  bloodType?: string;
+  governorate?: string;
+  district?: string;
+  addressDetails?: string;
 }
 
 export interface IssueBirthCertificateCommand {
@@ -243,6 +341,13 @@ export interface DeathCertificateDto {
   qrCodePayload?: string | null;
   verificationUrl?: string | null;
   createdAt: string;
+  placeOfBirth?: string;
+  governorate?: string;
+  district?: string;
+  addressDetails?: string;
+  bloodGroup?: BloodGroupCode | string | number;
+  bloodType?: string;
+  maritalStatus?: MaritalStatus | string;
 }
 
 export interface IssueDeathCertificateCommand {
@@ -265,9 +370,15 @@ export interface NationalIdCardDto {
   id: string;
   personId: string;
   nationalNumber: string;
+  firstName?: string;
+  fatherName?: string;
+  grandfatherName?: string;
+  familyName?: string;
   fullName: string;
+  motherName?: string;
   photoUrl?: string | null;
   photoUpdatedAt?: string | null;
+  rawPhotoUrl?: string;
   issuingBranchId: string;
   branchName: string;
   issueDate: string;
@@ -278,13 +389,17 @@ export interface NationalIdCardDto {
   createdAt: string;
   dateOfBirth?: string;
   placeOfBirth?: string;
-  gender?: string;
+  gender?: Gender | string;
   nationality?: string;
-  maritalStatus?: string;
-  bloodGroup?: string;
+  maritalStatus?: MaritalStatus | string;
+  bloodGroup?: BloodGroupCode | string;
+  bloodType?: string;
   governorate?: string;
   district?: string;
   addressDetails?: string;
+  phoneNumber?: string;
+  email?: string;
+  personStatus?: PersonStatus | string;
 }
 
 export interface IssueNationalIdCardCommand {
@@ -355,7 +470,7 @@ export interface FamilyMemberDto {
   fullName: string;
   dateOfBirth: string;
   relationshipType: "Head" | "Wife" | "Son" | "Daughter" | string;
-  status: "Active" | "Divorced" | "Deceased" | "Left" | string;
+  status: FamilyMemberStatus | string;
   marriageContractId?: string;
   joinedAt: string;
   leftAt?: string;

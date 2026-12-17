@@ -22,6 +22,7 @@ import { passportsService } from "@/lib/api/passportsService";
 import { apiGetActiveBranchesByOrganization, apiGetCitizenAccountStatus } from "@/lib/api/authService";
 import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import { filesService } from "@/lib/api/filesService";
+import { formatDate } from "@/lib/utils";
 import {
   ServiceTypeDto,
   ServiceRequestDto,
@@ -43,6 +44,16 @@ interface FoundCitizenSummary {
   fullName: string;
   photoUrl: string;
   photoUpdatedAt?: string | null;
+  gender?: string;
+  dateOfBirth?: string;
+  placeOfBirth?: string;
+  bloodType?: string;
+  governorate?: string;
+  district?: string;
+  addressDetails?: string;
+  maritalStatus?: string;
+  phoneNumber?: string;
+  personStatus?: string;
 }
 
 const FALLBACK_BRANCHES: Record<"civil-registry" | "passports", BranchOption[]> = {
@@ -66,6 +77,47 @@ const FALLBACK_BRANCHES: Record<"civil-registry" | "passports", BranchOption[]> 
     },
   ],
 };
+
+const MARITAL_DISPLAY_LABELS: Record<string, string> = {
+  Single: "أعزب / عزباء",
+  Married: "متزوج / متزوجة",
+  Divorced: "مطلق / مطلقة",
+  Widowed: "أرمل / أرملة",
+};
+
+function cleanCitizenValue(val?: string | null): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === "—" || trimmed === "غير محدد") return "";
+  return trimmed;
+}
+
+function mapMaritalStatusToCode(val?: string | number | null): string {
+  if (val === null || val === undefined) return "";
+  const normalized = String(val).trim();
+  if (normalized === "1" || normalized === "Single" || normalized === "أعزب" || normalized === "عزباء") {
+    return "1";
+  }
+  if (normalized === "2" || normalized === "Married" || normalized === "متزوج" || normalized === "متزوجة") {
+    return "2";
+  }
+  if (normalized === "3" || normalized === "Divorced" || normalized === "مطلق" || normalized === "مطلقة") {
+    return "3";
+  }
+  if (normalized === "4" || normalized === "Widowed" || normalized === "أرمل" || normalized === "أرملة") {
+    return "4";
+  }
+  return "";
+}
+
+function mapPassportTypeToCode(val?: string | number | null): string {
+  if (val === null || val === undefined) return "";
+  const normalized = String(val).trim();
+  if (normalized === "1" || normalized === "Regular") return "1";
+  if (normalized === "2" || normalized === "Diplomatic") return "2";
+  if (normalized === "3" || normalized === "Special") return "3";
+  return "";
+}
 
 interface CreateRequestModalProps {
   isOpen: boolean;
@@ -106,7 +158,6 @@ export function CreateRequestModal({
 
   const [passportType, setPassportType] = useState<string>("");
   const [previousPassportNumber, setPreviousPassportNumber] = useState("");
-  const [urgentPriority, setUrgentPriority] = useState(false);
 
   const [familyNumber, setFamilyNumber] = useState("");
 
@@ -143,7 +194,6 @@ export function CreateRequestModal({
     setAddressDetails("");
     setPassportType("");
     setPreviousPassportNumber("");
-    setUrgentPriority(false);
     setFamilyNumber("");
     setFatherNationalNumber("");
     setMotherNationalNumber("");
@@ -283,7 +333,8 @@ export function CreateRequestModal({
   };
 
   const handleSearchCitizen = async () => {
-    if (!nationalNumber.trim() || nationalNumber.trim().length !== 11) {
+    const nat = nationalNumber.trim();
+    if (!nat || nat.length !== 11) {
       const msg = "يرجى إدخال رقم وطني صحيح مكون من 11 رقماً.";
       setErrorMsg(msg);
       toast.error(msg);
@@ -294,11 +345,14 @@ export function CreateRequestModal({
     setErrorMsg(null);
     try {
       const nat = nationalNumber.trim();
-      const [cardCitizen, statusRes, passportHistory] = await Promise.all([
+      const [cardCitizen, statusRes, passportHistory, familiesList] = await Promise.all([
         civilRegistryService.searchCitizenByNationalId(nat).catch(() => null),
         apiGetCitizenAccountStatus(nat).catch(() => null),
         portalType === "passports"
           ? passportsService.getPassportHistory(nat).catch(() => [])
+          : Promise.resolve([]),
+        portalType === "civil-registry"
+          ? civilRegistryService.getFamilies().catch(() => [])
           : Promise.resolve([]),
       ]);
 
@@ -319,6 +373,16 @@ export function CreateRequestModal({
               cardCitizen.photoUpdatedAt !== undefined
                 ? cardCitizen.photoUpdatedAt
                 : latestPassport?.photoUpdatedAt ?? null,
+            gender: cardCitizen.gender,
+            dateOfBirth: cardCitizen.dateOfBirth,
+            placeOfBirth: cardCitizen.placeOfBirth,
+            bloodType: cardCitizen.bloodType,
+            governorate: cardCitizen.governorate,
+            district: cardCitizen.district,
+            addressDetails: cardCitizen.addressDetails,
+            maritalStatus: cardCitizen.maritalStatus,
+            phoneNumber: cardCitizen.phoneNumber,
+            personStatus: cardCitizen.personStatus,
           }
         : null;
       if (!resolved && latestPassport) {
@@ -328,6 +392,14 @@ export function CreateRequestModal({
           fullName: latestPassport.fullName,
           photoUrl: latestPassport.photoUrl || "",
           photoUpdatedAt: latestPassport.photoUpdatedAt ?? null,
+          gender: latestPassport.gender,
+          dateOfBirth: latestPassport.dateOfBirth,
+          placeOfBirth: latestPassport.placeOfBirth,
+          bloodType: latestPassport.bloodGroup,
+          governorate: latestPassport.governorate,
+          district: latestPassport.district,
+          addressDetails: latestPassport.addressDetails,
+          maritalStatus: latestPassport.maritalStatus,
         };
       }
       if (!resolved && statusRes?.isSuccess && statusRes.data) {
@@ -338,14 +410,47 @@ export function CreateRequestModal({
           fullName: acc.personFullName,
           photoUrl: "",
           photoUpdatedAt: undefined,
+          phoneNumber: acc.phoneNumber,
         };
       }
 
       setFoundCitizen(resolved);
       setCitizenSearched(true);
+
       if (resolved) {
-        setFatherNationalNumber(resolved.nationalNumber);
+        if (resolved.gender === "Female") {
+          setMotherNationalNumber(resolved.nationalNumber);
+        } else {
+          setFatherNationalNumber(resolved.nationalNumber);
+        }
         setDeceasedNationalNumber(resolved.nationalNumber);
+
+        const gov = cleanCitizenValue(resolved.governorate);
+        const dist = cleanCitizenValue(resolved.district);
+        const addr = cleanCitizenValue(resolved.addressDetails);
+        if (gov) setGovernorate(gov);
+        if (dist) setDistrict(dist);
+        if (addr) setAddressDetails(addr);
+
+        const maritalCode = mapMaritalStatusToCode(resolved.maritalStatus);
+        if (maritalCode) setMaritalStatus(maritalCode);
+
+        if (latestPassport) {
+          if (latestPassport.passportNumber) {
+            setPreviousPassportNumber(latestPassport.passportNumber);
+          }
+          const pTypeCode = mapPassportTypeToCode(latestPassport.passportType);
+          if (pTypeCode) setPassportType(pTypeCode);
+        }
+
+        if (familiesList.length > 0) {
+          const matchedFamily = familiesList.find(
+            (f) => f.headOfFamilyNationalNumber?.trim() === nat
+          );
+          if (matchedFamily?.familyNumber) {
+            setFamilyNumber(matchedFamily.familyNumber);
+          }
+        }
       }
     } catch (err: unknown) {
       setFoundCitizen(null);
@@ -432,7 +537,6 @@ export function CreateRequestModal({
         previousPassportNumber: previousPassportNumber.trim() || undefined,
         photoUrl: uploadedPhotoUrl || undefined,
         documentUrl: documentUrl || undefined,
-        urgentPriority,
         issuingBranchId: selectedBranchId,
       };
     } else if (sCode === "FAMILY_CARD_RENEWAL") {
@@ -772,49 +876,123 @@ export function CreateRequestModal({
             </div>
 
             {foundCitizen && (
-              <div className="p-3 bg-white border border-emerald-200 rounded-lg flex items-center justify-between gap-3 animate-fade-in">
-                <div className="flex items-center gap-3 min-w-0">
-                  {foundCitizen.photoUrl ? (
-                    <div className="w-11 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
-                      <img
-                        src={filesService.getFullUrl(foundCitizen.photoUrl)}
-                        alt={foundCitizen.fullName}
-                        className="w-full h-full object-cover"
-                      />
+              <div className="p-3 bg-white dark:bg-[#052F31] border border-emerald-200 dark:border-emerald-700/40 rounded-xl space-y-2.5 animate-fade-in">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 border border-emerald-200 dark:border-emerald-700/50 flex items-center justify-center font-bold overflow-hidden shrink-0">
+                      {cleanCitizenValue(foundCitizen.photoUrl) ? (
+                        <img
+                          src={filesService.getFullUrl(foundCitizen.photoUrl)}
+                          alt={foundCitizen.fullName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-5 h-5 text-emerald-600" />
+                      )}
                     </div>
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold shrink-0">
-                      <User className="w-5 h-5 text-emerald-600" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm truncate">
-                      {foundCitizen.fullName}
-                    </div>
-                    <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-                      الرقم الوطني: {foundCitizen.nationalNumber} • الحالة:{" "}
-                      <span className="text-emerald-700 font-semibold">سجل نشط</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm truncate">
+                        {foundCitizen.fullName}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-[#BFE5DF]/75 font-mono tabular-nums">
+                        الرقم الوطني: {foundCitizen.nationalNumber} • الحالة:{" "}
+                        <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                          {foundCitizen.personStatus === "Deceased" ? "متوفى" : "سجل نشط"}
+                        </span>
+                      </div>
                     </div>
                   </div>
+
+                  {storedPhotoValidity.isKnownValid && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      <CheckCircle2 className="w-3 h-3" />
+                      صورة سارية
+                    </span>
+                  )}
+                  {storedPhotoValidity.isExpired && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                      <AlertCircle className="w-3 h-3" />
+                      صورة منتهية (&gt; 5.5 سنة)
+                    </span>
+                  )}
+                  {isStoredPhotoMissing && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      <AlertCircle className="w-3 h-3" />
+                      لا توجد صورة محفوظة
+                    </span>
+                  )}
                 </div>
 
-                {storedPhotoValidity.isKnownValid && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                    <CheckCircle2 className="w-3 h-3" />
-                    صورة سارية
-                  </span>
-                )}
-                {storedPhotoValidity.isExpired && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
-                    <AlertCircle className="w-3 h-3" />
-                    صورة منتهية (&gt; 5.5 سنة)
-                  </span>
-                )}
-                {isStoredPhotoMissing && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                    <AlertCircle className="w-3 h-3" />
-                    لا توجد صورة محفوظة
-                  </span>
+                {(cleanCitizenValue(foundCitizen.dateOfBirth) ||
+                  cleanCitizenValue(foundCitizen.placeOfBirth) ||
+                  cleanCitizenValue(foundCitizen.governorate) ||
+                  cleanCitizenValue(foundCitizen.bloodType) ||
+                  cleanCitizenValue(foundCitizen.phoneNumber)) && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-[#BFE5DF]/12 text-[11px]">
+                    {cleanCitizenValue(foundCitizen.dateOfBirth) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          تاريخ الميلاد
+                        </span>
+                        <span className="font-mono font-semibold text-slate-700 dark:text-[#F1F6F4]" dir="ltr">
+                          {formatDate(foundCitizen.dateOfBirth)}
+                        </span>
+                      </div>
+                    )}
+                    {cleanCitizenValue(foundCitizen.placeOfBirth) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          محل الميلاد
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                          {foundCitizen.placeOfBirth}
+                        </span>
+                      </div>
+                    )}
+                    {cleanCitizenValue(foundCitizen.bloodType) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          فصيلة الدم
+                        </span>
+                        <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">
+                          {foundCitizen.bloodType}
+                        </span>
+                      </div>
+                    )}
+                    {cleanCitizenValue(foundCitizen.governorate) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          السكن الحالي
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                          {foundCitizen.governorate}
+                          {cleanCitizenValue(foundCitizen.district)
+                            ? ` - ${foundCitizen.district}`
+                            : ""}
+                        </span>
+                      </div>
+                    )}
+                    {cleanCitizenValue(foundCitizen.maritalStatus) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          الحالة الاجتماعية
+                        </span>
+                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                          {MARITAL_DISPLAY_LABELS[foundCitizen.maritalStatus] || foundCitizen.maritalStatus}
+                        </span>
+                      </div>
+                    )}
+                    {cleanCitizenValue(foundCitizen.phoneNumber) && (
+                      <div>
+                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                          الهاتف
+                        </span>
+                        <span className="font-mono font-semibold text-slate-700 dark:text-[#F1F6F4]" dir="ltr">
+                          {foundCitizen.phoneNumber}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -976,20 +1154,6 @@ export function CreateRequestModal({
                   "رفع صورة جواز حديثة",
                   "معايير ICAO: خلفية بيضاء نقية، الوجه بالكامل مكشوف، دقة عالية."
                 )}
-
-                <div className="md:col-span-2 pt-2">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={urgentPriority}
-                      onChange={(e) => setUrgentPriority(e.target.checked)}
-                      className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
-                    />
-                    <span className="font-bold text-rose-700">
-                      معاملة مستعجلة (تسريع إجراءات التدقيق والطباعة)
-                    </span>
-                  </label>
-                </div>
               </div>
             )}
 

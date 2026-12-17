@@ -31,9 +31,11 @@ import { AGENCY_ORGANIZATION_IDS } from "@/lib/constants/portal-config";
 import {
   BirthCertificateDto,
   DeathCertificateDto,
+  CitizenCivilRecord,
   IssueBirthCertificateCommand,
   IssueDeathCertificateCommand,
 } from "@/types/civilRegistry";
+import { formatGenderArabic } from "@/lib/api/citizenMappers";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { useAutoRefresh } from "@/context/SettingsContext";
@@ -119,11 +121,17 @@ function VitalEventsContent() {
 
   const [birthForm, setBirthForm] = useState(createEmptyBirthForm);
   const [fatherFamily, setFatherFamily] = useState<{ id: string; familyNumber: string } | null>(null);
+  const [fatherCitizen, setFatherCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [motherCitizen, setMotherCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [deceasedCitizen, setDeceasedCitizen] = useState<CitizenCivilRecord | null>(null);
   const [isLookingUpFather, setIsLookingUpFather] = useState(false);
+  const [isLookingUpMother, setIsLookingUpMother] = useState(false);
 
   const openBirthModal = () => {
     setBirthForm(createEmptyBirthForm());
     setFatherFamily(null);
+    setFatherCitizen(null);
+    setMotherCitizen(null);
     setModalError(null);
     setBirthModalOpen(true);
   };
@@ -132,12 +140,15 @@ function VitalEventsContent() {
     setBirthModalOpen(false);
     setBirthForm(createEmptyBirthForm());
     setFatherFamily(null);
+    setFatherCitizen(null);
+    setMotherCitizen(null);
     setModalError(null);
   };
 
   const openDeathModal = () => {
     setDeathForm(createEmptyDeathForm());
     setDeceasedLookup(null);
+    setDeceasedCitizen(null);
     setLookingUpDeceased(false);
     setModalError(null);
     setDeathModalOpen(true);
@@ -147,6 +158,7 @@ function VitalEventsContent() {
     setDeathModalOpen(false);
     setDeathForm(createEmptyDeathForm());
     setDeceasedLookup(null);
+    setDeceasedCitizen(null);
     setLookingUpDeceased(false);
     setModalError(null);
   };
@@ -160,6 +172,7 @@ function VitalEventsContent() {
           civilRegistryService.searchCitizenByNationalId(nid.trim()).catch(() => null),
           apiGetCitizenAccountStatus(nid.trim()).catch(() => null),
         ]);
+        setDeceasedCitizen(citizen);
         const fullName =
           citizen?.fullName || (statusRes?.isSuccess ? statusRes.data?.personFullName : "") || "";
         setDeceasedLookup(
@@ -172,25 +185,39 @@ function VitalEventsContent() {
         );
       } catch {
         setDeceasedLookup(null);
+        setDeceasedCitizen(null);
       } finally {
         setLookingUpDeceased(false);
       }
     } else {
       setDeceasedLookup(null);
+      setDeceasedCitizen(null);
     }
   };
 
   const handleLookupFatherCivil = async (nid: string) => {
     setBirthForm((prev) => ({ ...prev, fatherNationalNumber: nid }));
-    if (nid.length === 11) {
+    const q = nid.trim();
+    if (q.length === 11) {
       setIsLookingUpFather(true);
       try {
-        const families = await civilRegistryService.getFamilies();
-        const fam = families.find((f) => f.headOfFamilyNationalNumber?.trim() === nid.trim());
-        if (fam) {
-          setFatherFamily({ id: fam.id, familyNumber: fam.familyNumber });
-        } else {
-          setFatherFamily(null);
+        const [families, citizen] = await Promise.all([
+          civilRegistryService.getFamilies().catch(() => []),
+          civilRegistryService.searchCitizenByNationalId(q).catch(() => null),
+        ]);
+        const fam = families.find((f) => f.headOfFamilyNationalNumber?.trim() === q);
+        setFatherFamily(fam ? { id: fam.id, familyNumber: fam.familyNumber } : null);
+        setFatherCitizen(citizen);
+        if (citizen) {
+          setBirthForm((prev) => {
+            if (prev.fatherNationalNumber.trim() !== q) return prev;
+            return {
+              ...prev,
+              governorate: prev.governorate || citizen.governorate || "",
+              district: prev.district || citizen.district || "",
+              addressDetails: prev.addressDetails || citizen.addressDetails || "",
+            };
+          });
         }
       } catch (e) {
         console.error("Error looking up family:", e);
@@ -199,6 +226,50 @@ function VitalEventsContent() {
       }
     } else {
       setFatherFamily(null);
+      setFatherCitizen(null);
+    }
+  };
+
+  const handleLookupMotherCivil = async (nid: string) => {
+    setBirthForm((prev) => ({ ...prev, motherNationalNumber: nid }));
+    const q = nid.trim();
+    if (q.length === 11) {
+      setIsLookingUpMother(true);
+      try {
+        const citizen = await civilRegistryService.searchCitizenByNationalId(q).catch(() => null);
+        setMotherCitizen(citizen);
+        if (citizen) {
+          setBirthForm((prev) => {
+            if (prev.motherNationalNumber.trim() !== q) return prev;
+            return {
+              ...prev,
+              governorate: prev.governorate || citizen.governorate || "",
+              district: prev.district || citizen.district || "",
+              addressDetails: prev.addressDetails || citizen.addressDetails || "",
+            };
+          });
+        }
+      } finally {
+        setIsLookingUpMother(false);
+      }
+    } else {
+      setMotherCitizen(null);
+    }
+  };
+
+  const handleLookupDeceasedCivil = async (nid: string) => {
+    setDeathForm((prev) => ({ ...prev, nationalNumber: nid }));
+    const q = nid.trim();
+    if (q.length === 11) {
+      setIsLookingUpDeceased(true);
+      try {
+        const citizen = await civilRegistryService.searchCitizenByNationalId(q).catch(() => null);
+        setDeceasedCitizen(citizen);
+      } finally {
+        setIsLookingUpDeceased(false);
+      }
+    } else {
+      setDeceasedCitizen(null);
     }
   };
 
@@ -842,13 +913,19 @@ function VitalEventsContent() {
                         <span>جارٍ التحقق من قيد العائلة...</span>
                       </div>
                     )}
+                    {fatherCitizen && !isLookingUpFather && (
+                      <div className="mt-1 text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF] font-semibold">
+                        الأب: {fatherCitizen.fullName}
+                        {fatherCitizen.governorate ? ` • ${fatherCitizen.governorate}` : ""}
+                      </div>
+                    )}
                     {fatherFamily && !isLookingUpFather && (
                       <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                         <span>قيد العائلة مرتبط: بطاقة العائلة رقم ({fatherFamily.familyNumber})</span>
                       </div>
                     )}
-                    {!fatherFamily && !isLookingUpFather && birthForm.fatherNationalNumber.length === 11 && (
+                    {!fatherFamily && !isLookingUpFather && birthForm.fatherNationalNumber.trim().length === 11 && (
                       <div className="mt-1 text-[11px] text-amber-700 dark:text-amber-300 font-medium flex items-center gap-1">
                         <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                         <span>تنبيه: لا يوجد قيد عائلي نشط مسجل لهذا الأب</span>
@@ -865,10 +942,22 @@ function VitalEventsContent() {
                       required
                       maxLength={11}
                       value={birthForm.motherNationalNumber}
-                      onChange={(e) => setBirthForm({ ...birthForm, motherNationalNumber: e.target.value })}
+                      onChange={(e) => handleLookupMotherCivil(e.target.value)}
                       placeholder="01001000002"
                       className={`${inputCls} font-mono`}
                     />
+                    {isLookingUpMother && (
+                      <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 flex items-center gap-1 font-medium">
+                        <Clock className="w-3 h-3 animate-spin" />
+                        <span>جارٍ التحقق من بيانات الأم...</span>
+                      </div>
+                    )}
+                    {motherCitizen && !isLookingUpMother && (
+                      <div className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <span>الأم: {motherCitizen.fullName}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -1043,18 +1132,36 @@ function VitalEventsContent() {
                     className={`${inputCls} font-mono`}
                   />
                   {lookingUpDeceased && (
-                    <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 flex items-center gap-1 font-medium">
+                    <div className="mt-1.5 text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 flex items-center gap-1 font-medium">
                       <Clock className="w-3 h-3 animate-spin" />
-                      <span>جارٍ التحقق من بيانات المواطن...</span>
+                      <span>جارٍ استرجاع بيانات المواطن...</span>
                     </div>
                   )}
-                  {deceasedLookup && !lookingUpDeceased && (
-                    <div className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        المواطن: {deceasedLookup.fullName}
-                        {deceasedLookup.accountStatus ? ` (حالة الحساب: ${deceasedLookup.accountStatus})` : ""}
-                      </span>
+                  {(deceasedLookup || deceasedCitizen) && !lookingUpDeceased && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 text-[11px] space-y-0.5">
+                      <div className="font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {deceasedCitizen?.fullName || deceasedLookup?.fullName}
+                          {deceasedLookup?.accountStatus
+                            ? ` (حالة الحساب: ${deceasedLookup.accountStatus})`
+                            : ""}
+                        </span>
+                      </div>
+                      {deceasedCitizen && (
+                        <div className="text-[#456A6D] dark:text-[#BFE5DF]/80">
+                          {deceasedCitizen.dateOfBirth && (
+                            <span>
+                              الميلاد:{" "}
+                              <span dir="ltr" className="font-mono inline-block">
+                                {formatDate(deceasedCitizen.dateOfBirth)}
+                              </span>
+                            </span>
+                          )}
+                          {deceasedCitizen.gender && ` • ${formatGenderArabic(deceasedCitizen.gender)}`}
+                          {deceasedCitizen.governorate && ` • ${deceasedCitizen.governorate}`}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

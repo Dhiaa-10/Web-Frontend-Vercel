@@ -25,6 +25,7 @@ import {
   CivilServiceRequest,
 } from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
+import { RemainingDurationBadge } from "@/components/shared/RemainingDurationBadge";
 import { formatDate } from "@/lib/utils";
 import {
   BentoCard,
@@ -547,6 +548,7 @@ function CivilRegistryDashboardContent() {
                   <th className="py-3.5 px-4">فرع الإصدار</th>
                   <th className="py-3.5 px-4">تاريخ الإصدار</th>
                   <th className="py-3.5 px-4">تاريخ الانتهاء</th>
+                  <th className="py-3.5 px-4">المدة المتبقية</th>
                   <th className="py-3.5 px-4">الحالة</th>
                   <th className="py-3.5 px-4 text-center">إجراء</th>
                 </tr>
@@ -572,6 +574,12 @@ function CivilRegistryDashboardContent() {
                       <span dir="ltr" className="inline-block">
                         {formatDate(card.expiryDate)}
                       </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <RemainingDurationBadge
+                        expiryDate={card.expiryDate}
+                        status={card.status}
+                      />
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full font-bold text-[10px] border border-emerald-200 dark:border-emerald-700/40">

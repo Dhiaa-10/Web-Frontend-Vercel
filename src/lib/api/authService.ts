@@ -205,6 +205,7 @@ export interface CitizenAccountStatusDto {
   email?: string | null;
   phoneNumber?: string | null;
   status?: "PendingActivation" | "Active" | "Suspended" | "Deactivated" | string;
+  photoUrl?: string | null;
   createdAt?: string | null;
   activatedAt?: string | null;
 }
@@ -217,6 +218,7 @@ export interface RegisteredUserAccountDto {
   email?: string | null;
   phoneNumber?: string | null;
   status: "PendingActivation" | "Active" | "Suspended" | "Deactivated" | string;
+  photoUrl?: string | null;
   createdAt: string;
   activatedAt?: string | null;
 }
@@ -326,12 +328,24 @@ export async function apiActivateCitizenAccount(nationalNumber: string) {
   );
 }
 
-export async function apiSuspendCitizenAccount(payload: SuspendCitizenPayload) {
+export async function apiSuspendCitizenAccount(
+  payloadOrNationalNumber: SuspendCitizenPayload | string,
+  reasonArg?: string
+) {
+  const nationalNumber =
+    typeof payloadOrNationalNumber === "string"
+      ? payloadOrNationalNumber.trim()
+      : payloadOrNationalNumber.nationalNumber.trim();
+  const reasonRaw =
+    typeof payloadOrNationalNumber === "string"
+      ? reasonArg
+      : payloadOrNationalNumber.reason;
+
   return apiClient.post<CitizenAccountStatusDto | null>(
     "/api/v1/users-management/suspend-citizen",
     {
-      nationalNumber: payload.nationalNumber.trim(),
-      reason: payload.reason.trim(),
+      nationalNumber,
+      reason: reasonRaw?.trim() || null,
     }
   );
 }

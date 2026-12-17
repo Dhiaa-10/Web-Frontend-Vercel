@@ -18,7 +18,14 @@ import {
   Calendar,
 } from "lucide-react";
 import { employeesService } from "@/lib/api/employeesService";
+import { civilRegistryService } from "@/lib/api/civilRegistryService";
+import { filesService } from "@/lib/api/filesService";
 import { Employee } from "@/types/admin";
+import {
+  CitizenCivilRecord,
+  GENDER_LABELS,
+  MARITAL_STATUS_LABELS,
+} from "@/types/civilRegistry";
 import { useAuth } from "@/context/AuthContext";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate } from "@/lib/utils";
@@ -48,6 +55,9 @@ export default function PassportsEmployeesPage() {
   const [modalError, setModalError] = useState<string | null>(null);
 
   const [nationalNumber, setNationalNumber] = useState("");
+  const [lookupCitizen, setLookupCitizen] = useState<CitizenCivilRecord | null>(null);
+  const [lookingUpCitizen, setLookingUpCitizen] = useState(false);
+  const [employeeCitizenDetails, setEmployeeCitizenDetails] = useState<CitizenCivilRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -80,6 +90,8 @@ export default function PassportsEmployeesPage() {
 
   const openAddModal = () => {
     setNationalNumber("");
+    setLookupCitizen(null);
+    setLookingUpCitizen(false);
     setModalError(null);
     setAddModalOpen(true);
   };
@@ -87,7 +99,33 @@ export default function PassportsEmployeesPage() {
   const closeAddModal = () => {
     setAddModalOpen(false);
     setNationalNumber("");
+    setLookupCitizen(null);
+    setLookingUpCitizen(false);
     setModalError(null);
+  };
+
+  const handleLookupCitizen = async () => {
+    const nid = nationalNumber.trim();
+    if (nid.length !== 11) {
+      setModalError("يرجى إدخال رقم وطني صحيح مكون من 11 خانة.");
+      return;
+    }
+    setLookingUpCitizen(true);
+    setModalError(null);
+    try {
+      const citizen = await civilRegistryService.searchCitizenByNationalId(nid);
+      if (citizen) {
+        setLookupCitizen(citizen);
+        toast.info(`تم استرجاع بيانات المواطن: ${citizen.fullName || nid}`);
+      } else {
+        setLookupCitizen(null);
+        setModalError("لم يتم العثور على قيد مواطن بهذا الرقم الوطني.");
+      }
+    } catch {
+      setModalError("تعذر استرجاع بيانات المواطن من الخادم.");
+    } finally {
+      setLookingUpCitizen(false);
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -191,12 +229,21 @@ export default function PassportsEmployeesPage() {
 
   const openDetailsModal = async (emp: Employee) => {
     setSelectedEmployee(emp);
+    setEmployeeCitizenDetails(null);
     setDetailsModalOpen(true);
     setFetchingDetails(true);
     try {
-      const res = await employeesService.getEmployeeById(emp.id);
+      const [res, citizen] = await Promise.all([
+        employeesService.getEmployeeById(emp.id),
+        emp.nationalNumber
+          ? civilRegistryService.searchCitizenByNationalId(emp.nationalNumber).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (res.isSuccess && res.employee) {
         setSelectedEmployee(res.employee);
+      }
+      if (citizen) {
+        setEmployeeCitizenDetails(citizen);
       }
     } catch {
       // keep optimistic data
@@ -509,7 +556,7 @@ export default function PassportsEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <h3 className="text-sm font-bold text-[#163D42] dark:text-white flex items-center gap-2">
@@ -533,19 +580,104 @@ export default function PassportsEmployeesPage() {
                   <label className="font-bold text-[#163D42] dark:text-[#BFE5DF] block">
                     الرقم الوطني للمواطن (11 خانة):
                   </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={11}
-                    value={nationalNumber}
-                    onChange={(e) => {
-                      setNationalNumber(e.target.value.replace(/\D/g, ""));
-                      if (modalError) setModalError(null);
-                    }}
-                    placeholder="مثال: 01001000001"
-                    className="w-full p-3 border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl font-mono text-sm focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={11}
+                      value={nationalNumber}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        setNationalNumber(val);
+                        if (lookupCitizen && val !== lookupCitizen.nationalNumber) {
+                          setLookupCitizen(null);
+                        }
+                        if (modalError) setModalError(null);
+                      }}
+                      placeholder="مثال: 01001000001"
+                      className="flex-1 p-3 border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl font-mono text-sm focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={lookingUpCitizen || nationalNumber.trim().length !== 11}
+                      onClick={handleLookupCitizen}
+                      className="hw-pill-btn is-active !px-4 text-xs shrink-0 disabled:opacity-50"
+                    >
+                      {lookingUpCitizen ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Search className="w-3.5 h-3.5" />
+                      )}
+                      <span>استرجاع البيانات</span>
+                    </button>
+                  </div>
                 </div>
+
+                {lookupCitizen && (
+                  <div className="hw-glass-subtle p-3.5 rounded-2xl space-y-2.5 border border-[#147A77]/25">
+                    <div className="flex items-center gap-3 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-2">
+                      {lookupCitizen.photoUrl ? (
+                        <img
+                          src={filesService.getFullUrl(lookupCitizen.photoUrl)}
+                          alt={lookupCitizen.fullName}
+                          className="w-10 h-10 rounded-xl object-cover shrink-0 border border-[#0C4A4E]/15"
+                        />
+                      ) : null}
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-[#163D42] dark:text-white truncate">
+                          {lookupCitizen.fullName || lookupCitizen.nationalNumber}
+                        </div>
+                        <div className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                          حالة الحساب: {lookupCitizen.accountStatus === "Active" ? "مفعل" : lookupCitizen.accountStatus === "Suspended" ? "موقوف" : "بانتظار التفعيل"}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">تاريخ الميلاد</span>
+                        <span className="font-mono font-semibold text-[#163D42] dark:text-white" dir="ltr">
+                          {formatDate(lookupCitizen.dateOfBirth)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">محل الميلاد</span>
+                        <span className="font-semibold text-[#163D42] dark:text-white">
+                          {lookupCitizen.placeOfBirth || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">الجنس / الفصيلة</span>
+                        <span className="font-semibold text-[#163D42] dark:text-white">
+                          {[lookupCitizen.gender ? GENDER_LABELS[lookupCitizen.gender] : "", lookupCitizen.bloodType].filter(Boolean).join(" • ") || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">الحالة الاجتماعية</span>
+                        <span className="font-semibold text-[#163D42] dark:text-white">
+                          {lookupCitizen.maritalStatus ? MARITAL_STATUS_LABELS[lookupCitizen.maritalStatus] : "—"}
+                        </span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">محل السكن</span>
+                        <span className="font-semibold text-[#163D42] dark:text-white">
+                          {[lookupCitizen.governorate, lookupCitizen.district, lookupCitizen.addressDetails].filter(Boolean).join(" - ") || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">رقم الهاتف</span>
+                        <span className="font-mono text-[#163D42] dark:text-white" dir="ltr">
+                          {lookupCitizen.phoneNumber || "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 block">البريد الإلكتروني</span>
+                        <span className="font-mono text-[#163D42] dark:text-white truncate block">
+                          {lookupCitizen.email || "—"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {modalError && (
                   <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
@@ -588,7 +720,7 @@ export default function PassportsEmployeesPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs"
+              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -615,8 +747,16 @@ export default function PassportsEmployeesPage() {
               </div>
 
               <div className="hw-mint-card p-4 rounded-xl flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-base shrink-0">
-                  {selectedEmployee.fullName.slice(0, 2)}
+                <div className="w-12 h-12 rounded-xl bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-base shrink-0 overflow-hidden">
+                  {employeeCitizenDetails?.photoUrl ? (
+                    <img
+                      src={filesService.getFullUrl(employeeCitizenDetails.photoUrl)}
+                      alt={selectedEmployee.fullName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    selectedEmployee.fullName.slice(0, 2)
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -697,6 +837,50 @@ export default function PassportsEmployeesPage() {
                     </span>
                   </div>
                 </div>
+                {employeeCitizenDetails && (
+                  <>
+                    <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                      <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
+                        تاريخ ومحل الميلاد
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-white text-xs">
+                        {[formatDate(employeeCitizenDetails.dateOfBirth), employeeCitizenDetails.placeOfBirth]
+                          .filter((v) => v && v !== "—")
+                          .join(" • ") || "—"}
+                      </span>
+                    </div>
+                    <div className="hw-glass-subtle p-3 rounded-2xl space-y-1">
+                      <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
+                        الجنس / فصيلة الدم / الحالة
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-white text-xs">
+                        {[
+                          employeeCitizenDetails.gender ? GENDER_LABELS[employeeCitizenDetails.gender] : "",
+                          employeeCitizenDetails.bloodType,
+                          employeeCitizenDetails.maritalStatus
+                            ? MARITAL_STATUS_LABELS[employeeCitizenDetails.maritalStatus]
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" • ") || "—"}
+                      </span>
+                    </div>
+                    <div className="col-span-2 hw-glass-subtle p-3 rounded-2xl space-y-1">
+                      <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-semibold block">
+                        محل السكن والعنوان (السجل المدني)
+                      </span>
+                      <span className="font-semibold text-[#163D42] dark:text-white text-xs">
+                        {[
+                          employeeCitizenDetails.governorate,
+                          employeeCitizenDetails.district,
+                          employeeCitizenDetails.addressDetails,
+                        ]
+                          .filter(Boolean)
+                          .join(" - ") || "—"}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-lg text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
