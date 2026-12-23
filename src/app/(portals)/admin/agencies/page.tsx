@@ -22,6 +22,7 @@ import {
   User,
 } from "lucide-react";
 import { adminService, CitizenLookup } from "@/lib/api/adminService";
+import { apiGetActiveBranchById } from "@/lib/api/authService";
 import {
   Organization,
   OrganizationBranch,
@@ -57,6 +58,13 @@ const EMPTY_EDIT_FORM: UpdateBranchDto = {
 };
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
+
+function cleanBranchField(val?: string | null): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (trimmed === "—" || trimmed === "-" || trimmed === "غير محدد") return "";
+  return trimmed;
+}
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
@@ -129,7 +137,7 @@ function AgenciesAndBranchesContent() {
     setLoading(true);
     try {
       const [orgsRes, branchesRes, adminsRes, citizensRes] = await Promise.all([
-        adminService.getOrganizations(),
+        adminService.getOrganizations({ pageSize: 100 }),
         adminService.getBranches(),
         adminService.getAdmins().catch((err) => {
           console.warn("Error loading admins:", err);
@@ -228,15 +236,43 @@ function AgenciesAndBranchesContent() {
   const handleOpenEdit = (b: OrganizationBranch) => {
     setSelectedBranch(b);
     setEditError(null);
+    const resolvedOrgId =
+      b.organizationId ||
+      organizations.find((o) => o.name.trim() === b.organizationName?.trim())?.id ||
+      "";
     setEditForm({
-      organizationId: b.organizationId,
-      branchName: b.branchName,
-      governorate: b.governorate,
-      district: b.district,
-      addressDetails: b.addressDetails || "",
-      phoneNumber: b.phoneNumber || "",
+      organizationId: resolvedOrgId,
+      branchName: cleanBranchField(b.branchName),
+      governorate: cleanBranchField(b.governorate),
+      district: cleanBranchField(b.district),
+      addressDetails: cleanBranchField(b.addressDetails),
+      phoneNumber: cleanBranchField(b.phoneNumber),
     });
     setIsEditModalOpen(true);
+
+    if (
+      b.isActive &&
+      (!cleanBranchField(b.addressDetails) ||
+        !cleanBranchField(b.phoneNumber) ||
+        !cleanBranchField(b.governorate) ||
+        !cleanBranchField(b.district))
+    ) {
+      apiGetActiveBranchById(b.id)
+        .then((res) => {
+          const detail = res?.isSuccess ? res.data : null;
+          if (!detail) return;
+          setEditForm((prev) => ({
+            ...prev,
+            organizationId: prev.organizationId || detail.organizationId || "",
+            branchName: prev.branchName || cleanBranchField(detail.branchName),
+            governorate: prev.governorate || cleanBranchField(detail.governorate),
+            district: prev.district || cleanBranchField(detail.district),
+            addressDetails: prev.addressDetails || cleanBranchField(detail.addressDetails),
+            phoneNumber: prev.phoneNumber || cleanBranchField(detail.phoneNumber),
+          }));
+        })
+        .catch(() => {});
+    }
   };
 
   const handleUpdateBranch = async (e: React.FormEvent) => {

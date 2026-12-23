@@ -47,6 +47,13 @@ import {
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
+function normalizeDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "");
+}
+
 function CitizenDossierPreview({
   citizen,
   existingPassport,
@@ -1119,11 +1126,15 @@ export default function IssuedPassportsPage() {
                       placeholder="مثال: 01011135650"
                       value={issueForm.nationalNumber}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "");
+                        const val = normalizeDigits(e.target.value).slice(0, 11);
+                        const prev = issueForm.nationalNumber.trim();
                         setIssueForm({ ...issueForm, nationalNumber: val });
-                        if (issueCitizen && val.trim() !== issueCitizen.nationalNumber) {
+                        if (issueCitizen && val !== issueCitizen.nationalNumber) {
                           setIssueCitizen(null);
                           setIssueExistingPassport(null);
+                        }
+                        if (val.length === 11 && val !== prev) {
+                          void handleLookupForIssue(val);
                         }
                       }}
                       className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
@@ -1361,11 +1372,15 @@ export default function IssuedPassportsPage() {
                       placeholder="مثال: 01001000001"
                       value={renewForm.nationalNumber}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "");
+                        const val = normalizeDigits(e.target.value).slice(0, 11);
+                        const prev = renewForm.nationalNumber.trim();
                         setRenewForm({ ...renewForm, nationalNumber: val });
-                        if (renewCitizen && val.trim() !== renewCitizen.nationalNumber) {
+                        if (renewCitizen && val !== renewCitizen.nationalNumber) {
                           setRenewCitizen(null);
                           setRenewExistingPassport(null);
+                        }
+                        if (val.length === 11 && val !== prev) {
+                          void handleLookupForRenew(val);
                         }
                       }}
                       className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"

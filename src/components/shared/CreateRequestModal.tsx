@@ -92,6 +92,13 @@ function cleanCitizenValue(val?: string | null): string {
   return trimmed;
 }
 
+function normalizeDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "");
+}
+
 function mapMaritalStatusToCode(val?: string | number | null): string {
   if (val === null || val === undefined) return "";
   const normalized = String(val).trim();
@@ -332,8 +339,8 @@ export function CreateRequestModal({
     return filesService.getFullUrl(trimmedCandidate) === filesService.getFullUrl(trimmedStored);
   };
 
-  const handleSearchCitizen = async () => {
-    const nat = nationalNumber.trim();
+  const handleSearchCitizen = async (nidOverride?: string) => {
+    const nat = (nidOverride ?? nationalNumber).trim();
     if (!nat || nat.length !== 11) {
       const msg = "يرجى إدخال رقم وطني صحيح مكون من 11 رقماً.";
       setErrorMsg(msg);
@@ -344,7 +351,6 @@ export function CreateRequestModal({
     setSearchingCitizen(true);
     setErrorMsg(null);
     try {
-      const nat = nationalNumber.trim();
       const [cardCitizen, statusRes, passportHistory, familiesList] = await Promise.all([
         civilRegistryService.searchCitizenByNationalId(nat).catch(() => null),
         apiGetCitizenAccountStatus(nat).catch(() => null),
@@ -851,9 +857,14 @@ export function CreateRequestModal({
                   maxLength={11}
                   value={nationalNumber}
                   onChange={(e) => {
-                    setNationalNumber(e.target.value.replace(/\D/g, ""));
+                    const val = normalizeDigits(e.target.value).slice(0, 11);
+                    const prev = nationalNumber.trim();
+                    setNationalNumber(val);
                     setCitizenSearched(false);
                     setFoundCitizen(null);
+                    if (val.length === 11 && val !== prev) {
+                      void handleSearchCitizen(val);
+                    }
                   }}
                   placeholder="أدخل الرقم الوطني للمواطن (11 رقماً)..."
                   className="w-full bg-white border border-slate-300 rounded-lg pr-4 pl-4 py-2.5 font-mono tabular-nums text-sm text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
@@ -862,7 +873,7 @@ export function CreateRequestModal({
 
               <button
                 type="button"
-                onClick={handleSearchCitizen}
+                onClick={() => handleSearchCitizen()}
                 disabled={searchingCitizen || nationalNumber.length !== 11}
                 className="px-4 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-lg font-bold flex items-center gap-1.5 transition-all disabled:opacity-50"
               >

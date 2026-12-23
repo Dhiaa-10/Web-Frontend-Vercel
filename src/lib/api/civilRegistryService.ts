@@ -42,6 +42,7 @@ import {
   extractRawPersonFields,
   formatBloodGroupDisplay,
   mapNationalIdCardDto,
+  mergeNationalIdCardDtos,
   normalizeGender,
   toRelativeUploadPath,
   tryFetchAllPersons,
@@ -420,14 +421,21 @@ class CivilRegistryService {
       const accountStatus =
         accountRes && accountRes.isSuccess && accountRes.data ? accountRes.data : null;
 
-      // Secondary enrichment only when key demographic fields are still missing
+      // Secondary enrichment whenever any editable demographic field is missing
       const needsDemographics =
         !personRaw &&
-        (!cardRaw?.dateOfBirth ||
+        (!cardRaw?.firstName ||
+          !cardRaw?.fatherName ||
+          !cardRaw?.grandfatherName ||
+          !cardRaw?.familyName ||
+          !cardRaw?.dateOfBirth ||
           !cardRaw?.placeOfBirth ||
           !cardRaw?.governorate ||
+          !cardRaw?.district ||
+          !cardRaw?.addressDetails ||
           !cardRaw?.bloodGroup ||
-          !cardRaw?.maritalStatus);
+          !cardRaw?.maritalStatus ||
+          !cardRaw?.photoUrl);
 
       let birthCertRaw: any = null;
       let passportRaw: any = null;
@@ -436,11 +444,12 @@ class CivilRegistryService {
         const [cardDetail, births, passports] = await Promise.all([
           cardRaw?.id ? this.getNationalIdCardById(cardRaw.id).catch(() => null) : Promise.resolve(null),
           tryFetchBirthCertificates(),
-          !cardRaw?.photoUrl ? tryFetchPassportHistory(nid) : Promise.resolve(null),
+          tryFetchPassportHistory(nid),
         ]);
 
         if (cardDetail) {
-          cardRaw = mapNationalIdCardDto({ ...cardRaw, ...cardDetail }, personRaw);
+          const mergedCard = mergeNationalIdCardDtos(cardRaw, cardDetail);
+          cardRaw = personRaw ? mapNationalIdCardDto(mergedCard, personRaw) : mergedCard;
         }
         if (Array.isArray(births)) {
           birthCertRaw =

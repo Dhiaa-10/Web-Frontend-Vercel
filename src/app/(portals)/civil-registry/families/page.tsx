@@ -71,6 +71,13 @@ const createEmptyRenewFamilyForm = () => ({
   familyNumber: "",
 });
 
+function normalizeDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "");
+}
+
 function normalizeDateForInput(val?: string | null): string {
   if (!val || val === "—") return "";
   const formatted = formatDate(val);
@@ -238,8 +245,10 @@ function FamiliesContent() {
     setModalError(null);
   };
 
-  const openRenewModal = () => {
-    setRenewForm(createEmptyRenewFamilyForm());
+  const openRenewModal = (fam?: FamilySummaryDto | FamilyDto) => {
+    setRenewForm({
+      familyNumber: fam?.familyNumber ? fam.familyNumber.trim() : "",
+    });
     setModalError(null);
     setRenewModalOpen(true);
   };
@@ -600,7 +609,7 @@ function FamiliesContent() {
 
             <button
               type="button"
-              onClick={openRenewModal}
+              onClick={() => openRenewModal()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 text-[#BFE5DF]" />
@@ -845,6 +854,16 @@ function FamiliesContent() {
                           >
                             <Users className="w-3.5 h-3.5" />
                             <span>شجرة الأسرة</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openRenewModal(fam)}
+                            className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/40 rounded-full font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                            title="تجديد البطاقة العائلية مع تعبئة رقم القيد تلقائياً"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>تجديد</span>
                           </button>
                         </div>
                       </td>
@@ -1359,7 +1378,12 @@ function FamiliesContent() {
                     required
                     maxLength={11}
                     value={renewForm.familyNumber}
-                    onChange={(e) => setRenewForm({ ...renewForm, familyNumber: e.target.value })}
+                    onChange={(e) =>
+                      setRenewForm({
+                        ...renewForm,
+                        familyNumber: normalizeDigits(e.target.value).slice(0, 11),
+                      })
+                    }
                     placeholder="02001000001"
                     className={`${inputCls} font-mono`}
                   />

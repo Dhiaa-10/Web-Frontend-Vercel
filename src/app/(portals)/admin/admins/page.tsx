@@ -152,7 +152,8 @@ export default function OrganizationAdminsPage() {
 
   const openTransferModal = (admin: OrganizationAdmin) => {
     setSelectedAdmin(admin);
-    setTransferBranchId(admin.branchId);
+    const activeMatch = branches.some((b) => b.isActive && b.id === admin.branchId);
+    setTransferBranchId(activeMatch ? admin.branchId : "");
     setTransferError(null);
     setIsTransferModalOpen(true);
   };
@@ -180,7 +181,7 @@ export default function OrganizationAdminsPage() {
       const [adminsRes, branchesRes, orgsRes, citizensRes] = await Promise.all([
         adminService.getAdmins(),
         adminService.getBranches(),
-        adminService.getOrganizations(),
+        adminService.getOrganizations({ pageSize: 100 }),
         adminService.getCitizens(),
       ]);
 
@@ -1211,10 +1212,16 @@ export default function OrganizationAdminsPage() {
                     الفرع الجديد *
                   </label>
                   <select
+                    required
                     value={transferBranchId}
                     onChange={(e) => setTransferBranchId(e.target.value)}
                     className="w-full text-xs p-2.5 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
                   >
+                    {!transferBranchId && (
+                      <option value="" disabled>
+                        اختر الفرع الجديد...
+                      </option>
+                    )}
                     {branches
                       .filter((b) => b.isActive)
                       .map((branch) => (

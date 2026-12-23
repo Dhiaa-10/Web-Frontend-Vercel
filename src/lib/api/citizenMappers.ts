@@ -212,6 +212,12 @@ export function extractRawPersonFields(raw: any): ExtractedPersonFields {
     (src.person && typeof src.person === "object" ? src.person : null) ||
     (src.citizen && typeof src.citizen === "object" ? src.citizen : null) ||
     {};
+  const nestedAddress =
+    src.address && typeof src.address === "object" && !Array.isArray(src.address)
+      ? src.address
+      : nested.address && typeof nested.address === "object" && !Array.isArray(nested.address)
+      ? nested.address
+      : {};
 
   const pick = (...keys: string[]): unknown => {
     for (const k of keys) {
@@ -219,11 +225,13 @@ export function extractRawPersonFields(raw: any): ExtractedPersonFields {
       if (v !== undefined && v !== null && String(v).trim() !== "") return v;
       const nv = nested[k];
       if (nv !== undefined && nv !== null && String(nv).trim() !== "") return nv;
+      const av = nestedAddress[k];
+      if (av !== undefined && av !== null && String(av).trim() !== "") return av;
     }
     return undefined;
   };
 
-  const explicitFirst = cleanStr(pick("firstName"));
+  const explicitFirst = cleanStr(pick("firstName", "childFirstName"));
   const explicitFather = cleanStr(pick("fatherName", "middleName"));
   const explicitGrandfather = cleanStr(pick("grandfatherName"));
   const explicitFamily = cleanStr(pick("familyName", "lastName"));
@@ -393,6 +401,64 @@ export function mapNationalIdCardDto(raw: any, personRaw?: any): NationalIdCardD
     phoneNumber: pickStr(cardFields.phoneNumber, personFields?.phoneNumber) || undefined,
     email: pickStr(cardFields.email, personFields?.email) || undefined,
     personStatus: personFields?.personStatus || cardFields.personStatus,
+  };
+}
+
+/**
+ * Merges two normalized `NationalIdCardDto` objects without letting empty or undefined fields clobber existing data.
+ */
+export function mergeNationalIdCardDtos(
+  base: NationalIdCardDto | null | undefined,
+  detail: NationalIdCardDto | null | undefined
+): NationalIdCardDto | null {
+  if (!base) return detail ?? null;
+  if (!detail) return base;
+
+  const pick = <T,>(primary: T | undefined | null, fallback: T | undefined | null): T | undefined => {
+    if (primary !== undefined && primary !== null && String(primary).trim() !== "") {
+      return primary;
+    }
+    return fallback ?? undefined;
+  };
+
+  return {
+    ...base,
+    id: pick(detail.id, base.id) || "",
+    personId: pick(detail.personId, base.personId) || "",
+    nationalNumber: pick(detail.nationalNumber, base.nationalNumber) || "",
+    firstName: pick(detail.firstName, base.firstName),
+    fatherName: pick(detail.fatherName, base.fatherName),
+    grandfatherName: pick(detail.grandfatherName, base.grandfatherName),
+    familyName: pick(detail.familyName, base.familyName),
+    fullName: pick(detail.fullName, base.fullName) || "",
+    motherName: pick(detail.motherName, base.motherName),
+    photoUrl: detail.photoUrl !== undefined ? detail.photoUrl : base.photoUrl,
+    photoUpdatedAt:
+      detail.photoUpdatedAt !== undefined ? detail.photoUpdatedAt : base.photoUpdatedAt,
+    rawPhotoUrl: pick(detail.rawPhotoUrl, base.rawPhotoUrl),
+    issuingBranchId: pick(detail.issuingBranchId, base.issuingBranchId) || "",
+    branchName: pick(detail.branchName, base.branchName) || "",
+    issueDate: pick(detail.issueDate, base.issueDate) || "",
+    expiryDate: pick(detail.expiryDate, base.expiryDate) || "",
+    qrCodePayload:
+      detail.qrCodePayload !== undefined ? detail.qrCodePayload : base.qrCodePayload,
+    verificationUrl:
+      detail.verificationUrl !== undefined ? detail.verificationUrl : base.verificationUrl,
+    status: pick(detail.status, base.status) || "Active",
+    createdAt: pick(detail.createdAt, base.createdAt) || "",
+    dateOfBirth: pick(detail.dateOfBirth, base.dateOfBirth),
+    placeOfBirth: pick(detail.placeOfBirth, base.placeOfBirth),
+    gender: pick(detail.gender, base.gender),
+    nationality: pick(detail.nationality, base.nationality),
+    maritalStatus: pick(detail.maritalStatus, base.maritalStatus),
+    bloodGroup: pick(detail.bloodGroup, base.bloodGroup),
+    bloodType: pick(detail.bloodType, base.bloodType),
+    governorate: pick(detail.governorate, base.governorate),
+    district: pick(detail.district, base.district),
+    addressDetails: pick(detail.addressDetails, base.addressDetails),
+    phoneNumber: pick(detail.phoneNumber, base.phoneNumber),
+    email: pick(detail.email, base.email),
+    personStatus: pick(detail.personStatus, base.personStatus),
   };
 }
 

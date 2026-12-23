@@ -29,6 +29,7 @@ import { civilRegistryService } from "@/lib/api/civilRegistryService";
 import { apiGetCitizenAccountStatus } from "@/lib/api/authService";
 import { filesService } from "@/lib/api/filesService";
 import {
+  mergeNationalIdCardDtos,
   normalizeBloodGroupCode,
   normalizeMaritalStatus,
   splitArabicFullName,
@@ -147,6 +148,13 @@ function normalizeDateForInput(val?: string | null): string {
   if (!val || val === "—") return "";
   const formatted = formatDate(val);
   return formatted === "—" ? "" : formatted;
+}
+
+function normalizeDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "");
 }
 
 interface StoredPhotoValidity {
@@ -344,6 +352,20 @@ function IdCardsContent() {
     photoUrl?: string | null;
     photoUpdatedAt?: string | null;
   }>({});
+  const dirtyEditFieldsRef = React.useRef<Set<keyof EditFormState>>(new Set());
+  const loadedEditNidRef = React.useRef<string>("");
+  const dirtyRenewFieldsRef = React.useRef<Set<keyof RenewFormState>>(new Set());
+  const loadedRenewNidRef = React.useRef<string>("");
+
+  const updateEditField = <K extends keyof EditFormState>(field: K, value: EditFormState[K]) => {
+    dirtyEditFieldsRef.current.add(field);
+    setEditForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const updateRenewField = <K extends keyof RenewFormState>(field: K, value: RenewFormState[K]) => {
+    dirtyRenewFieldsRef.current.add(field);
+    setRenewForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const openIssueModal = () => {
     setIssueForm(createEmptyIssueForm());
@@ -369,6 +391,8 @@ function IdCardsContent() {
     setRenewForm(createEmptyRenewForm());
     setRenewStoredPhoto({});
     setLookedUpRenewCard(null);
+    dirtyRenewFieldsRef.current.clear();
+    loadedRenewNidRef.current = "";
     setModalError(null);
     setUploadingRenewPhoto(false);
     setSearchingCitizenForRenew(false);
@@ -378,6 +402,8 @@ function IdCardsContent() {
     setEditModalOpen(false);
     setEditForm(createEmptyEditForm());
     setEditStoredPhoto({});
+    dirtyEditFieldsRef.current.clear();
+    loadedEditNidRef.current = "";
     setModalError(null);
     setUploadingEditPhoto(false);
     setSearchingCitizenForEdit(false);
@@ -400,33 +426,79 @@ function IdCardsContent() {
     }
   };
 
+  const applyFetchedToEditForm = (
+    nid: string,
+    citizen: CitizenCivilRecord | null,
+    card: NationalIdCardDto | null | undefined
+  ) => {
+    loadedEditNidRef.current = nid;
+    const merged = buildEditFormFromSources(nid, citizen, card);
+    const dirty = dirtyEditFieldsRef.current;
+    setEditForm((prev) => {
+      if (prev.nationalNumber.trim() !== nid) return prev;
+      return {
+        nationalNumber: nid,
+        firstName: dirty.has("firstName") ? prev.firstName : merged.firstName || prev.firstName,
+        fatherName: dirty.has("fatherName") ? prev.fatherName : merged.fatherName || prev.fatherName,
+        grandfatherName: dirty.has("grandfatherName")
+          ? prev.grandfatherName
+          : merged.grandfatherName || prev.grandfatherName,
+        familyName: dirty.has("familyName") ? prev.familyName : merged.familyName || prev.familyName,
+        dateOfBirth: dirty.has("dateOfBirth")
+          ? prev.dateOfBirth
+          : merged.dateOfBirth || prev.dateOfBirth,
+        placeOfBirth: dirty.has("placeOfBirth")
+          ? prev.placeOfBirth
+          : merged.placeOfBirth || prev.placeOfBirth,
+        maritalStatus: dirty.has("maritalStatus")
+          ? prev.maritalStatus
+          : merged.maritalStatus || prev.maritalStatus,
+        bloodGroup: dirty.has("bloodGroup") ? prev.bloodGroup : merged.bloodGroup || prev.bloodGroup,
+        governorate: dirty.has("governorate")
+          ? prev.governorate
+          : merged.governorate || prev.governorate,
+        district: dirty.has("district") ? prev.district : merged.district || prev.district,
+        addressDetails: dirty.has("addressDetails")
+          ? prev.addressDetails
+          : merged.addressDetails || prev.addressDetails,
+        photoUrl: prev.photoUrl || "",
+      };
+    });
+  };
+
   const handleOpenEditPerson = (card?: NationalIdCardDto) => {
     setModalError(null);
     setUploadingEditPhoto(false);
+    dirtyEditFieldsRef.current.clear();
     if (card) {
+      const nid = card.nationalNumber.trim();
+      loadedEditNidRef.current = nid;
       setEditStoredPhoto({
         photoUrl: card.photoUrl || null,
         photoUpdatedAt: card.photoUpdatedAt,
       });
-      setEditForm(buildEditFormFromSources(card.nationalNumber, null, card));
+      setEditForm(buildEditFormFromSources(nid, null, card));
       setSearchingCitizenForEdit(true);
 
-      civilRegistryService
-        .searchCitizenByNationalId(card.nationalNumber)
-        .then((c) => {
-          if (c) {
+      Promise.all([
+        civilRegistryService.searchCitizenByNationalId(nid).catch(() => null),
+        card.id
+          ? civilRegistryService.getNationalIdCardById(card.id).catch(() => null)
+          : Promise.resolve(null),
+      ])
+        .then(([c, detailCard]) => {
+          const mergedCard = mergeNationalIdCardDtos(card, detailCard) || card;
+          if (c || detailCard) {
             setEditStoredPhoto((prev) => ({
-              photoUrl: prev.photoUrl || c.photoUrl || null,
-              photoUpdatedAt: prev.photoUpdatedAt !== undefined ? prev.photoUpdatedAt : c.photoUpdatedAt,
+              photoUrl: prev.photoUrl || mergedCard.photoUrl || c?.photoUrl || null,
+              photoUpdatedAt:
+                prev.photoUpdatedAt !== undefined
+                  ? prev.photoUpdatedAt
+                  : mergedCard.photoUpdatedAt !== undefined
+                  ? mergedCard.photoUpdatedAt
+                  : c?.photoUpdatedAt,
             }));
-            setEditForm((prev) => {
-              if (prev.nationalNumber.trim() !== card.nationalNumber.trim()) return prev;
-              const merged = buildEditFormFromSources(card.nationalNumber, c, card);
-              return {
-                ...merged,
-                photoUrl: prev.photoUrl || "",
-              };
-            });
+            applyFetchedToEditForm(nid, c, mergedCard);
           }
         })
         .catch(() => {})
@@ -434,6 +506,7 @@ function IdCardsContent() {
           setSearchingCitizenForEdit(false);
         });
     } else {
+      loadedEditNidRef.current = "";
       setEditStoredPhoto({});
       setEditForm(createEmptyEditForm());
     }
@@ -441,30 +514,36 @@ function IdCardsContent() {
   };
 
   const handleSearchCitizenForEdit = async (natNum: string) => {
-    const q = natNum.trim();
+    const q = normalizeDigits(natNum);
     if (!q || q.length !== 11) {
       showNotification("error", "يرجى إدخال رقم وطني صحيح مكون من 11 رقماً.");
       return;
     }
     setSearchingCitizenForEdit(true);
     setModalError(null);
+    dirtyEditFieldsRef.current.clear();
     try {
       const matched = cards.find((c) => c.nationalNumber.trim() === q);
-      const citizen = await civilRegistryService.searchCitizenByNationalId(q);
-      if (citizen || matched) {
+      const [citizen, detailCard] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(q).catch(() => null),
+        matched?.id
+          ? civilRegistryService.getNationalIdCardById(matched.id).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const mergedCard = mergeNationalIdCardDtos(matched, detailCard);
+      if (citizen || mergedCard) {
         setEditStoredPhoto({
-          photoUrl: citizen?.photoUrl || matched?.photoUrl || null,
+          photoUrl: citizen?.photoUrl || mergedCard?.photoUrl || null,
           photoUpdatedAt:
-            citizen?.photoUpdatedAt !== undefined ? citizen.photoUpdatedAt : matched?.photoUpdatedAt,
+            citizen?.photoUpdatedAt !== undefined
+              ? citizen.photoUpdatedAt
+              : mergedCard?.photoUpdatedAt,
         });
-        setEditForm((prev) =>
-          prev.nationalNumber.trim() === q
-            ? { ...buildEditFormFromSources(q, citizen, matched), photoUrl: prev.photoUrl || "" }
-            : prev
-        );
-        const displayName = citizen?.fullName || matched?.fullName || q;
+        applyFetchedToEditForm(q, citizen, mergedCard);
+        const displayName = citizen?.fullName || mergedCard?.fullName || q;
         showNotification("info", `تم استرجاع بيانات المواطن: ${displayName}`);
       } else {
+        loadedEditNidRef.current = "";
         setEditStoredPhoto({});
         showNotification("error", "لم يتم العثور على قيد مواطن نشط بهذا الرقم الوطني.");
       }
@@ -561,7 +640,7 @@ function IdCardsContent() {
   };
 
   const handleSearchCitizenForRenew = async (natNum: string, silent = false) => {
-    const q = natNum.trim();
+    const q = normalizeDigits(natNum);
     if (!q || q.length !== 11) {
       if (!silent) {
         showNotification("error", "يرجى إدخال رقم وطني صحيح مكون من 11 رقماً.");
@@ -572,22 +651,47 @@ function IdCardsContent() {
     if (!silent) setModalError(null);
     try {
       const matched = cards.find((c) => c.nationalNumber.trim() === q);
-      const citizen = await civilRegistryService.searchCitizenByNationalId(q);
-      if (citizen || matched) {
+      const [citizen, detailCard] = await Promise.all([
+        civilRegistryService.searchCitizenByNationalId(q).catch(() => null),
+        matched?.id
+          ? civilRegistryService.getNationalIdCardById(matched.id).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const mergedCard = mergeNationalIdCardDtos(matched, detailCard);
+      if (citizen || mergedCard) {
+        loadedRenewNidRef.current = q;
+        const dirty = dirtyRenewFieldsRef.current;
+        const nextMarital = normalizeMaritalStatus(
+          citizen?.maritalStatus || mergedCard?.maritalStatus
+        );
+        const nextGov = cleanField(citizen?.governorate) || cleanField(mergedCard?.governorate);
+        const nextDist = cleanField(citizen?.district) || cleanField(mergedCard?.district);
+        const nextAddr =
+          cleanField(citizen?.addressDetails) || cleanField(mergedCard?.addressDetails);
+
         setRenewForm((prev) => {
           if (prev.nationalNumber.trim() !== q) return prev;
           return {
             nationalNumber: q,
-            maritalStatus: normalizeMaritalStatus(citizen?.maritalStatus || matched?.maritalStatus),
-            governorate: cleanField(citizen?.governorate) || cleanField(matched?.governorate),
-            district: cleanField(citizen?.district) || cleanField(matched?.district),
-            addressDetails: cleanField(citizen?.addressDetails) || cleanField(matched?.addressDetails),
+            maritalStatus: dirty.has("maritalStatus")
+              ? prev.maritalStatus
+              : nextMarital || prev.maritalStatus,
+            governorate: dirty.has("governorate")
+              ? prev.governorate
+              : nextGov || prev.governorate,
+            district: dirty.has("district") ? prev.district : nextDist || prev.district,
+            addressDetails: dirty.has("addressDetails")
+              ? prev.addressDetails
+              : nextAddr || prev.addressDetails,
             // Do NOT pre-fill with old photoUrl; only send photoUrl if a new photo is uploaded
             photoUrl: prev.photoUrl || "",
           };
         });
         if (!silent) {
-          showNotification("info", `تم استرجاع بيانات المواطن: ${citizen?.fullName || matched?.fullName || q}`);
+          showNotification(
+            "info",
+            `تم استرجاع بيانات المواطن: ${citizen?.fullName || mergedCard?.fullName || q}`
+          );
         }
       } else if (!silent) {
         showNotification("error", "لم يتم العثور على قيد مواطن بهذا الرقم الوطني.");
@@ -604,7 +708,9 @@ function IdCardsContent() {
   const handleOpenRenew = (card?: NationalIdCardDto) => {
     setModalError(null);
     setUploadingRenewPhoto(false);
+    dirtyRenewFieldsRef.current.clear();
     if (card) {
+      loadedRenewNidRef.current = card.nationalNumber.trim();
       setRenewStoredPhoto({
         nationalNumber: card.nationalNumber,
         photoUrl: card.photoUrl ?? null,
@@ -622,6 +728,7 @@ function IdCardsContent() {
       });
       void handleSearchCitizenForRenew(card.nationalNumber, true);
     } else {
+      loadedRenewNidRef.current = "";
       setRenewStoredPhoto({});
       setLookedUpRenewCard(null);
       setRenewForm(createEmptyRenewForm());
@@ -1953,9 +2060,21 @@ function IdCardsContent() {
                       maxLength={11}
                       value={renewForm.nationalNumber}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        setRenewForm({ ...renewForm, nationalNumber: val });
-                        if (val.trim().length === 11) {
+                        const val = normalizeDigits(e.target.value).slice(0, 11);
+                        if (loadedRenewNidRef.current && val !== loadedRenewNidRef.current) {
+                          loadedRenewNidRef.current = "";
+                          dirtyRenewFieldsRef.current.clear();
+                          setRenewStoredPhoto({});
+                          setLookedUpRenewCard(null);
+                          setRenewForm({
+                            ...createEmptyRenewForm(),
+                            nationalNumber: val,
+                            photoUrl: renewForm.photoUrl,
+                          });
+                        } else {
+                          setRenewForm({ ...renewForm, nationalNumber: val });
+                        }
+                        if (val.length === 11 && val !== loadedRenewNidRef.current) {
                           void handleSearchCitizenForRenew(val, true);
                         }
                       }}
@@ -1976,6 +2095,12 @@ function IdCardsContent() {
                       <span>استرجاع البيانات</span>
                     </button>
                   </div>
+                  {searchingCitizenForEdit && (
+                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>جاري جلب البيانات السابقة للمواطن من السجل المدني...</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1986,10 +2111,7 @@ function IdCardsContent() {
                     required
                     value={renewForm.maritalStatus}
                     onChange={(e) =>
-                      setRenewForm({
-                        ...renewForm,
-                        maritalStatus: e.target.value as MaritalStatusType | "",
-                      })
+                      updateRenewField("maritalStatus", e.target.value as MaritalStatusType | "")
                     }
                     className={inputCls}
                   >
@@ -2008,7 +2130,7 @@ function IdCardsContent() {
                   <input
                     type="text"
                     value={renewForm.governorate}
-                    onChange={(e) => setRenewForm({ ...renewForm, governorate: e.target.value })}
+                    onChange={(e) => updateRenewField("governorate", e.target.value)}
                     placeholder="مثلاً: أمانة العاصمة، عدن، تعز..."
                     className={inputCls}
                   />
@@ -2021,7 +2143,7 @@ function IdCardsContent() {
                   <input
                     type="text"
                     value={renewForm.district}
-                    onChange={(e) => setRenewForm({ ...renewForm, district: e.target.value })}
+                    onChange={(e) => updateRenewField("district", e.target.value)}
                     placeholder="مثلاً: السبعين، كريتر، القاهرة..."
                     className={inputCls}
                   />
@@ -2034,7 +2156,7 @@ function IdCardsContent() {
                   <input
                     type="text"
                     value={renewForm.addressDetails}
-                    onChange={(e) => setRenewForm({ ...renewForm, addressDetails: e.target.value })}
+                    onChange={(e) => updateRenewField("addressDetails", e.target.value)}
                     placeholder="الحي، الشارع، رقم المنزل"
                     className={inputCls}
                   />
@@ -2476,10 +2598,20 @@ function IdCardsContent() {
                       maxLength={11}
                       value={editForm.nationalNumber}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        const prevTrimmed = editForm.nationalNumber.trim();
-                        setEditForm({ ...editForm, nationalNumber: val });
-                        if (val.trim().length === 11 && val.trim() !== prevTrimmed) {
+                        const val = normalizeDigits(e.target.value).slice(0, 11);
+                        if (loadedEditNidRef.current && val !== loadedEditNidRef.current) {
+                          loadedEditNidRef.current = "";
+                          dirtyEditFieldsRef.current.clear();
+                          setEditStoredPhoto({});
+                          setEditForm({
+                            ...createEmptyEditForm(),
+                            nationalNumber: val,
+                            photoUrl: editForm.photoUrl,
+                          });
+                        } else {
+                          setEditForm({ ...editForm, nationalNumber: val });
+                        }
+                        if (val.length === 11 && val !== loadedEditNidRef.current) {
                           void handleSearchCitizenForEdit(val);
                         }
                       }}
@@ -2500,6 +2632,12 @@ function IdCardsContent() {
                       <span>استرجاع البيانات</span>
                     </button>
                   </div>
+                  {searchingCitizenForEdit && (
+                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>جاري جلب البيانات السابقة للمواطن من السجل المدني...</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
@@ -2586,7 +2724,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.firstName}
-                      onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+                      onChange={(e) => updateEditField("firstName", e.target.value)}
                       className={inputCls}
                     />
                   </div>
@@ -2598,7 +2736,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.fatherName}
-                      onChange={(e) => setEditForm({ ...editForm, fatherName: e.target.value })}
+                      onChange={(e) => updateEditField("fatherName", e.target.value)}
                       className={inputCls}
                     />
                   </div>
@@ -2610,7 +2748,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.grandfatherName}
-                      onChange={(e) => setEditForm({ ...editForm, grandfatherName: e.target.value })}
+                      onChange={(e) => updateEditField("grandfatherName", e.target.value)}
                       className={inputCls}
                     />
                   </div>
@@ -2622,7 +2760,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.familyName}
-                      onChange={(e) => setEditForm({ ...editForm, familyName: e.target.value })}
+                      onChange={(e) => updateEditField("familyName", e.target.value)}
                       className={inputCls}
                     />
                   </div>
@@ -2636,7 +2774,7 @@ function IdCardsContent() {
                     <DateInput
                       required
                       value={editForm.dateOfBirth}
-                      onChange={(val) => setEditForm({ ...editForm, dateOfBirth: val })}
+                      onChange={(val) => updateEditField("dateOfBirth", val)}
                     />
                   </div>
 
@@ -2648,7 +2786,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.placeOfBirth}
-                      onChange={(e) => setEditForm({ ...editForm, placeOfBirth: e.target.value })}
+                      onChange={(e) => updateEditField("placeOfBirth", e.target.value)}
                       placeholder="مثلاً: صنعاء، عدن، تعز..."
                       className={inputCls}
                     />
@@ -2662,10 +2800,7 @@ function IdCardsContent() {
                       required
                       value={editForm.maritalStatus}
                       onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          maritalStatus: e.target.value as MaritalStatusType | "",
-                        })
+                        updateEditField("maritalStatus", e.target.value as MaritalStatusType | "")
                       }
                       className={inputCls}
                     >
@@ -2684,7 +2819,7 @@ function IdCardsContent() {
                     <select
                       required
                       value={editForm.bloodGroup}
-                      onChange={(e) => setEditForm({ ...editForm, bloodGroup: e.target.value })}
+                      onChange={(e) => updateEditField("bloodGroup", e.target.value)}
                       className={inputCls}
                     >
                       <option value="">اختر فصيلة الدم...</option>
@@ -2706,7 +2841,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.governorate}
-                      onChange={(e) => setEditForm({ ...editForm, governorate: e.target.value })}
+                      onChange={(e) => updateEditField("governorate", e.target.value)}
                       placeholder="مثلاً: أمانة العاصمة، عدن..."
                       className={inputCls}
                     />
@@ -2720,7 +2855,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.district}
-                      onChange={(e) => setEditForm({ ...editForm, district: e.target.value })}
+                      onChange={(e) => updateEditField("district", e.target.value)}
                       placeholder="مثلاً: السبعين، كريتر..."
                       className={inputCls}
                     />
@@ -2734,7 +2869,7 @@ function IdCardsContent() {
                       type="text"
                       required
                       value={editForm.addressDetails}
-                      onChange={(e) => setEditForm({ ...editForm, addressDetails: e.target.value })}
+                      onChange={(e) => updateEditField("addressDetails", e.target.value)}
                       placeholder="الحي، الشارع، رقم المنزل"
                       className={inputCls}
                     />
