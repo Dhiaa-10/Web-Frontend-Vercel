@@ -8,7 +8,6 @@ import {
   Building2,
   Search,
   Plus,
-  Filter,
   CheckCircle2,
   Edit2,
   Trash2,
@@ -400,16 +399,16 @@ function AgenciesAndBranchesContent() {
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
       <BentoCard className="rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-bold text-[#052F31] dark:text-[#BFE5DF] tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] mb-2">
+            <span className="hw-gold-dot" />
+            <span className="text-[11px] font-bold text-[#163D42] dark:text-[#F4F7F7] tracking-wide">
               الهيكل التنظيمي المركزي
             </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
             إدارة الهيئات والفروع الحكومية
           </h1>
-          <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
+          <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#8E9B9D] mt-1">
             استعراض الفروع المعتمدة، إضافة فروع جديدة، وإدارة حالة التفعيل.
           </p>
         </div>
@@ -422,7 +421,7 @@ function AgenciesAndBranchesContent() {
             title="تحديث البيانات"
             className="hw-pill-btn p-2.5 w-10 h-10 justify-center disabled:opacity-60"
           >
-            <RefreshCw className={`w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 text-[#2C2C2E] dark:text-white ${loading ? "animate-spin" : ""}`} />
           </button>
           <button
             type="button"
@@ -437,50 +436,51 @@ function AgenciesAndBranchesContent() {
 
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#93B4B1] block mb-2">
-              إجمالي الفروع المسجلة
+          <BentoCard interactive className="hw-gold-accent-line p-6 rounded-xl h-full flex flex-col justify-between border-[#147A77]/25 dark:border-white/[0.08]">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-2 mb-2">
+              <span className="hw-gold-dot" />
+              <span>إجمالي الفروع المسجلة</span>
             </span>
-            <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={branches.length} />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-2">في عموم المحافظات</span>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2">في عموم المحافظات</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] block mb-1">
               القطاعات الحكومية
             </span>
-            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={organizations.length} />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">هيئات حكومية مركزية</span>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">هيئات حكومية مركزية</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] block mb-1">
               الفروع النشطة
             </span>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums">
+            <div className="text-2xl font-black text-[#126B58] dark:text-[#20C373] tabular-nums">
               <AnimatedCounter value={activeBranchesCount} />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">تستقبل المعاملات حالياً</span>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">تستقبل المعاملات حالياً</span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] block mb-1">
+            <span className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] block mb-1">
               فروع بمدير مكلّف
             </span>
-            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={managedBranchesCount} />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">مربوطة بقيادة إدارية</span>
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">مربوطة بقيادة إدارية</span>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
@@ -494,22 +494,22 @@ function AgenciesAndBranchesContent() {
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
             className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
               notification.type === "success"
-                ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/25"
-                : "bg-rose-500/10 text-rose-800 dark:text-rose-200 border-rose-500/25"
+                ? "bg-[#126B58]/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#126B58]/25 dark:border-[#20C373]/30"
+                : "bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/25 dark:border-[#FF5A52]/30"
             }`}
           >
             <div className="flex items-center gap-2">
               {notification.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
               )}
               <span>{notification.message}</span>
             </div>
             <button
               type="button"
               onClick={() => setNotification(null)}
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 p-1 rounded-full cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -521,6 +521,7 @@ function AgenciesAndBranchesContent() {
         <button
           type="button"
           onClick={() => setSelectedOrgFilter("all")}
+          aria-pressed={selectedOrgFilter === "all"}
           data-active={selectedOrgFilter === "all"}
           className="hw-pill-btn rounded-xl p-3 flex-col items-center justify-center gap-0.5 h-auto"
         >
@@ -528,8 +529,8 @@ function AgenciesAndBranchesContent() {
           <p
             className={`text-[11px] tabular-nums ${
               selectedOrgFilter === "all"
-                ? "text-[#BFE5DF]"
-                : "text-[#6D898A] dark:text-[#93B4B1]"
+                ? "text-white/80"
+                : "text-[#6D898A] dark:text-[#8E9B9D]"
             }`}
           >
             {branches.length} فرع
@@ -544,6 +545,7 @@ function AgenciesAndBranchesContent() {
               type="button"
               key={org.id}
               onClick={() => setSelectedOrgFilter(org.id)}
+              aria-pressed={isSelected}
               data-active={isSelected}
               className="hw-pill-btn rounded-xl p-3 flex-col items-center justify-center gap-0.5 h-auto min-w-0"
             >
@@ -551,8 +553,8 @@ function AgenciesAndBranchesContent() {
               <p
                 className={`text-[11px] tabular-nums ${
                   isSelected
-                    ? "text-[#BFE5DF]"
-                    : "text-[#6D898A] dark:text-[#93B4B1]"
+                    ? "text-white/80"
+                    : "text-[#6D898A] dark:text-[#8E9B9D]"
                 }`}
               >
                 {count} فرع
@@ -564,41 +566,47 @@ function AgenciesAndBranchesContent() {
 
       <BentoCard className="p-4 rounded-xl flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#93B4B1] pointer-events-none" />
+          <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#2C2C2E]/60 dark:text-white/70 pointer-events-none" />
           <input
             type="text"
             placeholder="البحث باسم الفرع، مدير الفرع، المحافظة، المديرية..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full hw-glass-subtle rounded-xl py-2.5 ps-10 pe-4 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+            className="hw-filter-input w-full py-2.5 !ps-10 !pe-4 text-xs"
           />
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-          <Filter className="w-4 h-4 text-[#6D898A] dark:text-[#93B4B1]" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="hw-glass-subtle rounded-xl py-2 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-hidden"
-          >
-            <option value="all">كافة الحالات</option>
-            <option value="active">الفروع النشطة فقط</option>
-            <option value="inactive">الفروع المعطلة / المجمدة</option>
-          </select>
+        <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-end">
+          {[
+            { value: "all", label: `الكل (${branches.length})` },
+            { value: "active", label: `نشط (${activeBranchesCount})` },
+            { value: "inactive", label: `معطل (${branches.length - activeBranchesCount})` },
+          ].map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setStatusFilter(opt.value)}
+              aria-pressed={statusFilter === opt.value}
+              data-active={statusFilter === opt.value}
+              className="hw-pill-btn text-xs py-1.5 px-3"
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
       </BentoCard>
 
       <div className="hw-table-wrap rounded-xl">
-        <div className="p-4 sm:px-6 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/12 flex items-center justify-between bg-white/40 dark:bg-[#042426]/40">
+        <div className="p-4 sm:px-6 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/60 dark:bg-[#212A2D]/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/12 text-[#052F31] dark:text-[#BFE5DF] flex items-center justify-center">
-              <Building className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#283336] border border-[#2C2C2E]/10 dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center">
+              <Building className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
             </div>
-            <h2 className="text-sm font-bold text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <h2 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               قائمة الفروع والمراكز المعتمدة ({filteredBranches.length})
             </h2>
           </div>
-          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 font-mono tabular-nums">
+          <span className="text-xs font-bold text-[#126B58] dark:text-[#20C373] bg-[#126B58]/10 dark:bg-[#20C373]/12 px-3 py-1 rounded-full border border-[#126B58]/20 dark:border-[#20C373]/25 font-mono tabular-nums">
             {activeBranchesCount} فرع نشط
           </span>
         </div>
@@ -619,55 +627,55 @@ function AgenciesAndBranchesContent() {
             <tbody className="text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#147A77]" />
+                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#147A77] dark:text-[#178A86]" />
                     <span>جاري تحميل بيانات الفروع...</span>
                   </td>
                 </tr>
               ) : filteredBranches.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#93B4B1]">
+                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#8E9B9D]">
                     لا توجد فروع مسجلة مطابقة لمعايير البحث الحالية.
                   </td>
                 </tr>
               ) : (
                 filteredBranches.map((b) => (
                   <tr key={b.id}>
-                    <td className="py-3.5 px-4 font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       {b.branchName}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-[#8E9B9D]">
                       {b.organizationName || "القطاع المركزي"}
                     </td>
-                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#93B4B1]">
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#147A77] dark:text-white shrink-0" />
                         <span>{b.governorate} {b.district ? `- ${b.district}` : ""}</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-[#6D898A] dark:text-[#93B4B1] max-w-xs truncate">
+                    <td className="py-3.5 px-4 text-[#6D898A] dark:text-[#8E8F90] max-w-xs truncate">
                       {b.addressDetails || "—"}
                     </td>
                     <td className="py-3.5 px-4">
                       {branchAdminsMap.has(b.id) ? (
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] font-bold flex items-center justify-center text-xs shrink-0 border border-[#052F31]/10 dark:border-[#BFE5DF]/20">
+                          <div className="w-7 h-7 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] text-[#163D42] dark:text-[#F4F7F7] font-bold flex items-center justify-center text-xs shrink-0 border border-[#E2EAE7] dark:border-white/[0.08]">
                             {branchAdminsMap.get(b.id)!.fullName ? branchAdminsMap.get(b.id)!.fullName.trim().charAt(0) : "م"}
                           </div>
                           <div className="min-w-0">
                             <Link
                               href="/admin/admins"
-                              className="font-bold text-[#052F31] dark:text-[#F1F6F4] hover:text-[#147A77] dark:hover:text-[#BFE5DF] hover:underline block truncate text-xs"
+                              className="font-bold text-[#163D42] dark:text-[#F4F7F7] hover:text-[#147A77] dark:hover:text-[#178A86] hover:underline block truncate text-xs"
                               title={`عرض سجلات المدراء: ${branchAdminsMap.get(b.id)!.fullName}`}
                             >
                               {branchAdminsMap.get(b.id)!.fullName}
                             </Link>
                             {branchAdminsMap.get(b.id)!.phoneNumber ? (
-                              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-mono block tracking-tight" dir="ltr">
+                              <span className="text-[10px] text-[#6D898A] dark:text-[#8E8F90] font-mono block tracking-tight" dir="ltr">
                                 {branchAdminsMap.get(b.id)!.phoneNumber}
                               </span>
                             ) : (
-                              <span className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] block truncate">
+                              <span className="text-[10px] text-[#6D898A] dark:text-[#8E8F90] block truncate">
                                 {branchAdminsMap.get(b.id)!.nationalNumber ? `رقم وطني: ${branchAdminsMap.get(b.id)!.nationalNumber}` : "مدير مكلف"}
                               </span>
                             )}
@@ -679,7 +687,7 @@ function AgenciesAndBranchesContent() {
                           title="الانتقال لتكليف مدير لهذا الفرع"
                           className="hw-pill-btn py-1 px-2.5 text-[11px]"
                         >
-                          <User className="w-3 h-3" />
+                          <User className="w-3 h-3 text-[#2C2C2E] dark:text-white" />
                           <span>غير مكلّف</span>
                         </Link>
                       )}
@@ -688,8 +696,8 @@ function AgenciesAndBranchesContent() {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           b.isActive
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
-                            : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20"
+                            ? "bg-[#126B58]/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#126B58]/20 dark:border-[#20C373]/25"
+                            : "bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/20 dark:border-[#FF5A52]/25"
                         }`}
                       >
                         {b.isActive ? "نشط" : "معطل / مجمد"}
@@ -701,7 +709,7 @@ function AgenciesAndBranchesContent() {
                           type="button"
                           onClick={() => handleOpenEdit(b)}
                           title="تعديل بيانات الفرع"
-                          className="p-1.5 text-[#456A6D] dark:text-[#BFE5DF] hover:text-[#0C4A4E] dark:hover:text-white hover:bg-[#0C4A4E]/10 dark:hover:bg-[#BFE5DF]/15 rounded-xl transition-colors cursor-pointer"
+                          className="p-1.5 text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -710,7 +718,7 @@ function AgenciesAndBranchesContent() {
                             type="button"
                             onClick={() => handleDeleteBranch(b)}
                             title="تعطيل / تجميد الفرع"
-                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
+                            className="p-1.5 text-[#C8433E] dark:text-[#FF5A52] hover:bg-[#C8433E]/10 dark:hover:bg-[#FF5A52]/12 rounded-xl transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -719,7 +727,7 @@ function AgenciesAndBranchesContent() {
                             type="button"
                             onClick={() => handleRestoreBranch(b)}
                             title="إعادة تفعيل الفرع"
-                            className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 rounded-xl transition-colors cursor-pointer"
+                            className="p-1.5 text-[#126B58] dark:text-[#20C373] hover:bg-[#126B58]/10 dark:hover:bg-[#20C373]/12 rounded-xl transition-colors cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                           </button>
@@ -741,25 +749,25 @@ function AgenciesAndBranchesContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="hw-dialog-surface w-full max-w-lg max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/80 dark:bg-[#212A2D]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/15 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center">
-                    <Building2 className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#283336] border border-[#2C2C2E]/10 dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center">
+                    <Building2 className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-[#052F31] dark:text-[#F1F6F4] text-sm">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-sm">
                       إضافة فرع حكومي جديد
                     </h3>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       تسجيل فرع جديد وربطه بإحدى الهيئات الحكومية
                     </p>
                   </div>
@@ -767,7 +775,7 @@ function AgenciesAndBranchesContent() {
                 <button
                   type="button"
                   onClick={closeAddModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-xl cursor-pointer"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 p-1.5 rounded-xl cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -775,14 +783,14 @@ function AgenciesAndBranchesContent() {
 
               <form onSubmit={handleCreateBranch} autoComplete="off" className="p-6 space-y-4 text-right text-xs">
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     القطاع الحكومي التابع له *
                   </label>
                   <select
                     required
                     value={branchForm.organizationId}
                     onChange={(e) => setBranchForm({ ...branchForm, organizationId: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   >
                     <option value="">اختر القطاع الحكومي...</option>
                     {organizations.map((org) => (
@@ -794,7 +802,7 @@ function AgenciesAndBranchesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     اسم الفرع *
                   </label>
                   <input
@@ -803,13 +811,13 @@ function AgenciesAndBranchesContent() {
                     placeholder="مثال: فرع الصافية"
                     value={branchForm.branchName}
                     onChange={(e) => setBranchForm({ ...branchForm, branchName: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       المحافظة *
                     </label>
                     <input
@@ -818,11 +826,11 @@ function AgenciesAndBranchesContent() {
                       placeholder="مثال: أمانة العاصمة، عدن، تعز"
                       value={branchForm.governorate}
                       onChange={(e) => setBranchForm({ ...branchForm, governorate: e.target.value })}
-                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full py-2.5 px-3 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       المديرية *
                     </label>
                     <input
@@ -831,13 +839,13 @@ function AgenciesAndBranchesContent() {
                       placeholder="السبعين"
                       value={branchForm.district}
                       onChange={(e) => setBranchForm({ ...branchForm, district: e.target.value })}
-                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full py-2.5 px-3 text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     تفاصيل العنوان والموقع
                   </label>
                   <input
@@ -845,12 +853,12 @@ function AgenciesAndBranchesContent() {
                     placeholder="شارع تعز، جوار جولة 45"
                     value={branchForm.addressDetails || ""}
                     onChange={(e) => setBranchForm({ ...branchForm, addressDetails: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     رقم الهاتف الرسمي
                   </label>
                   <input
@@ -858,12 +866,12 @@ function AgenciesAndBranchesContent() {
                     placeholder="01234567"
                     value={branchForm.phoneNumber || ""}
                     onChange={(e) => setBranchForm({ ...branchForm, phoneNumber: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] font-mono focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs font-mono"
                   />
                 </div>
 
-                <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 space-y-2">
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 space-y-2">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     الرقم الوطني لمدير الفرع (اختياري)
                   </label>
                   <div className="relative">
@@ -873,9 +881,9 @@ function AgenciesAndBranchesContent() {
                       placeholder="الرقم الوطني (11 رقماً)"
                       value={directorNationalNumber}
                       onChange={(e) => setDirectorNationalNumber(e.target.value.replace(/\D/g, ""))}
-                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 pl-10 text-xs text-[#163D42] dark:text-[#F1F6F4] font-mono focus:border-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full py-2.5 px-3 !pl-10 text-xs font-mono"
                     />
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-white/75 pointer-events-none">
                       <User className="w-4 h-4" />
                     </div>
                   </div>
@@ -883,12 +891,12 @@ function AgenciesAndBranchesContent() {
                   {directorNationalNumber.trim().length >= 4 && (
                     <div>
                       {matchedCitizen ? (
-                        <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-200">
+                        <div className="p-2.5 bg-[#126B58]/10 dark:bg-[#20C373]/12 border border-[#126B58]/25 dark:border-[#20C373]/30 rounded-xl flex items-center justify-between text-xs text-[#126B58] dark:text-[#20C373]">
                           <div className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
                             <div>
                               <span className="font-bold">{matchedCitizen.fullName}</span>
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-300 block">
+                              <span className="text-[10px] opacity-85 block">
                                 الرقم الوطني: {matchedCitizen.nationalNumber}
                                 {matchedCitizen.governorate && matchedCitizen.governorate !== "غير محدد"
                                   ? ` • ${matchedCitizen.governorate}`
@@ -908,13 +916,13 @@ function AgenciesAndBranchesContent() {
                               </span>
                             </div>
                           </div>
-                          <span className="text-[10px] px-2 py-0.5 bg-emerald-500/15 font-bold rounded-md">
+                          <span className="text-[10px] px-2 py-0.5 bg-[#126B58]/15 dark:bg-[#20C373]/18 font-bold rounded-md">
                             موثق
                           </span>
                         </div>
                       ) : (
-                        <div className="p-2 bg-amber-500/10 border border-amber-500/25 rounded-xl flex items-center gap-2 text-[11px] text-amber-800 dark:text-amber-200">
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <div className="p-2 bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border border-[#C29B48]/25 dark:border-[#D9B462]/25 rounded-xl flex items-center gap-2 text-[11px] text-[#9A762D] dark:text-[#D9B462]">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>لم يتم العثور على مواطن مطابق بهذا الرقم الوطني في السجل المدني.</span>
                         </div>
                       )}
@@ -923,17 +931,17 @@ function AgenciesAndBranchesContent() {
                 </div>
 
                 {addError && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{addError}</span>
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2.5">
+                <div className="pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={closeAddModal}
-                    className="hw-pill-btn px-4 py-2"
+                    className="hw-dialog-cancel-btn px-4 py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -959,25 +967,25 @@ function AgenciesAndBranchesContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="hw-dialog-surface w-full max-w-lg max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/80 dark:bg-[#212A2D]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center">
-                    <Edit2 className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#283336] border border-[#2C2C2E]/10 dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center">
+                    <Edit2 className="w-5 h-5 text-[#C29B48] dark:text-[#D9B462]" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-[#052F31] dark:text-[#F1F6F4] text-sm">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-sm">
                       تعديل بيانات الفرع
                     </h3>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       {selectedBranch.branchName}
                     </p>
                   </div>
@@ -985,7 +993,7 @@ function AgenciesAndBranchesContent() {
                 <button
                   type="button"
                   onClick={closeEditModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-xl cursor-pointer"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 p-1.5 rounded-xl cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -993,14 +1001,14 @@ function AgenciesAndBranchesContent() {
 
               <form onSubmit={handleUpdateBranch} autoComplete="off" className="p-6 space-y-4 text-right text-xs">
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     القطاع الحكومي التابع له
                   </label>
                   <select
                     required
                     value={editForm.organizationId || ""}
                     onChange={(e) => setEditForm({ ...editForm, organizationId: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   >
                     <option value="">اختر القطاع الحكومي...</option>
                     {organizations.map((org) => (
@@ -1012,7 +1020,7 @@ function AgenciesAndBranchesContent() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     اسم الفرع *
                   </label>
                   <input
@@ -1020,13 +1028,13 @@ function AgenciesAndBranchesContent() {
                     required
                     value={editForm.branchName || ""}
                     onChange={(e) => setEditForm({ ...editForm, branchName: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       المحافظة *
                     </label>
                     <input
@@ -1034,11 +1042,11 @@ function AgenciesAndBranchesContent() {
                       required
                       value={editForm.governorate || ""}
                       onChange={(e) => setEditForm({ ...editForm, governorate: e.target.value })}
-                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full py-2.5 px-3 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       المديرية *
                     </label>
                     <input
@@ -1046,13 +1054,13 @@ function AgenciesAndBranchesContent() {
                       required
                       value={editForm.district || ""}
                       onChange={(e) => setEditForm({ ...editForm, district: e.target.value })}
-                      className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full py-2.5 px-3 text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     تفاصيل العنوان والموقع
                   </label>
                   <input
@@ -1060,34 +1068,34 @@ function AgenciesAndBranchesContent() {
                     placeholder="شارع تعز، جوار جولة 45"
                     value={editForm.addressDetails || ""}
                     onChange={(e) => setEditForm({ ...editForm, addressDetails: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     رقم الهاتف
                   </label>
                   <input
                     type="text"
                     value={editForm.phoneNumber || ""}
                     onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
-                    className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl py-2.5 px-3 text-xs text-[#163D42] dark:text-[#F1F6F4] font-mono focus:border-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full py-2.5 px-3 text-xs font-mono"
                   />
                 </div>
 
                 {editError && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{editError}</span>
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2.5">
+                <div className="pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={closeEditModal}
-                    className="hw-pill-btn px-4 py-2"
+                    className="hw-dialog-cancel-btn px-4 py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -1113,8 +1121,8 @@ export default function AgenciesAndBranchesPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-10 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#93B4B1]">
-          <Loader2 className="w-7 h-7 animate-spin text-[#147A77]" />
+        <div className="p-10 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#8E9B9D]">
+          <Loader2 className="w-7 h-7 animate-spin text-[#147A77] dark:text-[#178A86]" />
           <span className="text-xs font-medium">جاري التحميل...</span>
         </div>
       }

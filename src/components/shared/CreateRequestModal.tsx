@@ -29,7 +29,7 @@ import {
   CreateServiceRequestCommand,
 } from "@/types/serviceRequests";
 import { useNotification } from "@/context/NotificationContext";
-import { DateInput } from "@/components/ui";
+import { DateInput, ServiceIconTile } from "@/components/ui";
 import { evaluateStoredPhotoValidity } from "@/lib/utils";
 
 interface BranchOption {
@@ -125,6 +125,10 @@ function mapPassportTypeToCode(val?: string | number | null): string {
   if (normalized === "3" || normalized === "Special") return "3";
   return "";
 }
+
+const FIELD_CLASS =
+  "w-full hw-filter-input bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#147A77]";
+const FIELD_LABEL_CLASS = "font-semibold text-[#163D42] dark:text-[#F4F7F7]";
 
 interface CreateRequestModalProps {
   isOpen: boolean;
@@ -660,28 +664,28 @@ export function CreateRequestModal({
     const storedUrl = foundCitizen?.photoUrl?.trim() || "";
 
     return (
-      <div className="md:col-span-2 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 mt-1">
+      <div className="md:col-span-2 p-3.5 bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.06] rounded-xl space-y-2.5 mt-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="font-bold text-slate-700 dark:text-[#E6F1EE] flex items-center gap-1.5 text-xs">
-            <Camera className="w-4 h-4 text-[#0C4A4E]" />
+          <label className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5 text-xs">
+            <Camera className="w-4 h-4 text-[#147A77] dark:text-white" />
             <span>{title}</span>
             {isPhotoRequired ? (
-              <span className="text-rose-600 font-bold">* (مطلوب صورة جديدة)</span>
+              <span className="text-[#C8433E] dark:text-[#FF5A52] font-bold">* (مطلوب صورة جديدة)</span>
             ) : (
-              <span className="font-normal text-[11px] text-slate-500">
+              <span className="font-normal text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                 (اختياري إذا كانت الصورة المحفوظة سارية)
               </span>
             )}
           </label>
 
           {storedPhotoValidity.isKnownValid && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#126B58] border border-emerald-200/80 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25">
               <CheckCircle2 className="w-3 h-3" />
               صورة محفوظة سارية (&lt; 5 سنوات و6 أشهر)
             </span>
           )}
           {storedPhotoValidity.isExpired && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-[#C8433E] border border-rose-200/80 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25">
               <AlertCircle className="w-3 h-3" />
               الصورة المحفوظة منتهية الصلاحية
             </span>
@@ -689,7 +693,7 @@ export function CreateRequestModal({
         </div>
 
         <div className="flex items-start gap-4">
-          <div className="relative w-16 h-20 rounded-lg overflow-hidden border border-slate-300 bg-white flex items-center justify-center shrink-0">
+          <div className="relative w-16 h-20 rounded-xl overflow-hidden border border-[#E2EAE7] dark:border-white/[0.08] bg-white dark:bg-[#192022] flex items-center justify-center shrink-0">
             {hasUploadedNew ? (
               <>
                 <img
@@ -697,7 +701,7 @@ export function CreateRequestModal({
                   alt="الصورة الجديدة"
                   className="w-full h-full object-cover"
                 />
-                <span className="absolute bottom-0 inset-x-0 bg-emerald-700/85 text-[9px] text-center text-white py-0.5 font-bold">
+                <span className="absolute bottom-0 inset-x-0 bg-[#126B58]/90 text-[9px] text-center text-white py-0.5 font-bold">
                   جديدة
                 </span>
               </>
@@ -708,22 +712,22 @@ export function CreateRequestModal({
                   alt="الصورة المحفوظة في السجل"
                   className="w-full h-full object-cover opacity-90"
                 />
-                <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-[9px] text-center text-white py-0.5">
+                <span className="absolute bottom-0 inset-x-0 bg-[#121718]/75 text-[9px] text-center text-white py-0.5">
                   محفوظة
                 </span>
               </>
             ) : (
-              <ImageIcon className="w-6 h-6 text-slate-300" />
+              <ImageIcon className="w-6 h-6 text-[#6D898A] dark:text-[#8E8F90]" />
             )}
           </div>
 
           <div className="space-y-1.5 flex-1">
             {hasUploadedNew ? (
-              <p className="text-[11px] text-emerald-700 font-semibold">
+              <p className="text-[11px] text-[#126B58] dark:text-[#20C373] font-semibold">
                 تم رفع صورة جديدة — سيتم إرفاقها مع الطلب وتحديث تاريخ صلاحية الصورة تلقائياً.
               </p>
             ) : storedPhotoValidity.isKnownValid ? (
-              <p className="text-[11px] text-emerald-700 font-semibold leading-relaxed">
+              <p className="text-[11px] text-[#126B58] dark:text-[#20C373] font-semibold leading-relaxed">
                 الصورة المحفوظة سارية (تحديث:{" "}
                 <span dir="ltr" className="font-mono">
                   {storedPhotoValidity.updatedAtFormatted}
@@ -735,25 +739,25 @@ export function CreateRequestModal({
                 ) — سيتم اعتمادها تلقائياً عند إرسال الطلب دون رفع صورة جديدة.
               </p>
             ) : storedPhotoValidity.isExpired ? (
-              <p className="text-[11px] text-rose-700 font-bold leading-relaxed">
+              <p className="text-[11px] text-[#C8433E] dark:text-[#FF5A52] font-bold leading-relaxed">
                 {storedPhotoValidity.updatedAtFormatted
                   ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${storedPhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر). `
                   : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح. "}
                 يجب رفع صورة شخصية جديدة ومختلفة؛ لن يقبل النظام إعادة استخدام الصورة السابقة.
               </p>
             ) : foundCitizen && !storedPhotoValidity.hasPhoto ? (
-              <p className="text-[11px] text-amber-700 font-semibold leading-relaxed">
+              <p className="text-[11px] text-[#9A762D] dark:text-[#D9B462] font-semibold leading-relaxed">
                 لا توجد صورة شخصية محفوظة ظاهرة في السجل؛ يرجى رفع صورة شخصية حديثة إذا لم تتوفر صورة سارية في القيد المدني.
               </p>
             ) : (
-              <p className="text-[11px] text-slate-600 leading-relaxed">
+              <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] leading-relaxed">
                 تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وبخلاف ذلك يلزم رفع صورة حديثة.
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE] transition-colors">
-                <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] hover:bg-[#E6F1EE] dark:hover:bg-[#283336] rounded-xl text-xs font-bold text-[#2C2C2E] dark:text-white transition-colors">
+                <Upload className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                 <span>
                   {uploadingPhoto ? "جاري الرفع..." : hasUploadedNew ? "تغيير الصورة الجديدة" : uploadLabel}
                 </span>
@@ -769,13 +773,13 @@ export function CreateRequestModal({
                 <button
                   type="button"
                   onClick={() => setPhotoUrl("")}
-                  className="text-[11px] text-rose-600 hover:underline font-semibold"
+                  className="text-[11px] text-[#C8433E] dark:text-[#FF5A52] hover:underline font-semibold cursor-pointer"
                 >
                   إزالة الصورة الجديدة
                 </button>
               )}
             </div>
-            <p className="text-[10px] text-slate-400">{hintText}</p>
+            <p className="text-[10px] text-[#6D898A] dark:text-[#8E8F90]">{hintText}</p>
           </div>
         </div>
       </div>
@@ -790,7 +794,7 @@ export function CreateRequestModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#031F21]/60 backdrop-blur-md"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 hw-dialog-scrim"
         >
           <div className="absolute inset-0" onClick={handleClose} />
           <motion.div
@@ -802,18 +806,19 @@ export function CreateRequestModal({
                 ? { duration: 0.15 }
                 : { type: "spring", stiffness: 340, damping: 28, mass: 0.85 }
             }
-            className="relative z-10 bg-white dark:bg-[#052F31] rounded-xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#E2EAE7] dark:border-[#BFE5DF]/18"
+            className="relative z-10 hw-dialog-surface rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-none dark:border-white/[0.08]"
           >
-            <div className="flex items-center justify-between p-6 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 sticky top-0 bg-white dark:bg-[#052F31] z-10">
+            <div className="flex items-center justify-between p-6 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 sticky top-0 bg-white dark:bg-[#192022] z-10">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#0C4A4E] dark:bg-[#178A86] text-white flex items-center justify-center">
-                  <FilePlus2 className="w-5 h-5" />
+                <div className="relative shrink-0">
+                  <ServiceIconTile icon={FilePlus2} tone="teal" size="md" />
+                  <span className="hw-gold-dot absolute -top-0.5 -right-0.5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                  <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     إنشاء طلب خدمة بالنيابة عن مواطن
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-[#BFE5DF]/70">
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                     تسجيل طلب جديد في النظام
                   </p>
                 </div>
@@ -821,7 +826,8 @@ export function CreateRequestModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
+                aria-label="إغلاق"
+                className="p-1.5 text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -829,22 +835,22 @@ export function CreateRequestModal({
 
         <form onSubmit={handleSubmit} autoComplete="off" className="p-6 space-y-6 text-xs">
           {errorMsg && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2.5 text-rose-800 font-semibold animate-fade-in">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="p-3.5 bg-rose-50/90 dark:bg-[#FF5A52]/12 border border-rose-200/80 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2.5 text-[#C8433E] dark:text-[#FF5A52] font-semibold animate-fade-in">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#C8433E] dark:text-[#FF5A52]" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="space-y-3 p-4 bg-[#f7f9fb] dark:bg-[#07383B]/60 border border-slate-200 dark:border-[#BFE5DF]/15 rounded-xl">
+          <div className="space-y-3 p-4 bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.06] rounded-xl">
             <div className="flex items-center justify-between">
-              <label className="font-bold text-[#052F31] flex items-center gap-1.5">
-                <User className="w-4 h-4 text-[#0C4A4E]" />
+              <label className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                <User className="w-4 h-4 text-[#147A77] dark:text-white" />
                 <span>الرقم الوطني للمواطن</span>
-                <span className="text-rose-500">*</span>
+                <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
               </label>
               {foundCitizen && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#126B58] dark:text-[#20C373] bg-emerald-50 dark:bg-[#20C373]/12 border border-emerald-200/80 dark:border-[#20C373]/25 px-2.5 py-0.5 rounded-full font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   تم التحقق من السجل
                 </span>
               )}
@@ -867,7 +873,7 @@ export function CreateRequestModal({
                     }
                   }}
                   placeholder="أدخل الرقم الوطني للمواطن (11 رقماً)..."
-                  className="w-full bg-white border border-slate-300 rounded-lg pr-4 pl-4 py-2.5 font-mono tabular-nums text-sm text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
+                  className="w-full hw-filter-input bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] rounded-xl px-4 py-2.5 font-mono tabular-nums text-sm text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#147A77]"
                 />
               </div>
 
@@ -875,7 +881,7 @@ export function CreateRequestModal({
                 type="button"
                 onClick={() => handleSearchCitizen()}
                 disabled={searchingCitizen || nationalNumber.length !== 11}
-                className="px-4 py-2.5 bg-[#0C4A4E] hover:bg-[#052F31] text-white rounded-lg font-bold flex items-center gap-1.5 transition-all disabled:opacity-50"
+                className="hw-coral-btn !px-4 !py-2.5 rounded-xl font-bold flex items-center gap-1.5"
               >
                 {searchingCitizen ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -887,10 +893,10 @@ export function CreateRequestModal({
             </div>
 
             {foundCitizen && (
-              <div className="p-3 bg-white dark:bg-[#052F31] border border-emerald-200 dark:border-emerald-700/40 rounded-xl space-y-2.5 animate-fade-in">
+              <div className="p-3 bg-white dark:bg-[#192022] border border-emerald-200/80 dark:border-[#20C373]/30 rounded-xl space-y-2.5 animate-fade-in">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 border border-emerald-200 dark:border-emerald-700/50 flex items-center justify-center font-bold overflow-hidden shrink-0">
+                    <div className="w-11 h-12 rounded-xl bg-emerald-50 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-emerald-200/80 dark:border-[#20C373]/25 flex items-center justify-center font-bold overflow-hidden shrink-0">
                       {cleanCitizenValue(foundCitizen.photoUrl) ? (
                         <img
                           src={filesService.getFullUrl(foundCitizen.photoUrl)}
@@ -898,16 +904,16 @@ export function CreateRequestModal({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <User className="w-5 h-5 text-emerald-600" />
+                        <User className="w-5 h-5" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-slate-800 dark:text-[#F1F6F4] text-sm truncate">
+                      <div className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-sm truncate">
                         {foundCitizen.fullName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#BFE5DF]/75 font-mono tabular-nums">
+                      <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] font-mono tabular-nums">
                         الرقم الوطني: {foundCitizen.nationalNumber} • الحالة:{" "}
-                        <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                        <span className="text-[#126B58] dark:text-[#20C373] font-semibold">
                           {foundCitizen.personStatus === "Deceased" ? "متوفى" : "سجل نشط"}
                         </span>
                       </div>
@@ -915,19 +921,19 @@ export function CreateRequestModal({
                   </div>
 
                   {storedPhotoValidity.isKnownValid && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-[#126B58] border border-emerald-200/80 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25 shrink-0">
                       <CheckCircle2 className="w-3 h-3" />
                       صورة سارية
                     </span>
                   )}
                   {storedPhotoValidity.isExpired && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-rose-50 text-[#C8433E] border border-rose-200/80 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25 shrink-0">
                       <AlertCircle className="w-3 h-3" />
                       صورة منتهية (&gt; 5.5 سنة)
                     </span>
                   )}
                   {isStoredPhotoMissing && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-[#C29B48]/10 text-[#9A762D] border border-[#C29B48]/30 dark:bg-[#D9B462]/12 dark:text-[#D9B462] dark:border-[#D9B462]/25 shrink-0">
                       <AlertCircle className="w-3 h-3" />
                       لا توجد صورة محفوظة
                     </span>
@@ -939,43 +945,43 @@ export function CreateRequestModal({
                   cleanCitizenValue(foundCitizen.governorate) ||
                   cleanCitizenValue(foundCitizen.bloodType) ||
                   cleanCitizenValue(foundCitizen.phoneNumber)) && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-[#BFE5DF]/12 text-[11px]">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 text-[11px]">
                     {cleanCitizenValue(foundCitizen.dateOfBirth) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           تاريخ الميلاد
                         </span>
-                        <span className="font-mono font-semibold text-slate-700 dark:text-[#F1F6F4]" dir="ltr">
+                        <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {formatDate(foundCitizen.dateOfBirth)}
                         </span>
                       </div>
                     )}
                     {cleanCitizenValue(foundCitizen.placeOfBirth) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           محل الميلاد
                         </span>
-                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {foundCitizen.placeOfBirth}
                         </span>
                       </div>
                     )}
                     {cleanCitizenValue(foundCitizen.bloodType) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           فصيلة الدم
                         </span>
-                        <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">
+                        <span className="font-mono font-bold text-[#C8433E] dark:text-[#FF5A52]" dir="ltr">
                           {foundCitizen.bloodType}
                         </span>
                       </div>
                     )}
                     {cleanCitizenValue(foundCitizen.governorate) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           السكن الحالي
                         </span>
-                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {foundCitizen.governorate}
                           {cleanCitizenValue(foundCitizen.district)
                             ? ` - ${foundCitizen.district}`
@@ -985,20 +991,20 @@ export function CreateRequestModal({
                     )}
                     {foundCitizen.maritalStatus && cleanCitizenValue(foundCitizen.maritalStatus) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           الحالة الاجتماعية
                         </span>
-                        <span className="font-semibold text-slate-700 dark:text-[#F1F6F4]">
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {MARITAL_DISPLAY_LABELS[foundCitizen.maritalStatus] || foundCitizen.maritalStatus}
                         </span>
                       </div>
                     )}
                     {cleanCitizenValue(foundCitizen.phoneNumber) && (
                       <div>
-                        <span className="text-slate-400 dark:text-[#BFE5DF]/60 block text-[10px]">
+                        <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                           الهاتف
                         </span>
-                        <span className="font-mono font-semibold text-slate-700 dark:text-[#F1F6F4]" dir="ltr">
+                        <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {foundCitizen.phoneNumber}
                         </span>
                       </div>
@@ -1009,7 +1015,7 @@ export function CreateRequestModal({
             )}
 
             {citizenSearched && !foundCitizen && (
-              <p className="text-[11px] text-amber-700 font-semibold">
+              <p className="text-[11px] text-[#9A762D] dark:text-[#D9B462] font-semibold">
                 لم يتم العثور على سجل سابق بالرقم الوطني، سيتم تسجيل الطلب مباشرة وربطه بهذا الرقم.
               </p>
             )}
@@ -1017,16 +1023,16 @@ export function CreateRequestModal({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="font-bold text-[#41484d] flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-[#0C4A4E]" />
+              <label className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                 <span>نوع الخدمة المطلوبة</span>
-                <span className="text-rose-500">*</span>
+                <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
               </label>
               <select
                 required
                 value={selectedServiceTypeId}
                 onChange={(e) => setSelectedServiceTypeId(e.target.value)}
-                className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
+                className={FIELD_CLASS}
               >
                 <option value="">اختر نوع الخدمة...</option>
                 {serviceTypes.map((st) => (
@@ -1038,16 +1044,16 @@ export function CreateRequestModal({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-bold text-[#41484d] flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#0C4A4E]" />
+              <label className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                 <span>فرع التنفيذ والإصدار</span>
-                <span className="text-rose-500">*</span>
+                <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
               </label>
               <select
                 required
                 value={selectedBranchId}
                 onChange={(e) => setSelectedBranchId(e.target.value)}
-                className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg px-3 py-2 text-xs text-[#191c1e] focus:outline-none focus:border-[#0C4A4E]"
+                className={FIELD_CLASS}
               >
                 <option value="">اختر الفرع المنفذ...</option>
                 {branches.map((b) => (
@@ -1059,10 +1065,10 @@ export function CreateRequestModal({
             </div>
           </div>
 
-          <div className="p-4 border border-slate-200 dark:border-[#BFE5DF]/15 rounded-xl space-y-4 bg-white dark:bg-[#07383B]/45">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#BFE5DF]/12 pb-2">
-              <FileText className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
-              <h4 className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
+          <div className="p-4 border border-[#E2EAE7] dark:border-white/[0.08] rounded-xl space-y-4 bg-white dark:bg-[#192022]">
+            <div className="flex items-center gap-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-2">
+              <FileText className="w-4 h-4 text-[#147A77] dark:text-white" />
+              <h4 className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                 بيانات المعاملة الإضافية ({selectedService?.name || "تفاصيل الخدمة"})
               </h4>
             </div>
@@ -1070,14 +1076,14 @@ export function CreateRequestModal({
             {selectedService?.code === "NATIONAL_ID_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    الحالة الاجتماعية <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    الحالة الاجتماعية <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <select
                     required
                     value={maritalStatus}
                     onChange={(e) => setMaritalStatus(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   >
                     <option value="">اختر الحالة الاجتماعية...</option>
                     <option value="1">أعزب</option>
@@ -1088,35 +1094,35 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">محافظة السكن الحالي</label>
+                  <label className={FIELD_LABEL_CLASS}>محافظة السكن الحالي</label>
                   <input
                     type="text"
                     value={governorate}
                     onChange={(e) => setGovernorate(e.target.value)}
                     placeholder="أدخل المحافظة"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">المديرية</label>
+                  <label className={FIELD_LABEL_CLASS}>المديرية</label>
                   <input
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="أدخل المديرية"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">العنوان الحالي</label>
+                  <label className={FIELD_LABEL_CLASS}>العنوان الحالي</label>
                   <input
                     type="text"
                     value={addressDetails}
                     onChange={(e) => setAddressDetails(e.target.value)}
                     placeholder="الحي، الشارع، رقم المنزل"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
@@ -1131,14 +1137,14 @@ export function CreateRequestModal({
             {selectedService?.code === "PASSPORT_RENEWAL" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    نوع جواز السفر <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    نوع جواز السفر <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <select
                     required
                     value={passportType}
                     onChange={(e) => setPassportType(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   >
                     <option value="">اختر نوع الجواز...</option>
                     <option value="1">جواز سفر عادي</option>
@@ -1148,7 +1154,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
+                  <label className={FIELD_LABEL_CLASS}>
                     رقم الجواز السابق (إن وجد)
                   </label>
                   <input
@@ -1156,7 +1162,7 @@ export function CreateRequestModal({
                     value={previousPassportNumber}
                     onChange={(e) => setPreviousPassportNumber(e.target.value)}
                     placeholder="رقم الجواز السابق"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   />
                 </div>
 
@@ -1171,16 +1177,16 @@ export function CreateRequestModal({
             {selectedService?.code === "FAMILY_CARD_RENEWAL" && (
               <div className="space-y-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
+                  <label className={FIELD_LABEL_CLASS}>
                     رقم البطاقة العائلية السابقة
-                    <span className="text-rose-500">*</span>
+                    <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <input
                     type="text"
                     value={familyNumber}
                     onChange={(e) => setFamilyNumber(e.target.value)}
                     placeholder="رقم البطاقة العائلية"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   />
                 </div>
               </div>
@@ -1189,8 +1195,8 @@ export function CreateRequestModal({
             {selectedService?.code === "BIRTH_CERTIFICATE_REGISTRATION" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    الرقم الوطني للأب <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    الرقم الوطني للأب <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1198,13 +1204,13 @@ export function CreateRequestModal({
                     value={fatherNationalNumber}
                     onChange={(e) => setFatherNationalNumber(e.target.value.replace(/\D/g, ""))}
                     placeholder="11 رقماً"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    الرقم الوطني للأم <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    الرقم الوطني للأم <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1212,43 +1218,44 @@ export function CreateRequestModal({
                     value={motherNationalNumber}
                     onChange={(e) => setMotherNationalNumber(e.target.value.replace(/\D/g, ""))}
                     placeholder="11 رقماً"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    اسم المولود <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    اسم المولود <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <input
                     type="text"
                     value={childFirstName}
                     onChange={(e) => setChildFirstName(e.target.value)}
                     placeholder="الاسم الأول للمولود"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    تاريخ الميلاد <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    تاريخ الميلاد <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <DateInput
                     required
                     value={dateOfBirth}
                     onChange={(val) => setDateOfBirth(val)}
+                    inputClassName="hw-filter-input rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08]"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    جنس المولود <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    جنس المولود <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <select
                     required
                     value={childGender}
                     onChange={(e) => setChildGender(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   >
                     <option value="">اختر الجنس...</option>
                     <option value="1">ذكر</option>
@@ -1257,14 +1264,14 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    فصيلة الدم <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    فصيلة الدم <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <select
                     required
                     value={childBloodGroup}
                     onChange={(e) => setChildBloodGroup(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   >
                     <option value="">اختر فصيلة الدم...</option>
                     <option value="1">O+</option>
@@ -1279,7 +1286,7 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
+                  <label className={FIELD_LABEL_CLASS}>
                     محل الميلاد
                   </label>
                   <input
@@ -1287,19 +1294,19 @@ export function CreateRequestModal({
                     value={placeOfBirth}
                     onChange={(e) => setPlaceOfBirth(e.target.value)}
                     placeholder="أدخل محل الميلاد"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    مستشفى الولادة <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    مستشفى الولادة <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <select
                     required
                     value={hospitalBranchId}
                     onChange={(e) => setHospitalBranchId(e.target.value)}
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   >
                     <option value="">اختر مستشفى الولادة...</option>
                     {hospitalBranches.length > 0 ? (
@@ -1322,29 +1329,29 @@ export function CreateRequestModal({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">محافظة السكن الحالي</label>
+                  <label className={FIELD_LABEL_CLASS}>محافظة السكن الحالي</label>
                   <input
                     type="text"
                     value={governorate}
                     onChange={(e) => setGovernorate(e.target.value)}
                     placeholder="أدخل المحافظة"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">المديرية</label>
+                  <label className={FIELD_LABEL_CLASS}>المديرية</label>
                   <input
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="أدخل المديرية"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1 md:col-span-2">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
+                  <label className={FIELD_LABEL_CLASS}>
                     العنوان الحالي
                   </label>
                   <input
@@ -1352,7 +1359,7 @@ export function CreateRequestModal({
                     value={addressDetails}
                     onChange={(e) => setAddressDetails(e.target.value)}
                     placeholder="الحي، الشارع، رقم المنزل"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
               </div>
@@ -1361,8 +1368,8 @@ export function CreateRequestModal({
             {selectedService?.code === "DEATH_CERTIFICATE_REGISTRATION" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    الرقم الوطني للمتوفى <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    الرقم الوطني للمتوفى <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1370,59 +1377,60 @@ export function CreateRequestModal({
                     value={deceasedNationalNumber}
                     onChange={(e) => setDeceasedNationalNumber(e.target.value.replace(/\D/g, ""))}
                     placeholder="11 رقماً"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs font-mono"
+                    className={`${FIELD_CLASS} font-mono`}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">
-                    تاريخ الوفاة <span className="text-rose-500">*</span>
+                  <label className={FIELD_LABEL_CLASS}>
+                    تاريخ الوفاة <span className="text-[#C8433E] dark:text-[#FF5A52]">*</span>
                   </label>
                   <DateInput
                     required
                     value={deathDate}
                     onChange={(val) => setDeathDate(val)}
+                    inputClassName="hw-filter-input rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08]"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">مكان الوفاة</label>
+                  <label className={FIELD_LABEL_CLASS}>مكان الوفاة</label>
                   <input
                     type="text"
                     value={placeOfDeath}
                     onChange={(e) => setPlaceOfDeath(e.target.value)}
                     placeholder="أدخل مكان الوفاة"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700 dark:text-[#E6F1EE]">سبب الوفاة</label>
+                  <label className={FIELD_LABEL_CLASS}>سبب الوفاة</label>
                   <input
                     type="text"
                     value={causeOfDeath}
                     onChange={(e) => setCauseOfDeath(e.target.value)}
                     placeholder="أدخل سبب الوفاة"
-                    className="w-full bg-[#f7f9fb] border border-slate-300 rounded-lg p-2 text-xs"
+                    className={FIELD_CLASS}
                   />
                 </div>
               </div>
             )}
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#BFE5DF]/80">
-                <FileText className="w-4 h-4 text-[#0C4A4E]" />
+            <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-[#456A6D] dark:text-[#8E9B9D]">
+                <FileText className="w-4 h-4 text-[#147A77] dark:text-white" />
                 <span>مرفق داعم للمعاملة (اختياري):</span>
                 {documentUrl && (
-                  <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                  <span className="inline-flex items-center gap-1 text-[#126B58] dark:text-[#20C373] font-bold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>تم رفع المرفق</span>
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-700 dark:text-[#E6F1EE]">
-                  <Upload className="w-3.5 h-3.5 text-[#0C4A4E]" />
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] hover:bg-[#E6F1EE] dark:hover:bg-[#283336] rounded-xl text-xs font-bold text-[#2C2C2E] dark:text-white transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                   <span>{uploadingDoc ? "جاري الرفع..." : documentUrl ? "تغيير المرفق" : "رفع مستند / PDF"}</span>
                   <input
                     type="file"
@@ -1436,7 +1444,7 @@ export function CreateRequestModal({
                   <button
                     type="button"
                     onClick={() => setDocumentUrl("")}
-                    className="text-rose-600 hover:underline text-[11px]"
+                    className="text-[#C8433E] dark:text-[#FF5A52] hover:underline text-[11px] font-semibold cursor-pointer"
                   >
                     إزالة
                   </button>
@@ -1445,12 +1453,12 @@ export function CreateRequestModal({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-[#BFE5DF]/12 flex items-center justify-between gap-3">
+          <div className="pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="px-4 py-2 border border-slate-300 dark:border-[#BFE5DF]/20 text-slate-600 dark:text-[#BFE5DF] rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-[#07383B] transition-colors cursor-pointer"
+              className="hw-dialog-cancel-btn px-4 py-2 rounded-xl font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               إلغاء
             </button>
@@ -1458,7 +1466,7 @@ export function CreateRequestModal({
             <button
               type="submit"
               disabled={submitting || loadingInitial}
-              className="px-6 py-2.5 bg-[#052F31] hover:bg-[#0C4A4E] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white rounded-lg font-bold flex items-center gap-2 transition-colors active:scale-98 disabled:opacity-50 cursor-pointer"
+              className="hw-coral-btn !px-6 !py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-pointer"
             >
               {submitting ? (
                 <>
@@ -1467,7 +1475,7 @@ export function CreateRequestModal({
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-white" />
                   <span>إرسال الطلب</span>
                 </>
               )}

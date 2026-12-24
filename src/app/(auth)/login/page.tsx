@@ -26,6 +26,7 @@ import {
   Fingerprint,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
+import { ServiceIconTile, type DuotoneTone } from "@/components/ui/duotone-icon";
 import { BentoCard, StaggerGrid, StaggerItem } from "@/components/motion";
 import { useAuth } from "@/context/AuthContext";
 import type { AgencyType, RoleType } from "@/context/AuthContext";
@@ -99,36 +100,32 @@ function getJobTitleForRoleAndAgency(role: ActiveRoleType, agency: AgencyType): 
 const AGENCY_ITEMS: ReadonlyArray<{
   key: Exclude<AgencyType, "وزارة الداخلية">;
   subtitle: string;
-  icon: React.ReactNode;
-  badgeClass: string;
+  icon: typeof BadgeAlert;
+  tone: DuotoneTone;
 }> = [
   {
     key: "الأحوال المدنية",
     subtitle: "الهوية الوطنية والسجل المدني والوثائق",
-    icon: <BadgeAlert className="w-6 h-6" />,
-    badgeClass:
-      "bg-[#E6F1EE] text-[#0C4A4E] border-[#BFE5DF] dark:bg-[#147A77]/25 dark:text-[#BFE5DF] dark:border-[#BFE5DF]/20",
+    icon: BadgeAlert,
+    tone: "teal",
   },
   {
     key: "الجوازات",
     subtitle: "الهجرة والجوازات وتدقيق وثائق السفر",
-    icon: <Plane className="w-6 h-6" />,
-    badgeClass:
-      "bg-[#E6F1EE] text-[#147A77] border-[#BFE5DF] dark:bg-[#178A86]/25 dark:text-[#BFE5DF] dark:border-[#BFE5DF]/20",
+    icon: Plane,
+    tone: "teal",
   },
   {
     key: "المرور",
     subtitle: "رخص القيادة والمركبات والمخالفات المرورية",
-    icon: <Car className="w-6 h-6" />,
-    badgeClass:
-      "bg-[#FFF3D8] text-[#9A762D] border-[#FCE1A8] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/25",
+    icon: Car,
+    tone: "gold",
   },
   {
     key: "المستشفيات",
     subtitle: "بلاغات الولادة والوفاة والسجل الصحي",
-    icon: <HeartPulse className="w-6 h-6" />,
-    badgeClass:
-      "bg-[#EAF4FB] text-[#437CA4] border-[#BCE0F7] dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/25",
+    icon: HeartPulse,
+    tone: "info",
   },
 ];
 
@@ -183,17 +180,17 @@ export default function LoginPage() {
     SUPER_ADMIN: {
       label: "المشرف العام",
       shortDesc: "القيادة المركزية وإدارة المنظومة الوطنية",
-      indicatorColor: "bg-[#0C4A4E] dark:bg-[#BFE5DF]",
+      indicatorColor: "bg-[#C29B48] dark:bg-[#D9B462]",
     },
     ADMIN: {
       label: "أدمن",
       shortDesc: "إدارة الفرع والرقابة على الموظفين والطلبات",
-      indicatorColor: "bg-[#147A77]",
+      indicatorColor: "bg-[#147A77] dark:bg-[#178A86]",
     },
     EMPLOYEE: {
       label: "موظف",
       shortDesc: "معالجة الطلبات وإصدار واعتماد الوثائق",
-      indicatorColor: "bg-[#BFE5DF]",
+      indicatorColor: "bg-[#6D898A] dark:bg-[#8E9B9D]",
     },
   };
 
@@ -550,9 +547,9 @@ export default function LoginPage() {
   return (
     <div className="hw-canvas min-h-screen flex flex-col items-center justify-center font-arabic p-4 sm:p-6 md:p-10 relative overflow-x-hidden">
       <div className="w-full max-w-5xl flex items-center justify-between gap-3 mb-5 z-20">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#052F31] border border-[#E2EAE7] dark:border-[#BFE5DF]/18">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] sm:text-xs font-bold text-[#163D42] dark:text-[#F1F6F4]">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+          <span className="w-2 h-2 rounded-full bg-[#126B58] dark:bg-[#20C373] animate-pulse" />
+          <span className="text-[11px] sm:text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
             بوابة هويتي الموحدة
           </span>
         </div>
@@ -566,9 +563,9 @@ export default function LoginPage() {
             className="hw-pill-btn !p-2.5"
           >
             {theme === "dark" ? (
-              <Sun className="w-4 h-4 text-amber-300" />
+              <Sun className="w-4 h-4 text-[#D9B462]" />
             ) : (
-              <Moon className="w-4 h-4 text-[#0C4A4E]" />
+              <Moon className="w-4 h-4 text-[#2C2C2E]" />
             )}
           </button>
 
@@ -583,7 +580,7 @@ export default function LoginPage() {
                 <span className={`w-2.5 h-2.5 rounded-full ${roleConfig[role].indicatorColor}`} />
                 <span className="text-xs sm:text-sm font-semibold">{roleConfig[role].label}</span>
                 <ChevronDown
-                  className={`w-4 h-4 text-[#6D898A] dark:text-[#BFE5DF]/70 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-[#2C2C2E] dark:text-white transition-transform duration-200 ${
                     isRoleMenuOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -596,7 +593,7 @@ export default function LoginPage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
                     transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                    className="absolute top-full mt-2 left-0 w-48 hw-glass-card !rounded-xl shadow-xl overflow-hidden py-1.5 z-30 bg-white dark:bg-[#052F31]"
+                    className="hw-dialog-surface absolute top-full mt-2 left-0 w-48 !rounded-xl border border-[#E2EAE7] dark:border-white/[0.08] shadow-none overflow-hidden py-1.5 z-30"
                   >
                     {(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"] as const).map((rKey) => {
                       const active = role === rKey;
@@ -607,8 +604,8 @@ export default function LoginPage() {
                           onClick={() => handleRoleSelect(rKey)}
                           className={`w-full text-right px-4 py-2.5 text-sm flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
                             active
-                              ? "bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#052F31] dark:text-white font-bold"
-                              : "text-[#163D42] dark:text-[#F1F6F4] hover:bg-[#F1F6F4] dark:hover:bg-[#07383B]"
+                              ? "bg-[#F0F5F4] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-white font-bold"
+                              : "text-[#163D42] dark:text-[#F4F7F7] hover:bg-[#F0F5F4] dark:hover:bg-[#283336]"
                           }`}
                         >
                           <span className="flex items-center gap-2.5">
@@ -617,7 +614,7 @@ export default function LoginPage() {
                             />
                             <span>{roleConfig[rKey].label}</span>
                           </span>
-                          {active && <CheckCircle2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />}
+                          {active && <CheckCircle2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#178A86]" />}
                         </button>
                       );
                     })}
@@ -634,16 +631,17 @@ export default function LoginPage() {
           <StaggerItem className="hidden lg:block lg:col-span-5">
             <BentoCard
               variant="hero"
+              goldAccent
               className="h-full rounded-xl p-8 flex flex-col justify-between gap-6"
             >
               <div>
                 <div className="flex items-center gap-3.5 mb-6">
-                  <HwyatiLogo size={54} showText={false} iconClassName="text-[#BFE5DF]" />
+                  <HwyatiLogo size={54} showText={false} iconClassName="text-[#E6F1EE]" />
                   <div>
                     <h2 className="text-xl font-extrabold text-white tracking-tight">
                       منظومة هويتي
                     </h2>
-                    <p className="text-xs text-[#BFE5DF]/85 font-latin font-medium mt-0.5">
+                    <p className="text-xs text-[#BFE5DF]/80 dark:text-[#8E9B9D] font-latin font-medium mt-0.5">
                       Hawiyati National Portal
                     </p>
                   </div>
@@ -652,7 +650,7 @@ export default function LoginPage() {
                 <h3 className="text-2xl font-black text-white leading-snug">
                   بوابة القطاعات الحكومية
                 </h3>
-                <p className="text-xs text-[#BFE5DF]/80 leading-relaxed mt-2.5">
+                <p className="text-xs text-[#BFE5DF]/80 dark:text-[#8E9B9D] leading-relaxed mt-2.5">
                   إدارة السجل المدني، الجوازات، المرور، والسجلات الصحية.
                 </p>
               </div>
@@ -665,40 +663,46 @@ export default function LoginPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-                    className="rounded-xl bg-white/8 border border-[#BFE5DF]/18 p-4"
+                    className="rounded-xl bg-white/[0.06] dark:bg-[#212A2D] border border-white/[0.1] dark:border-white/[0.08] p-4"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-[11px] font-semibold text-[#BFE5DF]/75">
+                      <span className="text-[11px] font-semibold text-[#BFE5DF]/75 dark:text-[#8E9B9D]">
                         الجلسة المحددة حالياً
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#BFE5DF]/15 text-[#BFE5DF] border border-[#BFE5DF]/20">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold ${
+                          role === "SUPER_ADMIN"
+                            ? "hw-gold-badge"
+                            : "bg-white/10 dark:bg-[#283336] text-white border border-white/15"
+                        }`}
+                      >
                         <span className={`w-1.5 h-1.5 rounded-full ${roleConfig[role].indicatorColor}`} />
                         {roleConfig[role].label}
                       </span>
                     </div>
                     <p className="text-sm font-bold text-white">{agency}</p>
-                    <p className="text-[11px] text-[#BFE5DF]/75 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-[#BFE5DF]/75 dark:text-[#8E9B9D] mt-1 leading-relaxed">
                       {roleConfig[role].shortDesc}
                     </p>
                   </motion.div>
                 </AnimatePresence>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-white/6 border border-[#BFE5DF]/12 p-3">
-                    <Fingerprint className="w-4 h-4 text-[#BFE5DF] mb-1.5" />
+                  <div className="rounded-xl bg-white/[0.06] dark:bg-[#212A2D] border border-white/[0.1] dark:border-white/[0.08] p-3">
+                    <Fingerprint className="w-4 h-4 text-[#BFE5DF] dark:text-[#178A86] mb-1.5" />
                     <p className="text-[11px] font-bold text-white">تحقق الأجهزة</p>
-                    <p className="text-[10px] text-[#BFE5DF]/70 mt-0.5">رمز OTP للأجهزة الجديدة</p>
+                    <p className="text-[10px] text-[#BFE5DF]/70 dark:text-[#8E9B9D] mt-0.5">رمز OTP للأجهزة الجديدة</p>
                   </div>
-                  <div className="rounded-xl bg-white/6 border border-[#BFE5DF]/12 p-3">
-                    <Shield className="w-4 h-4 text-[#BFE5DF] mb-1.5" />
+                  <div className="rounded-xl bg-white/[0.06] dark:bg-[#212A2D] border border-white/[0.1] dark:border-white/[0.08] p-3">
+                    <Shield className="w-4 h-4 text-[#BFE5DF] dark:text-[#178A86] mb-1.5" />
                     <p className="text-[11px] font-bold text-white">حماية الصلاحيات</p>
-                    <p className="text-[10px] text-[#BFE5DF]/70 mt-0.5">تطابق الرتبة والجهة</p>
+                    <p className="text-[10px] text-[#BFE5DF]/70 dark:text-[#8E9B9D] mt-0.5">تطابق الرتبة والجهة</p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#BFE5DF]/14 flex items-center gap-2 text-[11px] text-[#BFE5DF]/80">
-                <ShieldCheck className="w-4 h-4 text-[#BFE5DF] shrink-0" />
+              <div className="pt-4 border-t border-white/10 dark:border-[#8E8F90]/12 flex items-center gap-2 text-[11px] text-[#BFE5DF]/80 dark:text-[#8E9B9D]">
+                <ShieldCheck className="w-4 h-4 text-[#D9B462] shrink-0" />
                 <span>الجمهورية اليمنية • مركز الرقابة والتوثيق الوطني</span>
               </div>
             </BentoCard>
@@ -716,10 +720,10 @@ export default function LoginPage() {
                   <div className="lg:hidden mb-3.5">
                     <HwyatiLogo size={58} showText={false} />
                   </div>
-                  <h1 className="text-2xl sm:text-[1.65rem] font-black text-[#0C4A4E] dark:text-[#F1F6F4] tracking-tight font-latin">
+                  <h1 className="text-2xl sm:text-[1.65rem] font-black text-[#0C4A4E] dark:text-[#F4F7F7] tracking-tight font-latin">
                     Hawiyati
                   </h1>
-                  <p className="text-sm text-[#456A6D] dark:text-[#BFE5DF]/80 mt-1 font-medium">
+                  <p className="text-sm text-[#456A6D] dark:text-[#8E9B9D] mt-1 font-medium">
                     {step === "credentials"
                       ? "بوابة تسجيل الدخول الموحدة"
                       : "التحقق من الجهاز الجديد"}
@@ -730,7 +734,7 @@ export default function LoginPage() {
                   <div
                     role="tablist"
                     aria-label="اختيار الرتبة الوظيفية"
-                    className="hw-glass-subtle p-1.5 rounded-xl grid grid-cols-3 gap-1.5 mb-5"
+                    className="hw-segmented w-full grid grid-cols-3 gap-1 mb-5"
                   >
                     {(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"] as const).map((rKey) => {
                       const active = role === rKey;
@@ -740,28 +744,16 @@ export default function LoginPage() {
                           type="button"
                           role="tab"
                           aria-selected={active}
+                          data-active={active ? "true" : "false"}
                           onClick={() => handleRoleSelect(rKey)}
-                          className={`relative py-2 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer z-10 ${
-                            active
-                              ? "text-white"
-                              : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#052F31] dark:hover:text-white"
-                          }`}
+                          className="hw-pill-btn w-full !py-2 !px-2.5 !text-xs"
                         >
-                          {active && (
-                            <motion.span
-                              layoutId="loginRolePill"
-                              transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                              className="absolute inset-0 rounded-lg bg-[#0C4A4E] dark:bg-[#147A77] -z-10"
-                            />
-                          )}
-                          <span className="inline-flex items-center justify-center gap-1.5">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                active ? "bg-[#BFE5DF]" : roleConfig[rKey].indicatorColor
-                              }`}
-                            />
-                            <span>{roleConfig[rKey].label}</span>
-                          </span>
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              active ? "bg-[#C29B48] dark:bg-[#D9B462]" : roleConfig[rKey].indicatorColor
+                            }`}
+                          />
+                          <span>{roleConfig[rKey].label}</span>
                         </button>
                       );
                     })}
@@ -776,7 +768,7 @@ export default function LoginPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
                       transition={{ duration: 0.2 }}
-                      className="mb-4 p-3.5 rounded-xl bg-[#FFF0E7] dark:bg-rose-950/45 border border-[#FACDC0] dark:border-rose-700/50 text-xs font-medium text-[#B76648] dark:text-rose-200 leading-relaxed"
+                      className="mb-4 p-3.5 rounded-xl bg-[#FFF0E7] dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/25 text-xs font-medium text-[#C8433E] dark:text-[#FF5A52] leading-relaxed"
                     >
                       {errorMessage}
                     </motion.div>
@@ -789,9 +781,9 @@ export default function LoginPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
                       transition={{ duration: 0.2 }}
-                      className="mb-4 p-3.5 rounded-xl bg-[#E5F7EE] dark:bg-[#126B58]/30 border border-[#A8E2C7] dark:border-[#126B58]/70 text-xs font-medium text-[#126B58] dark:text-[#BFE5DF] flex items-start gap-2 leading-relaxed"
+                      className="mb-4 p-3.5 rounded-xl bg-[#E5F7EE] dark:bg-[#20C373]/12 border border-[#126B58]/25 dark:border-[#20C373]/25 text-xs font-medium text-[#126B58] dark:text-[#20C373] flex items-start gap-2 leading-relaxed"
                     >
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#126B58] dark:text-[#BFE5DF]" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#126B58] dark:text-[#20C373]" />
                       <span>{successMessage}</span>
                     </motion.div>
                   )}
@@ -811,34 +803,33 @@ export default function LoginPage() {
                     >
                       {role === "SUPER_ADMIN" ? (
                         <div>
-                          <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5">
+                          <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                             الجهة الحكومية
                           </label>
-                          <div className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/18 rounded-xl py-3 px-4 flex items-center justify-between gap-2.5 text-[#163D42] dark:text-[#F1F6F4]">
+                          <div className="w-full bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] rounded-xl py-3 px-4 flex items-center justify-between gap-2.5 text-[#163D42] dark:text-[#F4F7F7]">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-lg bg-[#E6F1EE] dark:bg-[#0C4A4E] flex items-center justify-center">
-                                <Shield className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
-                              </div>
+                              <ServiceIconTile icon={Shield} size="sm" tone="gold" />
                               <span className="text-sm font-bold">وزارة الداخلية</span>
                             </div>
-                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#147A77] dark:text-[#BFE5DF]">
-                              إشراف عام
+                            <span className="hw-gold-badge">
+                              <span className="hw-gold-dot" aria-hidden="true" />
+                              <span>إشراف عام</span>
                             </span>
                           </div>
                         </div>
                       ) : (
                         <div>
-                          <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5">
+                          <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                             الجهة الحكومية
                           </label>
                           <button
                             type="button"
                             onClick={() => setIsAgencyOverlayOpen(true)}
-                            className="w-full relative cursor-pointer group text-right bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 px-4 pe-12 ps-10 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] hover:border-[#147A77] dark:hover:border-[#BFE5DF]/40 flex items-center"
+                            className="hw-filter-input relative cursor-pointer group text-right !py-3 !px-4 !pe-12 !ps-10 text-sm font-semibold flex items-center hover:border-[#147A77] dark:hover:border-white/25"
                           >
                             <span className="truncate">{agency || "اختر الجهة"}</span>
-                            <Building2 className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none" />
-                            <ChevronDown className="w-4 h-4 absolute start-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none group-hover:translate-y-[-40%] transition-transform" />
+                            <Building2 className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#8E9B9D] pointer-events-none" />
+                            <ChevronDown className="w-4 h-4 absolute start-4 top-1/2 -translate-y-1/2 text-[#2C2C2E] dark:text-white pointer-events-none group-hover:translate-y-[-40%] transition-transform" />
                           </button>
                         </div>
                       )}
@@ -846,7 +837,7 @@ export default function LoginPage() {
                       <div>
                         <label
                           htmlFor="nationalNumber"
-                          className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5"
+                          className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5"
                         >
                           رقم الهوية الوطنية
                         </label>
@@ -860,16 +851,16 @@ export default function LoginPage() {
                             value={identifier}
                             onChange={(e) => setIdentifier(e.target.value)}
                             placeholder="أدخل رقم الهوية"
-                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 px-4 pe-12 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm tabular-nums text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
+                            className="hw-filter-input !py-3 !px-4 !pe-12 text-sm tabular-nums"
                           />
-                          <User className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none" />
+                          <User className="w-5 h-5 absolute end-4 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#8E9B9D] pointer-events-none" />
                         </div>
                       </div>
 
                       <div>
                         <label
                           htmlFor="password"
-                          className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5"
+                          className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5"
                         >
                           كلمة المرور
                         </label>
@@ -883,7 +874,7 @@ export default function LoginPage() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/20 rounded-xl py-3 ps-4 pe-20 focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder-[#6D898A]/65 dark:placeholder-[#93B4B1]/60"
+                            className="hw-filter-input !py-3 !ps-4 !pe-20 text-sm"
                           />
                           <div className="absolute end-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                             <button
@@ -892,7 +883,7 @@ export default function LoginPage() {
                               aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                               aria-pressed={showPassword}
                               title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                              className="p-1 rounded-lg text-[#6D898A] dark:text-[#BFE5DF]/80 hover:text-[#0C4A4E] dark:hover:text-white hover:bg-[#E7EEEB]/70 dark:hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#178A86]/40 transition-colors cursor-pointer"
+                              className="p-1 rounded-lg text-[#2C2C2E] dark:text-white hover:bg-[#E2EAE7]/60 dark:hover:bg-[#283336] focus:outline-none focus:ring-2 focus:ring-[#178A86]/40 transition-colors cursor-pointer"
                             >
                               {showPassword ? (
                                 <EyeOff className="w-4 h-4" />
@@ -901,11 +892,11 @@ export default function LoginPage() {
                               )}
                             </button>
                             <span
-                              className="h-4 w-px bg-[#D7E3DF] dark:bg-[#BFE5DF]/20"
+                              className="h-4 w-px bg-[#EAEAEA] dark:bg-[#8E8F90]/20"
                               aria-hidden="true"
                             />
                             <Lock
-                              className="w-5 h-5 text-[#6D898A] dark:text-[#BFE5DF]/70 pointer-events-none"
+                              className="w-5 h-5 text-[#6D898A] dark:text-[#8E9B9D] pointer-events-none"
                               aria-hidden="true"
                             />
                           </div>
@@ -923,7 +914,7 @@ export default function LoginPage() {
                                 confirmText: "حسناً",
                               });
                             }}
-                            className="text-xs font-medium text-[#147A77] dark:text-[#BFE5DF] hover:text-[#0C4A4E] dark:hover:text-white transition-colors"
+                            className="text-xs font-medium text-[#147A77] dark:text-[#8E9B9D] hover:text-[#0C4A4E] dark:hover:text-white transition-colors"
                           >
                             نسيت كلمة المرور؟
                           </a>
@@ -962,16 +953,14 @@ export default function LoginPage() {
                       className="space-y-5"
                     >
                       <div className="text-center">
-                        <div className="w-14 h-14 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E] border border-[#BFE5DF] dark:border-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] mx-auto flex items-center justify-center mb-3">
-                          <KeyRound className="w-7 h-7" />
-                        </div>
-                        <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#BFE5DF]/80 leading-relaxed max-w-sm mx-auto">
+                        <ServiceIconTile icon={KeyRound} tone="teal" size="lg" className="mx-auto mb-3" />
+                        <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#8E9B9D] leading-relaxed max-w-sm mx-auto">
                           أدخل رمز التحقق المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.
                         </p>
                       </div>
 
                       <div>
-                        <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F1F6F4] mb-1.5">
+                        <label className="block text-xs sm:text-sm font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                           رمز التحقق (6 أرقام)
                         </label>
                         <input
@@ -983,7 +972,7 @@ export default function LoginPage() {
                           value={otpCode}
                           onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                           placeholder="000000"
-                          className="w-full bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/25 rounded-xl py-3.5 px-4 text-center text-2xl font-mono tabular-nums font-bold tracking-[0.45em] focus:outline-none focus:border-[#178A86] focus:ring-2 focus:ring-[#178A86]/20 transition-all text-[#163D42] dark:text-[#F1F6F4]"
+                          className="hw-filter-input !py-3.5 !px-4 text-center text-2xl font-mono tabular-nums font-bold tracking-[0.45em]"
                         />
                       </div>
 
@@ -1024,8 +1013,8 @@ export default function LoginPage() {
                 </AnimatePresence>
               </div>
 
-              <div className="bg-[#F1F6F4]/75 dark:bg-[#042426]/65 py-4 px-6 sm:px-8 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-center gap-2 text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
-                <ShieldCheck className="w-4 h-4 text-[#126B58] dark:text-[#BFE5DF] shrink-0" />
+              <div className="bg-[#F0F5F4]/80 dark:bg-[#212A2D]/70 py-4 px-6 sm:px-8 border-t border-[#EAEAEA]/60 dark:border-[#8E8F90]/12 flex items-center justify-center gap-2 text-xs text-[#456A6D] dark:text-[#8E9B9D]">
+                <ShieldCheck className="w-4 h-4 text-[#C29B48] dark:text-[#D9B462] shrink-0" />
                 <p className="text-center">
                   هذه البوابة تخضع لإشراف ورقابة الجهات الحكومية المختصة.
                 </p>
@@ -1045,7 +1034,7 @@ export default function LoginPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/55 backdrop-blur-md"
+            className="hw-dialog-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
           >
             <div
               className="absolute inset-0"
@@ -1061,7 +1050,7 @@ export default function LoginPage() {
                   ? { duration: 0.15 }
                   : { type: "spring", stiffness: 360, damping: 28, mass: 0.85 }
               }
-              className="hw-glass-card bg-white dark:bg-[#052F31] rounded-xl w-full max-w-2xl p-6 sm:p-8 relative shadow-2xl z-10 overflow-hidden"
+              className="hw-dialog-surface w-full max-w-2xl p-6 sm:p-8 relative z-10 overflow-hidden"
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-[#0C4A4E] dark:bg-[#178A86]" />
 
@@ -1069,7 +1058,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setIsAgencyOverlayOpen(false)}
                 aria-label="إغلاق"
-                className="absolute top-5 left-5 text-[#6D898A] dark:text-[#BFE5DF]/75 hover:text-[#163D42] dark:hover:text-white p-2 rounded-full hover:bg-[#F1F6F4] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="absolute top-5 left-5 text-[#2C2C2E] dark:text-white p-2 rounded-lg hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1077,14 +1066,14 @@ export default function LoginPage() {
               <div className="text-center mb-7 pt-1">
                 <h2
                   id="agency-modal-title"
-                  className="text-xl sm:text-2xl font-black text-[#0C4A4E] dark:text-[#F1F6F4]"
+                  className="text-xl sm:text-2xl font-black text-[#163D42] dark:text-[#F4F7F7]"
                 >
                   اختيار الجهة الحكومية
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {AGENCY_ITEMS.map(({ key, subtitle, icon, badgeClass }) => {
+                {AGENCY_ITEMS.map(({ key, subtitle, icon: Icon, tone }) => {
                   const isSelected = agency === key;
                   return (
                     <BentoCard
@@ -1093,8 +1082,8 @@ export default function LoginPage() {
                       interactive
                       className={`!rounded-xl transition-colors ${
                         isSelected
-                          ? "ring-2 ring-[#178A86] bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 border-[#178A86]/50"
-                          : "bg-white dark:bg-[#07383B]"
+                          ? "ring-2 ring-[#147A77] dark:ring-[#178A86] bg-[#F0F5F4] dark:bg-[#283336] border-[#147A77]/40 dark:border-[#178A86]/50"
+                          : "bg-white dark:bg-[#212A2D]"
                       }`}
                     >
                       <button
@@ -1102,21 +1091,17 @@ export default function LoginPage() {
                         onClick={() => handleAgencySelect(key as AgencyType)}
                         className="w-full p-5 flex items-center sm:flex-col sm:text-center gap-4 sm:gap-3 cursor-pointer focus:outline-none rounded-xl text-right"
                       >
-                        <div
-                          className={`w-12 h-12 shrink-0 rounded-xl border ${badgeClass} flex items-center justify-center`}
-                        >
-                          {icon}
-                        </div>
+                        <ServiceIconTile icon={Icon} tone={tone} size="lg" />
                         <div className="flex-1 sm:flex-initial">
                           <div className="flex items-center sm:justify-center gap-2">
-                            <span className="text-base font-extrabold text-[#163D42] dark:text-[#F1F6F4]">
+                            <span className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                               {key}
                             </span>
                             {isSelected && (
-                              <CheckCircle2 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+                              <CheckCircle2 className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
                             )}
                           </div>
-                          <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 mt-1 leading-relaxed">
+                          <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] mt-1 leading-relaxed">
                             {subtitle}
                           </p>
                         </div>
@@ -1130,7 +1115,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setIsAgencyOverlayOpen(false)}
-                  className="hw-pill-btn !text-xs !px-6 !py-2"
+                  className="hw-dialog-cancel-btn !text-xs !px-6 !py-2"
                 >
                   إلغاء
                 </button>

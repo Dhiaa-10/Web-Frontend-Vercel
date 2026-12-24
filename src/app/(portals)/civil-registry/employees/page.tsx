@@ -235,7 +235,7 @@ export default function CivilRegistryEmployeesPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77]" />
+              <span className="hw-gold-dot" />
               <span>إدارة كادر الفرع والصلاحيات</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
@@ -282,22 +282,22 @@ export default function CivilRegistryEmployeesPage() {
             exit={{ opacity: 0, y: -6 }}
             className={`p-4 rounded-xl border text-xs flex items-center justify-between ${
               feedback.type === "success"
-                ? "bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-700/40 text-emerald-800 dark:text-emerald-200"
-                : "bg-rose-50/90 dark:bg-rose-950/50 border-rose-200 dark:border-rose-700/40 text-rose-800 dark:text-rose-200"
+                ? "bg-emerald-500/10 dark:bg-[#20C373]/12 border-emerald-500/20 dark:border-[#20C373]/25 text-[#126B58] dark:text-[#20C373]"
+                : "bg-rose-500/10 dark:bg-[#FF5A52]/12 border-rose-500/20 dark:border-[#FF5A52]/25 text-[#C8433E] dark:text-[#FF5A52]"
             }`}
           >
             <div className="flex items-center gap-2">
               {feedback.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
               )}
               <span className="font-semibold">{feedback.message}</span>
             </div>
             <button
               type="button"
               onClick={() => setFeedback(null)}
-              className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-full cursor-pointer"
+              className="p-1 hover:bg-[#0C4A4E]/8 dark:hover:bg-white/10 rounded-full text-[#2C2C2E] dark:text-white cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -307,11 +307,12 @@ export default function CivilRegistryEmployeesPage() {
 
       <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <StaggerItem className="lg:col-span-5">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
-            <span className="text-sm text-[#456A6D] dark:text-[#BFE5DF]/85 font-bold">
-              إجمالي كادر الفرع
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between shadow-none hw-gold-accent-line dark:border-white/[0.08]">
+            <span className="text-sm text-[#456A6D] dark:text-[#8E9B9D] font-bold flex items-center gap-2">
+              <span className="hw-gold-dot" />
+              <span>إجمالي كادر الفرع</span>
             </span>
-            <div className="text-4xl font-black text-[#163D42] dark:text-white mt-2 tabular-nums">
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
               <AnimatedCounter value={employees.length} locale="en-US" suffix=" موظفاً" />
             </div>
           </BentoCard>
@@ -319,33 +320,33 @@ export default function CivilRegistryEmployeesPage() {
 
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 الموظفون في الخدمة
               </span>
-              <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-2 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#126B58] dark:text-[#20C373] mt-2 tabular-nums">
                 <AnimatedCounter value={activeCount} locale="en-US" suffix=" نشط" />
               </div>
             </BentoCard>
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 حسابات موقوفة مؤقتاً
               </span>
-              <div className="text-2xl font-extrabold text-rose-700 dark:text-rose-300 mt-2 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#C8433E] dark:text-[#FF5A52] mt-2 tabular-nums">
                 <AnimatedCounter value={suspendedCount} locale="en-US" suffix=" موقوف" />
               </div>
             </BentoCard>
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 نسبة الجاهزية التشغيلية
               </span>
-              <div className="text-2xl font-extrabold text-[#163D42] dark:text-white mt-2 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
                 <AnimatedCounter value={readinessPct} suffix="%" />
               </div>
             </BentoCard>
@@ -353,18 +354,18 @@ export default function CivilRegistryEmployeesPage() {
         </div>
       </StaggerGrid>
 
-      <BentoCard className="p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none">
+      <BentoCard className="hw-filter-bar p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none dark:border-white/[0.08]">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A] dark:text-[#BFE5DF]/60" />
+          <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#2C2C2E] dark:text-white opacity-70 pointer-events-none" />
           <input
             type="text"
             placeholder="البحث بالاسم أو الرقم الوظيفي أو الوطني..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-3 pr-10 py-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]"
+            className="hw-filter-input w-full !pl-3 !pr-10 text-xs"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+        <div className="hw-segmented flex-wrap w-full md:w-auto">
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
@@ -410,7 +411,7 @@ export default function CivilRegistryEmployeesPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center">
-                    <div className="flex flex-col items-center gap-2 text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <div className="flex flex-col items-center gap-2 text-[#6D898A] dark:text-[#8E9B9D]">
                       <RefreshCw className="w-5 h-5 animate-spin text-[#147A77]" />
                       <span className="text-xs">جاري تحميل بيانات الموظفين...</span>
                     </div>
@@ -418,7 +419,7 @@ export default function CivilRegistryEmployeesPage() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#BFE5DF]/70 text-xs">
+                  <td colSpan={7} className="py-12 text-center text-[#6D898A] dark:text-[#8E9B9D] text-xs">
                     {employees.length === 0
                       ? "لا يوجد موظفون في هذا الفرع حتى الآن."
                       : "لا يوجد موظفون يطابقون معايير البحث."}
@@ -427,35 +428,35 @@ export default function CivilRegistryEmployeesPage() {
               ) : (
                 filtered.map((emp) => (
                   <tr key={emp.id}>
-                    <td className="py-3.5 px-5 font-bold text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-5 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#147A77] text-white flex items-center justify-center font-bold text-xs shrink-0 border border-[#BFE5DF]/25">
+                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#212A2D] text-white flex items-center justify-center font-bold text-xs shrink-0 border border-white/15">
                           {emp.fullName.slice(0, 2)}
                         </div>
                         <div>
                           <div>{emp.fullName}</div>
-                          <div className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-normal">
+                          <div className="text-[10px] text-[#6D898A] dark:text-[#8E8F90] font-normal">
                             {emp.branchName || branchName}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#7FD8D1]">
                       {emp.employeeNumber}
                     </td>
-                    <td className="py-3.5 px-5 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-5 font-mono tabular-nums text-[#456A6D] dark:text-[#8E9B9D]">
                       {emp.nationalNumber}
                     </td>
-                    <td className="py-3.5 px-5 font-medium text-[#163D42] dark:text-[#E6F1EE]">
+                    <td className="py-3.5 px-5 font-medium text-[#163D42] dark:text-[#F4F7F7]">
                       {emp.roleLabel}
                     </td>
-                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/75 space-y-0.5">
+                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#8E9B9D] space-y-0.5">
                       <div className="flex items-center gap-1 font-mono tabular-nums text-[11px]">
-                        <Phone className="w-3 h-3 opacity-60" />
+                        <Phone className="w-3 h-3 text-[#456A6D] dark:text-white opacity-70" />
                         <span>{emp.phoneNumber || "—"}</span>
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] opacity-75">
-                        <Mail className="w-3 h-3 opacity-60" />
+                      <div className="flex items-center gap-1 text-[10px] opacity-85">
+                        <Mail className="w-3 h-3 text-[#456A6D] dark:text-white opacity-70" />
                         <span className="truncate max-w-[150px]">{emp.email || "—"}</span>
                       </div>
                     </td>
@@ -463,8 +464,8 @@ export default function CivilRegistryEmployeesPage() {
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           emp.isActive
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
-                            : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
+                            ? "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
+                            : "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25"
                         }`}
                       >
                         {emp.isActive ? "نشط بالخدمة" : "موقوف مؤقتاً"}
@@ -477,8 +478,8 @@ export default function CivilRegistryEmployeesPage() {
                           onClick={() => handleToggleStatus(emp)}
                           className={`p-1.5 rounded-xl border transition-colors cursor-pointer ${
                             emp.isActive
-                              ? "border-amber-200 dark:border-amber-700/40 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-300"
-                              : "border-emerald-200 dark:border-emerald-700/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
+                              ? "border-[#C29B48]/28 hover:bg-[#C29B48]/11 text-[#8A6A24] dark:border-[#D9B462]/30 dark:hover:bg-[#D9B462]/13 dark:text-[#D9B462]"
+                              : "border-emerald-500/20 hover:bg-emerald-500/10 text-[#126B58] dark:border-[#20C373]/25 dark:hover:bg-[#20C373]/12 dark:text-[#20C373]"
                           }`}
                           title={emp.isActive ? "إيقاف الحساب مؤقتاً" : "إعادة تفعيل الحساب"}
                         >
@@ -490,7 +491,7 @@ export default function CivilRegistryEmployeesPage() {
                           className="hw-pill-btn !p-1.5 !rounded-xl"
                           title="عرض ملف وبيانات الموظف المعتمدة"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                         </button>
                       </div>
                     </td>
@@ -515,7 +516,7 @@ export default function CivilRegistryEmployeesPage() {
               setCitizenPreview(null);
               setModalError(null);
             }}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 hw-dialog-scrim z-50 flex items-center justify-center p-4"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -523,12 +524,14 @@ export default function CivilRegistryEmployeesPage() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20"
+              className="hw-dialog-surface p-6 max-w-lg w-full space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 pb-3">
-                <h3 className="text-sm font-bold text-[#052F31] dark:text-white flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                  تكليف موظف جديد بفرع ({branchName})
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3">
+                <h3 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <UserPlus className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+                  </div>
+                  <span>تكليف موظف جديد بفرع ({branchName})</span>
                 </h3>
                 <button
                   type="button"
@@ -538,7 +541,7 @@ export default function CivilRegistryEmployeesPage() {
                     setCitizenPreview(null);
                     setModalError(null);
                   }}
-                  className="p-1.5 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-full text-[#2C2C2E] dark:text-white cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -546,7 +549,7 @@ export default function CivilRegistryEmployeesPage() {
 
               <form onSubmit={handleCreate} autoComplete="off" className="space-y-4 text-xs">
                 <div className="space-y-1.5">
-                  <label className="font-bold text-[#163D42] dark:text-[#BFE5DF] block">
+                  <label className="font-bold text-[#163D42] dark:text-[#8E9B9D] block">
                     الرقم الوطني للمواطن (11 خانة):
                   </label>
                   <input
@@ -558,18 +561,18 @@ export default function CivilRegistryEmployeesPage() {
                       void handleLookupCitizen(e.target.value);
                     }}
                     placeholder="مثال: 01001000001"
-                    className="w-full p-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl font-mono text-sm text-[#163D42] dark:text-white focus:outline-none focus:border-[#147A77]"
+                    className="hw-filter-input w-full font-mono text-sm"
                   />
-                  <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  <p className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">
                     يشترط وجود حساب مستخدم نشط للمواطن في النظام.
                   </p>
                   {lookingUpCitizen && (
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       جاري استرجاع بيانات المواطن...
                     </p>
                   )}
                   {citizenPreview && !lookingUpCitizen && (
-                    <div className="p-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 text-[11px] text-emerald-900 dark:text-emerald-200">
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 dark:bg-[#20C373]/12 border border-emerald-500/20 dark:border-[#20C373]/25 text-[11px] text-[#126B58] dark:text-[#20C373]">
                       <div className="font-bold">{citizenPreview.fullName}</div>
                       <div className="opacity-85 mt-0.5">
                         {citizenPreview.governorate ? `${citizenPreview.governorate}` : ""}
@@ -581,13 +584,13 @@ export default function CivilRegistryEmployeesPage() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     disabled={submitting}
@@ -597,7 +600,7 @@ export default function CivilRegistryEmployeesPage() {
                       setCitizenPreview(null);
                       setModalError(null);
                     }}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -624,7 +627,7 @@ export default function CivilRegistryEmployeesPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={() => setDetailsModalOpen(false)}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 hw-dialog-scrim z-50 flex items-center justify-center p-4"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -632,19 +635,19 @@ export default function CivilRegistryEmployeesPage() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl p-6 max-w-lg w-full space-y-4 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 text-xs"
+              className="hw-dialog-surface p-6 max-w-lg w-full space-y-4 text-xs"
             >
-              <div className="flex items-center justify-between border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 pb-3">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#E6F1EE] dark:bg-[#147A77]/30 text-[#052F31] dark:text-[#BFE5DF]">
-                    <ShieldCheck className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-[#052F31] dark:text-white">
+                    <h3 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       ملف وبيانات الموظف المعتمدة
                     </h3>
                     {fetchingDetails && (
-                      <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      <p className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                         جاري تحديث البيانات...
                       </p>
                     )}
@@ -653,28 +656,28 @@ export default function CivilRegistryEmployeesPage() {
                 <button
                   type="button"
                   onClick={() => setDetailsModalOpen(false)}
-                  className="p-1.5 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-full text-[#2C2C2E] dark:text-white cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="hw-glass-subtle p-4 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[#0C4A4E] dark:bg-[#147A77] text-white flex items-center justify-center font-bold text-base shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#0C4A4E] dark:bg-[#212A2D] border border-white/15 text-white flex items-center justify-center font-bold text-base shrink-0">
                   {selectedEmployee.fullName.slice(0, 2)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-sm text-[#163D42] dark:text-white truncate">
+                    <h4 className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7] truncate">
                       {selectedEmployee.fullName}
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40 shrink-0">
+                    <span className="hw-gold-badge shrink-0">
                       موثق
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5 flex items-center gap-2">
+                  <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] mt-0.5 flex items-center gap-2">
                     <span>الرقم الوظيفي:</span>
-                    <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <span className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#7FD8D1]">
                       {selectedEmployee.employeeNumber}
                     </span>
                   </div>
@@ -682,8 +685,8 @@ export default function CivilRegistryEmployeesPage() {
                 <span
                   className={`px-3 py-1 rounded-full text-[10px] font-bold border shrink-0 ${
                     selectedEmployee.isActive
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
-                      : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
+                      ? "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
+                      : "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25"
                   }`}
                 >
                   {selectedEmployee.isActive ? "نشط بالخدمة" : "موقوف مؤقتاً"}
@@ -692,53 +695,53 @@ export default function CivilRegistryEmployeesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     الرقم الوطني الموحد
                   </span>
-                  <span className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white text-xs">
+                  <span className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7] text-xs">
                     {selectedEmployee.nationalNumber}
                   </span>
                 </div>
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     الفرع الملحق به
                   </span>
-                  <span className="font-bold text-[#163D42] dark:text-white text-xs">
+                  <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-xs">
                     {selectedEmployee.branchName || branchName}
                   </span>
                 </div>
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     رقم الهاتف
                   </span>
-                  <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs text-[#163D42] dark:text-white">
-                    <Phone className="w-3 h-3 opacity-60" />
+                  <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs text-[#163D42] dark:text-[#F4F7F7]">
+                    <Phone className="w-3 h-3 text-[#456A6D] dark:text-white opacity-70" />
                     <span>{selectedEmployee.phoneNumber || "غير مسجل"}</span>
                   </div>
                 </div>
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     البريد الإلكتروني
                   </span>
-                  <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-white truncate">
-                    <Mail className="w-3 h-3 opacity-60 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-[#F4F7F7] truncate">
+                    <Mail className="w-3 h-3 text-[#456A6D] dark:text-white opacity-70 shrink-0" />
                     <span className="truncate">{selectedEmployee.email || "غير مسجل"}</span>
                   </div>
                 </div>
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     المؤسسة التابعة
                   </span>
-                  <span className="font-semibold text-[#163D42] dark:text-white text-xs">
+                  <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7] text-xs">
                     {selectedEmployee.organizationName || "مصلحة الأحوال المدنية"}
                   </span>
                 </div>
                 <div className="hw-glass-subtle p-3 space-y-1">
-                  <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-semibold block">
+                  <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D] font-semibold block">
                     تاريخ الالتحاق والتكليف
                   </span>
-                  <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-white">
-                    <Calendar className="w-3 h-3 opacity-60" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#163D42] dark:text-[#F4F7F7]">
+                    <Calendar className="w-3 h-3 text-[#456A6D] dark:text-white opacity-70" />
                     <span dir="ltr" className="font-mono tabular-nums inline-block">
                       {formatDate(selectedEmployee.createdAt)}
                     </span>
@@ -746,21 +749,21 @@ export default function CivilRegistryEmployeesPage() {
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 rounded-xl text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="p-3 bg-[#C29B48]/11 dark:bg-[#D9B462]/13 border border-[#C29B48]/28 dark:border-[#D9B462]/30 rounded-xl text-[#8A6A24] dark:text-[#D9B462] text-[11px] leading-relaxed flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   تُسترجع البيانات الشخصية من السجل المدني ولا يمكن تعديلها من هذه الشاشة.
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex items-center justify-between pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <button
                   type="button"
                   onClick={() => handleToggleStatus(selectedEmployee)}
                   className={`px-4 py-2 rounded-full font-bold flex items-center gap-2 transition-all cursor-pointer border ${
                     selectedEmployee.isActive
-                      ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/40"
-                      : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
+                      ? "bg-[#C29B48]/11 hover:bg-[#C29B48]/18 text-[#8A6A24] border-[#C29B48]/28 dark:bg-[#D9B462]/13 dark:hover:bg-[#D9B462]/20 dark:text-[#D9B462] dark:border-[#D9B462]/30"
+                      : "bg-emerald-500/10 hover:bg-emerald-500/15 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:hover:bg-[#20C373]/20 dark:text-[#20C373] dark:border-[#20C373]/25"
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
@@ -769,7 +772,7 @@ export default function CivilRegistryEmployeesPage() {
                 <button
                   type="button"
                   onClick={() => setDetailsModalOpen(false)}
-                  className="hw-pill-btn !px-5 !py-2 text-xs"
+                  className="hw-dialog-cancel-btn !px-5 !py-2 text-xs"
                 >
                   إغلاق
                 </button>

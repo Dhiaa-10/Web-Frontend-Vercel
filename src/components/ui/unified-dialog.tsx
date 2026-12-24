@@ -72,38 +72,42 @@ export function UnifiedDialog({
     switch (type) {
       case "danger":
         return {
-          icon: <ShieldAlert className="w-6 h-6 text-rose-600 dark:text-rose-400" />,
-          badgeBg: "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/50",
+          icon: <ShieldAlert className="w-6 h-6 text-[#C8433E] dark:text-[#FF5A52]" />,
+          badgeBg:
+            "bg-[#FFF0E7] dark:bg-[#FF5A52]/12 border-[#C8433E]/20 dark:border-[#FF5A52]/25",
           confirmBtn:
-            "bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white",
+            "bg-[#C8433E] hover:bg-[#B03530] active:bg-[#962B27] dark:bg-[#FF5A52] dark:hover:bg-[#FF6E67] text-white",
           defaultTitle: "تأكيد الإجراء",
           defaultConfirmText: "نعم، تأكيد",
         };
       case "warning":
         return {
-          icon: <AlertTriangle className="w-6 h-6 text-amber-600 dark:text-amber-400" />,
-          badgeBg: "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50",
+          icon: <AlertTriangle className="w-6 h-6 text-[#C29B48] dark:text-[#D9B462]" />,
+          badgeBg:
+            "bg-[#FFF3D8]/75 dark:bg-[#D9B462]/12 border-[#C29B48]/25 dark:border-[#D9B462]/25",
           confirmBtn:
-            "bg-[#9A762D] hover:bg-[#836324] active:bg-[#6c511d] text-white",
+            "bg-[#C29B48] hover:bg-[#AA863A] active:bg-[#93722F] dark:bg-[#D9B462] dark:hover:bg-[#E2C27A] dark:text-[#121718] text-white",
           defaultTitle: "تنبيه",
           defaultConfirmText: "متابعة",
         };
       case "success":
         return {
-          icon: <CheckCircle2 className="w-6 h-6 text-[#126B58] dark:text-[#A8E2C7]" />,
-          badgeBg: "bg-[#E5F7EE] dark:bg-[#126B58]/30 border-[#A8E2C7] dark:border-[#126B58]",
+          icon: <CheckCircle2 className="w-6 h-6 text-[#126B58] dark:text-[#20C373]" />,
+          badgeBg:
+            "bg-[#E5F7EE] dark:bg-[#20C373]/12 border-[#126B58]/20 dark:border-[#20C373]/25",
           confirmBtn:
-            "bg-[#126B58] hover:bg-[#0C4A4E] active:bg-[#052F31] text-white",
+            "bg-[#126B58] hover:bg-[#0C4A4E] active:bg-[#08383B] dark:bg-[#20C373] dark:hover:bg-[#26D480] dark:text-[#121718] text-white",
           defaultTitle: "تم بنجاح",
           defaultConfirmText: "حسناً",
         };
       case "info":
       default:
         return {
-          icon: <Shield className="w-6 h-6 text-[#0C4A4E] dark:text-[#BFE5DF]" />,
-          badgeBg: "bg-[#E6F1EE] dark:bg-[#07383B] border-[#BFE5DF] dark:border-[#147A77]/40",
+          icon: <Shield className="w-6 h-6 text-[#0C4A4E] dark:text-[#178A86]" />,
+          badgeBg:
+            "bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08]",
           confirmBtn:
-            "bg-[#0C4A4E] hover:bg-[#052F31] active:bg-[#031F21] text-white dark:bg-[#178A86] dark:hover:bg-[#147A77]",
+            "bg-[#0C4A4E] hover:bg-[#093A3D] active:bg-[#072E31] text-white dark:bg-[#178A86] dark:hover:bg-[#147A77]",
           defaultTitle: "تنبيه",
           defaultConfirmText: isConfirm ? "تأكيد" : "حسناً",
         };
@@ -126,7 +130,7 @@ export function UnifiedDialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#031F21]/55 backdrop-blur-md"
+          className="hw-dialog-scrim fixed inset-0 z-[9999] flex items-center justify-center p-4"
           dir="rtl"
         >
           <div className="absolute inset-0" onClick={onCancel} />
@@ -140,23 +144,23 @@ export function UnifiedDialog({
                 ? { duration: 0.15 }
                 : { type: "spring", stiffness: 360, damping: 28, mass: 0.85 }
             }
-            className="relative w-full max-w-md bg-white dark:bg-[#052F31] rounded-xl shadow-2xl border border-[#E2EAE7] dark:border-[#BFE5DF]/18 p-6 overflow-hidden z-10"
+            className="hw-dialog-surface relative w-full max-w-md p-6 overflow-hidden z-10"
           >
             <div
               className={`absolute top-0 inset-x-0 h-1 ${
                 type === "danger"
-                  ? "bg-rose-500"
+                  ? "bg-[#C8433E] dark:bg-[#FF5A52]"
                   : type === "warning"
-                  ? "bg-amber-500"
+                  ? "bg-[#C29B48] dark:bg-[#D9B462]"
                   : type === "success"
-                  ? "bg-[#126B58]"
+                  ? "bg-[#126B58] dark:bg-[#20C373]"
                   : "bg-[#0C4A4E] dark:bg-[#178A86]"
               }`}
             />
 
             <button
               onClick={onCancel}
-              className="absolute top-4 left-4 p-1.5 text-[#6D898A] hover:text-[#163D42] dark:hover:text-white rounded-lg hover:bg-[#F1F6F4] dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="absolute top-4 left-4 p-1.5 text-[#2C2C2E] dark:text-white rounded-lg hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
               title="إغلاق"
               aria-label="إغلاق"
             >
@@ -173,22 +177,22 @@ export function UnifiedDialog({
               <div className="flex-1 min-w-0 pr-1">
                 <h3
                   id="unified-dialog-title"
-                  className="text-base font-bold text-[#163D42] dark:text-[#F1F6F4] leading-snug"
+                  className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7] leading-snug"
                 >
                   {title}
                 </h3>
-                <div className="text-xs sm:text-sm text-[#456A6D] dark:text-[#BFE5DF]/80 mt-1.5 leading-relaxed font-normal">
+                <div className="text-xs sm:text-sm text-[#456A6D] dark:text-[#8E9B9D] mt-1.5 leading-relaxed font-normal">
                   {options.message}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12">
+            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[#EAEAEA]/60 dark:border-[#8E8F90]/12">
               {isConfirm && (
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="px-4 py-2.5 rounded-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/18 text-[#456A6D] dark:text-[#BFE5DF]/85 hover:bg-[#F1F6F4] dark:hover:bg-[#07383B] text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] cursor-pointer"
+                  className="hw-dialog-cancel-btn px-4 py-2.5 rounded-xl hover:bg-[#F0F5F4] dark:hover:bg-white/[0.06] text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] cursor-pointer"
                 >
                   {cancelText}
                 </button>
@@ -198,7 +202,7 @@ export function UnifiedDialog({
                 ref={confirmBtnRef}
                 type="button"
                 onClick={onConfirm}
-                className={`px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-colors active:scale-[0.98] cursor-pointer ${styleConfig.confirmBtn}`}
+                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors active:scale-[0.98] cursor-pointer ${styleConfig.confirmBtn}`}
               >
                 {confirmText}
               </button>

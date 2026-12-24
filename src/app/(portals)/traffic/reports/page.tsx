@@ -125,13 +125,13 @@ export default function TrafficReportsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] backdrop-blur-md">
-                <BarChart3 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-[#E2EAE7] backdrop-blur-md">
+                <BarChart3 className="w-3.5 h-3.5 text-[#D9B462]" />
                 <span>التقارير الإحصائية والتشغيلية</span>
               </span>
               <span className="text-xs text-white/75">| {branchName}</span>
               {reportPeriod && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/8 border border-white/15 text-[#BFE5DF]/90 tabular-nums">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/8 border border-white/15 text-white/80 tabular-nums">
                   فترة التقرير: {reportPeriod}
                 </span>
               )}
@@ -139,7 +139,7 @@ export default function TrafficReportsPage() {
             <h1 className="text-2xl md:text-3xl font-extrabold text-white font-headline-lg">
               تقرير الجاهزية التشغيلية والقوة الميدانية
             </h1>
-            <p className="text-[#BFE5DF]/85 text-sm md:text-base">
+            <p className="text-white/75 text-sm md:text-base">
               إحصائيات كادر الفرع، نسب التفعيل، ومؤشرات الجاهزية الميدانية.
             </p>
           </div>
@@ -149,7 +149,7 @@ export default function TrafficReportsPage() {
               type="button"
               onClick={loadReports}
               disabled={loading}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-[#BFE5DF]/25 text-[#BFE5DF] transition-all backdrop-blur-md cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-all backdrop-blur-md cursor-pointer disabled:opacity-50"
               title="تحديث التقارير"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -165,9 +165,9 @@ export default function TrafficReportsPage() {
       {loadError && (
         <BentoCard
           variant="subtle"
-          className="rounded-xl p-4 border-rose-300/60 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/30 flex items-center justify-between gap-3"
+          className="rounded-xl p-4 border-[#C8433E]/30 dark:border-[#FF5A52]/30 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 flex items-center justify-between gap-3"
         >
-          <div className="flex items-center gap-2.5 text-xs font-bold text-rose-700 dark:text-rose-300">
+          <div className="flex items-center gap-2.5 text-xs font-bold text-[#C8433E] dark:text-[#FF5A52]">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loadError}</span>
           </div>
@@ -183,14 +183,15 @@ export default function TrafficReportsPage() {
 
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
-          <BentoCard variant="mint" interactive className="rounded-xl p-6 h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
-            <span className="text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2 block">
-              نسبة الجاهزية الميدانية
+          <BentoCard variant="mint" interactive className="hw-gold-accent-line rounded-xl p-6 h-full flex flex-col justify-between border-[#147A77]/25 dark:border-white/[0.08]">
+            <span className="text-xs font-bold text-[#0C4A4E] dark:text-[#F4F7F7] mb-2 flex items-center gap-2">
+              <span className="hw-gold-dot" />
+              <span>نسبة الجاهزية الميدانية</span>
             </span>
             <div className="text-4xl sm:text-5xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={readinessRate} suffix="%" />}
             </div>
-            <div className="text-xs text-[#147A77] dark:text-[#BFE5DF]/80 mt-2 font-medium">
+            <div className="text-xs text-[#147A77] dark:text-[#8E9B9D] mt-2 font-medium">
               نسبة التشغيل
             </div>
           </BentoCard>
@@ -198,13 +199,13 @@ export default function TrafficReportsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="rounded-xl p-5 h-full flex flex-col justify-between">
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-2 block">
               إجمالي الكادر المقيد بالفرع
             </span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0C4A4E] dark:text-white font-headline-lg tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#163D42] dark:text-[#F4F7F7] font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={employees.length} />}
             </div>
-            <div className="text-xs text-[#6D898A] dark:text-[#93B4B1] mt-1">
+            <div className="text-xs text-[#6D898A] dark:text-[#8E8F90] mt-1">
               ضباط وموظفون مسجلون
             </div>
           </BentoCard>
@@ -212,13 +213,13 @@ export default function TrafficReportsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="rounded-xl p-5 h-full flex flex-col justify-between">
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-2 block">
               القوة الميدانية النشطة
             </span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 font-headline-lg tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#126B58] dark:text-[#20C373] font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={activeOfficers.length} />}
             </div>
-            <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-1">
+            <div className="text-xs text-[#126B58]/80 dark:text-[#20C373]/80 mt-1">
               على رأس العمل
             </div>
           </BentoCard>
@@ -226,13 +227,13 @@ export default function TrafficReportsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="rounded-xl p-5 h-full flex flex-col justify-between">
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2 block">
+            <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-2 block">
               حسابات موقوفة / مجازة
             </span>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#0C4A4E] dark:text-[#BFE5DF] font-headline-lg tabular-nums">
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#163D42] dark:text-[#F4F7F7] font-headline-lg tabular-nums">
               {loading ? "..." : <AnimatedCounter value={inactiveOfficers.length} />}
             </div>
-            <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 mt-1">
+            <div className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
               موقوفة مؤقتاً عن الرصد
             </div>
           </BentoCard>
@@ -246,10 +247,10 @@ export default function TrafficReportsPage() {
               <div className="flex items-center gap-2 mb-1">
                 <span className="hw-coral-chip">توزيع الكادر</span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0C4A4E] dark:text-white">
+              <h2 className="text-base sm:text-lg font-bold text-[#163D42] dark:text-[#F4F7F7]">
                 توزيع القوة التشغيلية وبيانات الاتصال
               </h2>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                 مقارنة القوة النشطة والموقوفة واكتمال السجلات في {branchName}
               </p>
             </div>
@@ -261,30 +262,30 @@ export default function TrafficReportsPage() {
         <BentoCard className="lg:col-span-5 rounded-xl p-6 flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0C4A4E] dark:text-white">
+              <h2 className="text-base sm:text-lg font-bold text-[#163D42] dark:text-[#F4F7F7]">
                 مؤشرات الكفاءة والتوثيق
               </h2>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                 النسب المئوية لبيانات الفرع
               </p>
             </div>
-            <div className="p-2 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF]">
-              <Activity className="w-4 h-4" />
+            <div className="p-2 rounded-lg bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90]">
+              <Activity className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
             </div>
           </div>
 
           <div className="space-y-4">
             <div className="hw-glass-subtle p-4 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#163D42] dark:text-[#F1F6F4] flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                <span className="text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                   جاهزية التفعيل الميداني
                 </span>
-                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF]">
+                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#F4F7F7]">
                   {loading ? "..." : `${readinessRate}%`}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#E7EEEB] dark:bg-[#031F21] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#E2EAE7] dark:bg-[#121718] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#0C4A4E] dark:bg-[#178A86] transition-all duration-500"
                   style={{ width: `${loading ? 0 : readinessRate}%` }}
@@ -294,17 +295,17 @@ export default function TrafficReportsPage() {
 
             <div className="hw-glass-subtle p-4 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#163D42] dark:text-[#F1F6F4] flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                <span className="text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                   توثيق أرقام الهاتف المباشرة
                 </span>
-                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF]">
+                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#F4F7F7]">
                   {loading ? "..." : `${phoneRate}%`}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#E7EEEB] dark:bg-[#031F21] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#E2EAE7] dark:bg-[#121718] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#147A77] transition-all duration-500"
+                  className="h-full rounded-full bg-[#147A77] dark:bg-[#178A86] transition-all duration-500"
                   style={{ width: `${loading ? 0 : phoneRate}%` }}
                 />
               </div>
@@ -312,15 +313,15 @@ export default function TrafficReportsPage() {
 
             <div className="hw-glass-subtle p-4 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#163D42] dark:text-[#F1F6F4] flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                <span className="text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                   تغطية البريد الإلكتروني الرسمي
                 </span>
-                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF]">
+                <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#F4F7F7]">
                   {loading ? "..." : `${emailRate}%`}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#E7EEEB] dark:bg-[#031F21] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#E2EAE7] dark:bg-[#121718] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#178A86] transition-all duration-500"
                   style={{ width: `${loading ? 0 : emailRate}%` }}
@@ -329,9 +330,9 @@ export default function TrafficReportsPage() {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between text-xs">
-            <span className="text-[#6D898A] dark:text-[#93B4B1]">نطاق التقرير الحالي:</span>
-            <span className="font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">{branchName}</span>
+          <div className="pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between text-xs">
+            <span className="text-[#6D898A] dark:text-[#8E9B9D]">نطاق التقرير الحالي:</span>
+            <span className="font-bold text-[#0C4A4E] dark:text-[#F4F7F7]">{branchName}</span>
           </div>
         </BentoCard>
       </div>

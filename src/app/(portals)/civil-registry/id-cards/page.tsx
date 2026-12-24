@@ -1071,8 +1071,7 @@ function IdCardsContent() {
     }
   };
 
-  const inputCls =
-    "w-full px-3 py-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]";
+  const inputCls = "hw-filter-input w-full text-xs";
 
   const activeCardsCount = branchCards.filter((c) => c.status === "Active" || !c.status).length;
   const expiredCardsCount = branchCards.filter((c) => c.status === "Expired").length;
@@ -1145,7 +1144,7 @@ function IdCardsContent() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77]" />
+              <span className="hw-gold-dot" />
               <span>مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"}</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
@@ -1212,14 +1211,15 @@ function IdCardsContent() {
 
       <StaggerGrid className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <StaggerItem className="md:col-span-6">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
-            <span className="text-sm font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
-              البطاقات الشخصية النشطة
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between shadow-none hw-gold-accent-line dark:border-white/[0.08]">
+            <span className="text-sm font-bold text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-2">
+              <span className="hw-gold-dot" />
+              <span>البطاقات الشخصية النشطة</span>
             </span>
-            <div className="text-4xl font-black text-[#163D42] dark:text-white mt-2 tabular-nums">
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
               <AnimatedCounter value={activeCardsCount} locale="en-US" />
             </div>
-            <span className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2 block">
+            <span className="text-xs text-[#6D898A] dark:text-[#8E8F90] mt-2 block">
               {user?.role !== "SUPER_ADMIN"
                 ? `سارية المفعول لفرع (${user?.branchName || "الفرع الحالي"})`
                 : "سارية المفعول قانونياً"}
@@ -1228,28 +1228,28 @@ function IdCardsContent() {
         </StaggerItem>
 
         <StaggerItem className="md:col-span-3">
-          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               البطاقات المنتهية الصلاحية
             </span>
-            <div className="text-2xl font-extrabold text-amber-800 dark:text-amber-300 mt-2 tabular-nums">
+            <div className="text-2xl font-extrabold text-[#8A6A24] dark:text-[#D9B462] mt-2 tabular-nums">
               <AnimatedCounter value={expiredCardsCount} locale="en-US" />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2 block">
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2 block">
               بحاجة لتجديد رسمي
             </span>
           </BentoCard>
         </StaggerItem>
 
         <StaggerItem className="md:col-span-3">
-          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+          <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               {user?.role !== "SUPER_ADMIN" ? "إجمالي بطاقات الفرع" : "إجمالي سجلات الهوية"}
             </span>
-            <div className="text-2xl font-extrabold text-[#163D42] dark:text-white mt-2 tabular-nums">
+            <div className="text-2xl font-extrabold text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
               <AnimatedCounter value={branchCards.length} locale="en-US" />
             </div>
-            <span className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2 block">
+            <span className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2 block">
               {user?.role !== "SUPER_ADMIN"
                 ? `صادرة من ${user?.branchName || "هذا الفرع"}`
                 : "مسجلة في كافة فروع الجمهورية"}
@@ -1258,40 +1258,34 @@ function IdCardsContent() {
         </StaggerItem>
       </StaggerGrid>
 
-      <BentoCard className="p-4 rounded-xl flex flex-col lg:flex-row gap-4 items-center justify-between shadow-none">
+      <BentoCard className="hw-filter-bar p-4 rounded-xl flex flex-col lg:flex-row gap-4 items-center justify-between shadow-none dark:border-white/[0.08]">
         <div className="relative w-full lg:w-96">
-          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6D898A] dark:text-[#BFE5DF]/60" />
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#2C2C2E] dark:text-white opacity-70 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="بحث بالرقم الوطني (11 خانة)، اسم المواطن، أو الفرع..."
-            className="w-full pr-11 pl-4 py-2.5 bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-xs text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]"
+            className="hw-filter-input w-full !pr-11 !pl-4 text-xs"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
           {user?.role !== "SUPER_ADMIN" && (
-            <div className="inline-flex rounded-full bg-[#F1F6F4]/90 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 p-1">
+            <div className="hw-segmented">
               <button
                 type="button"
                 onClick={() => setViewScope("branch")}
-                className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "branch"
-                    ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                    : "text-[#456A6D] dark:text-[#BFE5DF]/75"
-                }`}
+                data-active={viewScope === "branch"}
+                className="hw-pill-btn !px-3 !py-1 text-xs"
               >
                 فرعنا فقط
               </button>
               <button
                 type="button"
                 onClick={() => setViewScope("all")}
-                className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewScope === "all"
-                    ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                    : "text-[#456A6D] dark:text-[#BFE5DF]/75"
-                }`}
+                data-active={viewScope === "all"}
+                className="hw-pill-btn !px-3 !py-1 text-xs"
               >
                 كافة الفروع
               </button>
@@ -1321,14 +1315,14 @@ function IdCardsContent() {
 
       <div className="hw-table-wrap">
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#BFE5DF]/70">
+          <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#8E9B9D]">
             <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
             <p className="text-xs">جاري تحميل البطاقات الشخصية...</p>
           </div>
         ) : filteredCards.length === 0 ? (
-          <div className="py-16 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
-            <CreditCard className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77]" />
-            <p className="font-semibold text-sm text-[#163D42] dark:text-white">
+          <div className="py-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+            <CreditCard className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77] dark:text-[#8E8F90]" />
+            <p className="font-semibold text-sm text-[#163D42] dark:text-[#F4F7F7]">
               لا توجد بطاقات شخصية مطابقة لمعايير البحث
             </p>
           </div>
@@ -1355,12 +1349,12 @@ function IdCardsContent() {
 
                   return (
                     <tr key={card.id}>
-                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#126B58] dark:text-[#20C373]">
                         {card.nationalNumber}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-white">
+                      <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden shrink-0 relative flex items-center justify-center">
+                          <div className="w-8 h-8 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] overflow-hidden shrink-0 relative flex items-center justify-center">
                             {card.photoUrl ? (
                               <img
                                 src={filesService.getFullUrl(card.photoUrl)}
@@ -1374,7 +1368,7 @@ function IdCardsContent() {
                               />
                             ) : null}
                             <div
-                              className={`w-full h-full flex items-center justify-center bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#052F31] dark:text-[#BFE5DF] font-bold text-xs ${
+                              className={`w-full h-full flex items-center justify-center bg-[#E6F1EE] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] font-bold text-xs ${
                                 card.photoUrl ? "hidden" : "flex"
                               }`}
                             >
@@ -1384,15 +1378,15 @@ function IdCardsContent() {
                           <span>{card.fullName}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                         {card.branchName || "مصلحة الأحوال المدنية"}
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                         <span dir="ltr" className="inline-block">
                           {formatDate(card.issueDate)}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                         <div dir="ltr" className="inline-block">
                           {formatDate(card.expiryDate)}
                         </div>
@@ -1407,10 +1401,10 @@ function IdCardsContent() {
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit border ${
                             isActive
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
+                              ? "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
                               : card.status === "Expired" || card.status === "Lost"
-                              ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
-                              : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/40"
+                              ? "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25"
+                              : "bg-[#C29B48]/11 text-[#8A6A24] border-[#C29B48]/28 dark:bg-[#D9B462]/13 dark:text-[#D9B462] dark:border-[#D9B462]/30"
                           }`}
                         >
                           {isActive ? (
@@ -1436,10 +1430,10 @@ function IdCardsContent() {
                           <button
                             type="button"
                             onClick={() => handleOpenEditPerson(card)}
-                            className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/40 rounded-full font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                            className="px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/15 dark:bg-[#20C373]/12 dark:hover:bg-[#20C373]/20 text-[#126B58] dark:text-[#20C373] border border-emerald-500/20 dark:border-[#20C373]/25 rounded-full font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
                             title="تعديل بيانات المواطن دون تغيير صلاحية البطاقة"
                           >
-                            <UserCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
+                            <UserCheck className="w-3.5 h-3.5" />
                             <span>تعديل البيانات</span>
                           </button>
 
@@ -1447,10 +1441,10 @@ function IdCardsContent() {
                             <button
                               type="button"
                               onClick={() => handleOpenRenew(card)}
-                              className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/40 rounded-full font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                              className="px-2.5 py-1.5 bg-[#C29B48]/11 hover:bg-[#C29B48]/18 dark:bg-[#D9B462]/13 dark:hover:bg-[#D9B462]/20 text-[#8A6A24] dark:text-[#D9B462] border border-[#C29B48]/28 dark:border-[#D9B462]/30 rounded-full font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
                               title={`مؤهلة للتجديد (متبقي ${daysRemaining} يوماً)`}
                             >
-                              <RotateCcw className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+                              <RotateCcw className="w-3.5 h-3.5" />
                               <span>تجديد</span>
                             </button>
                           ) : (
@@ -1465,7 +1459,7 @@ function IdCardsContent() {
                               className="hw-pill-btn !px-2.5 !py-1.5 text-[11px]"
                               title={`سارية (متبقي ${daysRemaining} يوماً)`}
                             >
-                              <Clock className="w-3 h-3 opacity-70" />
+                              <Clock className="w-3 h-3 text-[#2C2C2E] dark:text-white opacity-75" />
                               <span>سارية ({daysRemaining} ي)</span>
                             </button>
                           )}
@@ -1476,7 +1470,7 @@ function IdCardsContent() {
                             className="hw-pill-btn !p-1.5"
                             title="فحص رمز QR والتحقق الرسمي"
                           >
-                            <QrCode className="w-3.5 h-3.5" />
+                            <QrCode className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                           </button>
 
                           <button
@@ -1485,7 +1479,7 @@ function IdCardsContent() {
                             className="hw-pill-btn !px-2.5 !py-1.5 text-xs"
                             title="معاينة البطاقة الشخصية"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                             <span>معاينة</span>
                           </button>
 
@@ -1495,7 +1489,7 @@ function IdCardsContent() {
                             className="hw-pill-btn !p-1.5"
                             title="سجل البطاقات السابقة"
                           >
-                            <History className="w-3.5 h-3.5" />
+                            <History className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                           </button>
                         </div>
                       </td>
@@ -1516,7 +1510,7 @@ function IdCardsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={closeIssueModal}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -1524,39 +1518,36 @@ function IdCardsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#E6F1EE] dark:bg-[#147A77]/30 text-[#052F31] dark:text-[#BFE5DF]">
-                    <CreditCard className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
                   </div>
-                  <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                  <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                     إصدار بطاقة شخصية جديدة
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={closeIssueModal}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleIssueSubmit} autoComplete="off" className="space-y-4 pt-4">
-                <div className="grid grid-cols-2 gap-2 hw-glass-subtle p-1.5">
+                <div className="hw-segmented w-full grid grid-cols-2">
                   <button
                     type="button"
                     onClick={() => {
                       setIssueMode("existing");
                       setModalError(null);
                     }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      issueMode === "existing"
-                        ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                        : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#163D42] dark:hover:text-white"
-                    }`}
+                    data-active={issueMode === "existing"}
+                    className="hw-pill-btn !py-2 !px-3 text-xs w-full"
                   >
                     مواطن مقيد مسبقاً (برقم وطني)
                   </button>
@@ -1566,25 +1557,22 @@ function IdCardsContent() {
                       setIssueMode("new");
                       setModalError(null);
                     }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      issueMode === "new"
-                        ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                        : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#163D42] dark:hover:text-white"
-                    }`}
+                    data-active={issueMode === "new"}
+                    className="hw-pill-btn !py-2 !px-3 text-xs w-full"
                   >
                     مواطن جديد كلياً (توليد رقم وطني)
                   </button>
                 </div>
 
                 {issueMode === "existing" && (
-                  <div className="bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-700/40 rounded-2xl p-3 text-xs text-sky-900 dark:text-sky-100 leading-relaxed">
+                  <div className="bg-sky-500/10 dark:bg-sky-400/12 border border-sky-500/20 dark:border-sky-400/25 rounded-2xl p-3 text-xs text-sky-700 dark:text-sky-300 leading-relaxed">
                     تُصدر البطاقة على الرقم الوطني القائم دون إنشاء رقم جديد.
                   </div>
                 )}
 
                 {issueMode === "existing" && (
                   <div className="hw-glass-subtle p-4 space-y-3">
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D]">
                       الرقم الوطني الموجود للمواطن (11 خانة) *
                     </label>
                     <div className="flex gap-2">
@@ -1615,8 +1603,8 @@ function IdCardsContent() {
                       <div
                         className={`p-3 rounded-2xl border text-xs ${
                           existingPersonLookup.hasActiveCard
-                            ? "bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-700/40 text-amber-900 dark:text-amber-200"
-                            : "bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-700/40 text-emerald-900 dark:text-emerald-200"
+                            ? "bg-[#C29B48]/11 dark:bg-[#D9B462]/13 border-[#C29B48]/28 dark:border-[#D9B462]/30 text-[#8A6A24] dark:text-[#D9B462]"
+                            : "bg-emerald-500/10 dark:bg-[#20C373]/12 border-emerald-500/20 dark:border-[#20C373]/25 text-[#126B58] dark:text-[#20C373]"
                         }`}
                       >
                         <p className="font-bold">الاسم الكامل: {existingPersonLookup.fullName}</p>
@@ -1653,7 +1641,7 @@ function IdCardsContent() {
                 )}
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-24 h-28 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative w-24 h-28 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {issueForm.photoUrl || (issueMode === "existing" && existingPersonLookup?.photoUrl) ? (
                       <img
                         src={filesService.getFullUrl(
@@ -1663,13 +1651,13 @@ function IdCardsContent() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
+                      <div className="text-center p-2 text-[#6D898A] dark:text-[#8E8F90]">
                         <Camera className="w-8 h-8 mx-auto mb-1 opacity-50" />
                         <span className="text-[10px]">لا توجد صورة</span>
                       </div>
                     )}
                     {uploadingIssuePhoto && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#0C1213]/55 flex items-center justify-center">
                         <Loader2 className="w-6 h-6 text-white animate-spin" />
                       </div>
                     )}
@@ -1677,28 +1665,28 @@ function IdCardsContent() {
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D]">
                         الصورة الشخصية البيومترية للمواطن{" "}
                         {issueMode === "new" || existingPhotoValidity.isExpired ? (
-                          <span className="text-rose-600 dark:text-rose-400">* (مطلوبة)</span>
+                          <span className="text-[#C8433E] dark:text-[#FF5A52]">* (مطلوبة)</span>
                         ) : (
-                          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 font-normal">
+                          <span className="text-[#6D898A] dark:text-[#8E8F90] font-normal">
                             (اختياري إذا توفرت صورة صالحة)
                           </span>
                         )}
                       </label>
-                      <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      <p className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">
                         الحد الأقصى 3 ميجابايت (JPG, PNG, WEBP) - خلفية بيضاء.
                       </p>
                       {issueMode === "new" && !issueForm.photoUrl && (
-                        <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1 font-medium">
+                        <p className="text-[11px] text-[#8A6A24] dark:text-[#D9B462] mt-1 font-medium">
                           إلزامية عند إصدار بطاقة لمواطن جديد بدون سجل مدني مسبق.
                         </p>
                       )}
                       {issueMode === "existing" && existingPersonLookup && !issueForm.photoUrl && (
                         <div className="mt-1.5 text-[11px]">
                           {existingPhotoValidity.isKnownValid && (
-                            <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                            <p className="text-[#126B58] dark:text-[#20C373] font-semibold">
                               توجد صورة محفوظة صالحة (محدثة في{" "}
                               <span dir="ltr" className="font-mono">
                                 {existingPhotoValidity.updatedAtFormatted}
@@ -1711,12 +1699,12 @@ function IdCardsContent() {
                             </p>
                           )}
                           {existingPhotoValidity.isExpired && (
-                            <p className="text-rose-700 dark:text-rose-300 font-bold">
+                            <p className="text-[#C8433E] dark:text-[#FF5A52] font-bold">
                               الصورة المحفوظة منتهية الصلاحية (تجاوزت 5 سنوات و6 أشهر أو بلا تاريخ تحديث) — يلزم رفع صورة شخصية جديدة.
                             </p>
                           )}
                           {!existingPhotoValidity.hasPhoto && (
-                            <p className="text-amber-700 dark:text-amber-300 font-medium">
+                            <p className="text-[#8A6A24] dark:text-[#D9B462] font-medium">
                               لا توجد صورة ظاهرة في سجل البطاقات؛ إذا لم تتوفر صورة حديثة في القيد المدني فيجب رفع صورة جديدة.
                             </p>
                           )}
@@ -1725,7 +1713,7 @@ function IdCardsContent() {
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
+                      <label className="hw-coral-btn !px-3.5 !py-2 !rounded-full text-xs cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{issueForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة شخصية"}</span>
                         <input
@@ -1740,7 +1728,7 @@ function IdCardsContent() {
                         <button
                           type="button"
                           onClick={() => setIssueForm((prev) => ({ ...prev, photoUrl: "" }))}
-                          className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-xs font-semibold rounded-full border border-rose-200 dark:border-rose-700/40 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] hover:bg-rose-500/15 text-xs font-semibold rounded-full border border-rose-500/20 dark:border-[#FF5A52]/25 transition-colors cursor-pointer"
                         >
                           إزالة
                         </button>
@@ -1752,7 +1740,7 @@ function IdCardsContent() {
                 {issueMode === "new" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         الاسم الأول *
                       </label>
                       <input
@@ -1766,7 +1754,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         اسم الأب *
                       </label>
                       <input
@@ -1780,7 +1768,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         اسم الجد
                       </label>
                       <input
@@ -1793,7 +1781,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         اللقب / اسم العائلة *
                       </label>
                       <input
@@ -1807,7 +1795,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         تاريخ الميلاد *
                       </label>
                       <DateInput
@@ -1818,7 +1806,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         محل الميلاد
                       </label>
                       <input
@@ -1831,7 +1819,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         الجنس *
                       </label>
                       <select
@@ -1849,7 +1837,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         الحالة الاجتماعية *
                       </label>
                       <select
@@ -1872,7 +1860,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         فصيلة الدم *
                       </label>
                       <select
@@ -1894,7 +1882,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         محافظة السكن الحالي
                       </label>
                       <input
@@ -1907,7 +1895,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         المديرية (السكن الحالي)
                       </label>
                       <input
@@ -1920,7 +1908,7 @@ function IdCardsContent() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                         تفاصيل العنوان الحالي (الحي / الشارع)
                       </label>
                       <input
@@ -1935,17 +1923,17 @@ function IdCardsContent() {
                 )}
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-2xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     onClick={closeIssueModal}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -1972,7 +1960,7 @@ function IdCardsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={closeRenewModal}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -1980,38 +1968,38 @@ function IdCardsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface max-w-md w-full p-6 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#E6F1EE] dark:bg-[#147A77]/30 text-[#052F31] dark:text-[#BFE5DF]">
-                    <RotateCcw className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <RotateCcw className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
                   </div>
-                  <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                  <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                     تجديد بطاقة شخصية
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={closeRenewModal}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleRenewSubmit} autoComplete="off" className="space-y-4 pt-4">
-                <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 rounded-2xl p-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                <div className="bg-[#C29B48]/11 dark:bg-[#D9B462]/13 border border-[#C29B48]/28 dark:border-[#D9B462]/30 rounded-2xl p-3 text-xs text-[#8A6A24] dark:text-[#D9B462] leading-relaxed">
                   يُتاح التجديد للبطاقات المنتهية أو التي يتبقى على انتهائها 90 يوماً فأقل.
                 </div>
 
                 {renewNat.length === 11 &&
                   matchedRenewCard &&
                   (isRenewDisallowed ? (
-                    <div className="p-3.5 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-2xl space-y-2.5">
+                    <div className="p-3.5 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-2xl space-y-2.5">
                       <div className="flex items-start gap-2.5">
-                        <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                        <div className="text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                        <AlertCircle className="w-5 h-5 text-[#C8433E] dark:text-[#FF5A52] shrink-0 mt-0.5" />
+                        <div className="text-xs text-[#C8433E] dark:text-[#FF5A52] leading-relaxed">
                           <p className="font-extrabold">
                             لا يمكن تجديد البطاقة الشخصية حالياً؛ التجديد متاح فقط خلال 3 أشهر (90 يوماً) قبل الانتهاء.
                           </p>
@@ -2041,8 +2029,8 @@ function IdCardsContent() {
                       </button>
                     </div>
                   ) : (
-                    <div className="p-3 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-2xl flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <div className="p-3 bg-emerald-500/10 dark:bg-[#20C373]/12 border border-emerald-500/20 dark:border-[#20C373]/25 rounded-2xl flex items-center gap-2 text-xs text-[#126B58] dark:text-[#20C373]">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>
                         البطاقة مؤهلة للتجديد (منتهية أو متبقي عليها {renewDaysRemaining} يوماً).
                       </span>
@@ -2050,7 +2038,7 @@ function IdCardsContent() {
                   ))}
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                     الرقم الوطني للمواطن (11 خانة) *
                   </label>
                   <div className="flex gap-2">
@@ -2096,7 +2084,7 @@ function IdCardsContent() {
                     </button>
                   </div>
                   {searchingCitizenForEdit && (
-                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#7FD8D1]">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>جاري جلب البيانات السابقة للمواطن من السجل المدني...</span>
                     </div>
@@ -2104,7 +2092,7 @@ function IdCardsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                     تحديث الحالة الاجتماعية *
                   </label>
                   <select
@@ -2124,7 +2112,7 @@ function IdCardsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                     محافظة السكن الحالي
                   </label>
                   <input
@@ -2137,7 +2125,7 @@ function IdCardsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                     المديرية (السكن الحالي)
                   </label>
                   <input
@@ -2150,7 +2138,7 @@ function IdCardsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                     تفاصيل العنوان الحالي (الحي / الشارع)
                   </label>
                   <input
@@ -2163,7 +2151,7 @@ function IdCardsContent() {
                 </div>
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative w-20 h-24 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {renewForm.photoUrl || renewEffectiveStoredPhotoUrl ? (
                       <img
                         src={filesService.getFullUrl(
@@ -2173,25 +2161,25 @@ function IdCardsContent() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
+                      <div className="text-center p-2 text-[#6D898A] dark:text-[#8E8F90]">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-50" />
                         <span className="text-[9px]">الصورة السابقة</span>
                       </div>
                     )}
                     {uploadingRenewPhoto && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#0C1213]/55 flex items-center justify-center">
                         <Loader2 className="w-5 h-5 text-white animate-spin" />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D]">
                       تحديث الصورة الشخصية{" "}
                       {renewPhotoValidity.isExpired ? (
-                        <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                        <span className="text-[#C8433E] dark:text-[#FF5A52]">* (مطلوب صورة جديدة)</span>
                       ) : (
-                        <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 font-normal">
+                        <span className="text-[#6D898A] dark:text-[#8E8F90] font-normal">
                           (اختياري)
                         </span>
                       )}
@@ -2200,7 +2188,7 @@ function IdCardsContent() {
                     {!renewForm.photoUrl && (
                       <div className="text-[11px] leading-relaxed">
                         {renewPhotoValidity.isKnownValid && (
-                          <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                          <p className="text-[#126B58] dark:text-[#20C373] font-semibold">
                             الصورة المحفوظة صالحة (محدثة في{" "}
                             <span dir="ltr" className="font-mono">
                               {renewPhotoValidity.updatedAtFormatted}
@@ -2213,25 +2201,25 @@ function IdCardsContent() {
                           </p>
                         )}
                         {renewPhotoValidity.isExpired && (
-                          <p className="text-rose-700 dark:text-rose-300 font-bold">
+                          <p className="text-[#C8433E] dark:text-[#FF5A52] font-bold">
                             انتهت صلاحية الصورة المحفوظة (تجاوزت 5 سنوات و6 أشهر أو بلا تاريخ تحديث) — يجب رفع صورة شخصية جديدة ومختلفة.
                           </p>
                         )}
                         {!renewPhotoValidity.isKnownValid && !renewPhotoValidity.isExpired && (
-                          <p className="text-[#6D898A] dark:text-[#BFE5DF]/75">
+                          <p className="text-[#6D898A] dark:text-[#8E9B9D]">
                             تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وبخلاف ذلك يلزم رفع صورة حديثة.
                           </p>
                         )}
                       </div>
                     )}
                     {renewForm.photoUrl && (
-                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                      <p className="text-[11px] text-[#126B58] dark:text-[#20C373] font-semibold">
                         سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
                       </p>
                     )}
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
+                      <label className="hw-coral-btn !px-3.5 !py-2 !rounded-full text-xs cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{renewForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة حديثة"}</span>
                         <input
@@ -2246,7 +2234,7 @@ function IdCardsContent() {
                         <button
                           type="button"
                           onClick={() => setRenewForm((prev) => ({ ...prev, photoUrl: "" }))}
-                          className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-xs font-semibold rounded-full border border-rose-200 dark:border-rose-700/40 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] hover:bg-rose-500/15 text-xs font-semibold rounded-full border border-rose-500/20 dark:border-[#FF5A52]/25 transition-colors cursor-pointer"
                         >
                           تراجع عن الجديدة
                         </button>
@@ -2256,17 +2244,17 @@ function IdCardsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-2xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     onClick={closeRenewModal}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -2293,7 +2281,7 @@ function IdCardsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={() => setViewCardModal(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/70 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2301,38 +2289,40 @@ function IdCardsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 space-y-6"
+              className="hw-dialog-surface max-w-md w-full p-6 space-y-6"
             >
-              <div className="flex justify-between items-center pb-2 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="font-extrabold text-[#052F31] dark:text-white text-sm">
+              <div className="flex justify-between items-center pb-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4 text-[#C29B48] dark:text-[#D9B462]" />
+                  </div>
+                  <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-sm">
                     البطاقة الشخصية (معاينة رقمية)
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setViewCardModal(null)}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="w-full bg-[#052F31] dark:bg-[#07383B] text-white p-5 rounded-xl relative overflow-hidden border border-[#E6F1EE]/30">
-                <div className="flex justify-between items-start border-b border-white/20 pb-3 mb-4">
+              <div className="w-full bg-[#0C4A4E] dark:bg-[#212A2D] text-white p-5 rounded-xl relative overflow-hidden border border-[#147A77]/35 dark:border-white/[0.1]">
+                <div className="flex justify-between items-start border-b border-white/15 pb-3 mb-4">
                   <div>
                     <p className="text-[10px] text-white/70 font-semibold">الجمهورية اليمنية • وزارة الداخلية</p>
                     <p className="text-xs font-bold text-white tracking-wide">مصلحة الأحوال المدنية والسجل المدني</p>
                     <p className="text-[9px] text-[#E6F1EE] font-mono mt-0.5">REPUBLIC OF YEMEN • NATIONAL ID</p>
                   </div>
-                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center border border-white/20">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center border border-white/15">
+                    <ShieldCheck className="w-5 h-5 text-[#D9B462]" />
                   </div>
                 </div>
 
                 <div className="flex gap-4 items-center">
-                  <div className="w-20 h-24 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white/60 text-[10px] shrink-0 overflow-hidden relative">
+                  <div className="w-20 h-24 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-white/60 text-[10px] shrink-0 overflow-hidden relative">
                     {viewCardModal.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(viewCardModal.photoUrl)}
@@ -2389,14 +2379,14 @@ function IdCardsContent() {
                   <div className="font-mono text-white/60 text-[9px]">
                     {viewCardModal.branchName || "فرع مصلحة الأحوال المدنية"}
                   </div>
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[9px]">
-                    <CheckCircle2 className="w-3 h-3" />
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#D9B462]/12 text-[#D9B462] border border-[#D9B462]/30 font-bold text-[9px]">
+                    <span className="hw-gold-dot" />
                     <span>معتمد ورقمي</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center gap-3 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center gap-3 pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <button
                   type="button"
                   onClick={() => {
@@ -2406,7 +2396,7 @@ function IdCardsContent() {
                   }}
                   className="hw-pill-btn !px-3.5 !py-2 text-xs"
                 >
-                  <QrCode className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                  <QrCode className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                   <span>رمز التحقق (QR)</span>
                 </button>
 
@@ -2422,7 +2412,7 @@ function IdCardsContent() {
                   <button
                     type="button"
                     onClick={() => setViewCardModal(null)}
-                    className="hw-pill-btn !px-3.5 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn !px-3.5 !py-2 text-xs"
                   >
                     إغلاق
                   </button>
@@ -2441,7 +2431,7 @@ function IdCardsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={() => setHistoryModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2449,19 +2439,21 @@ function IdCardsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[80vh] overflow-y-auto"
+              className="hw-dialog-surface max-w-xl w-full p-6 max-h-[80vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
-                <div className="flex items-center gap-2">
-                  <History className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF]" />
-                  <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <History className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+                  </div>
+                  <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                     سجل تاريخ بطاقات المواطن ({historyNationalNumber})
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setHistoryModalOpen(false)}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2469,12 +2461,12 @@ function IdCardsContent() {
 
               <div className="py-4 space-y-3">
                 {loadingHistory ? (
-                  <div className="py-12 flex justify-center items-center gap-2 text-[#6D898A] dark:text-[#BFE5DF]/70 text-xs">
+                  <div className="py-12 flex justify-center items-center gap-2 text-[#6D898A] dark:text-[#8E9B9D] text-xs">
                     <Loader2 className="w-5 h-5 animate-spin text-[#147A77]" />
                     <span>جاري استرجاع الأرشيف التاريخي...</span>
                   </div>
                 ) : historyCards.length === 0 ? (
-                  <div className="text-center py-8 text-[#6D898A] dark:text-[#BFE5DF]/70 text-xs">
+                  <div className="text-center py-8 text-[#6D898A] dark:text-[#8E9B9D] text-xs">
                     لا توجد بطاقات سابقة مسجلة لهذا الرقم الوطني.
                   </div>
                 ) : (
@@ -2486,20 +2478,20 @@ function IdCardsContent() {
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs text-[#163D42] dark:text-white">
+                            <span className="font-bold text-xs text-[#163D42] dark:text-[#F4F7F7]">
                               {hc.fullName}
                             </span>
                             <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
                                 hc.status === "Active"
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                                  ? "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
+                                  : "bg-[#C29B48]/11 text-[#8A6A24] border-[#C29B48]/28 dark:bg-[#D9B462]/13 dark:text-[#D9B462] dark:border-[#D9B462]/30"
                               }`}
                             >
                               {hc.status === "Active" ? "بطاقة حالية نشطة" : hc.status}
                             </span>
                           </div>
-                          <div className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 mt-1 font-mono tabular-nums">
+                          <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-1 font-mono tabular-nums">
                             الإصدار:{" "}
                             <span dir="ltr" className="inline-block">
                               {formatDate(hc.issueDate)}
@@ -2510,7 +2502,7 @@ function IdCardsContent() {
                             </span>
                           </div>
                         </div>
-                        <div className="font-mono text-xs text-[#456A6D] dark:text-[#BFE5DF]">
+                        <div className="font-mono text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                           {hc.branchName || "الفرع"}
                         </div>
                       </div>
@@ -2519,11 +2511,11 @@ function IdCardsContent() {
                 )}
               </div>
 
-              <div className="flex justify-end pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-end pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <button
                   type="button"
                   onClick={() => setHistoryModalOpen(false)}
-                  className="hw-pill-btn !px-4 !py-2 text-xs"
+                  className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
                 >
                   إغلاق
                 </button>
@@ -2553,7 +2545,7 @@ function IdCardsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={closeEditModal}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2561,18 +2553,18 @@ function IdCardsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto space-y-4"
+              className="hw-dialog-surface max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-xl">
-                    <UserCheck className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <UserCheck className="w-4 h-4 text-[#126B58] dark:text-[#20C373]" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                    <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       تعديل بيانات المواطن والبطاقة الشخصية
                     </h3>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       تحديث بيانات القيد المدني دون تغيير تاريخ انتهاء البطاقة.
                     </p>
                   </div>
@@ -2580,7 +2572,7 @@ function IdCardsContent() {
                 <button
                   type="button"
                   onClick={closeEditModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  className="text-[#2C2C2E] dark:text-white p-1.5 rounded-full hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2588,7 +2580,7 @@ function IdCardsContent() {
 
               <form onSubmit={handleEditPersonSubmit} autoComplete="off" className="space-y-4 pt-1">
                 <div className="hw-glass-subtle p-3.5">
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1.5">
                     الرقم الوطني للمواطن (11 خانة) *
                   </label>
                   <div className="flex gap-2">
@@ -2633,7 +2625,7 @@ function IdCardsContent() {
                     </button>
                   </div>
                   {searchingCitizenForEdit && (
-                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                    <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#7FD8D1]">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>جاري جلب البيانات السابقة للمواطن من السجل المدني...</span>
                     </div>
@@ -2641,7 +2633,7 @@ function IdCardsContent() {
                 </div>
 
                 <div className="hw-glass-subtle p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-xl bg-slate-200 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative w-20 h-24 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {editForm.photoUrl || editStoredPhoto.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(
@@ -2651,29 +2643,29 @@ function IdCardsContent() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
+                      <div className="text-center p-2 text-[#6D898A] dark:text-[#8E8F90]">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-50" />
                         <span className="text-[9px]">لا توجد صورة</span>
                       </div>
                     )}
                     {uploadingEditPhoto && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#0C1213]/55 flex items-center justify-center">
                         <Loader2 className="w-5 h-5 text-white animate-spin" />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D]">
                       تحديث الصورة الشخصية البيومترية (اختياري)
                     </label>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/75 leading-relaxed">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] leading-relaxed">
                       {editForm.photoUrl
                         ? "سيتم استبدال الصورة الحالية وتحديث تاريخ صلاحية الصورة."
                         : "يمكنك تعديل البيانات (مثل العنوان أو الحالة الاجتماعية) دون إعادة رفع الصورة، وستبقى الصورة الحالية وتاريخ تحديثها دون تغيير."}
                     </p>
                     {editPhotoValidity.updatedAtFormatted && !editForm.photoUrl && (
-                      <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                         آخر تحديث للصورة:{" "}
                         <span dir="ltr" className="font-mono font-semibold">
                           {editPhotoValidity.updatedAtFormatted}
@@ -2691,7 +2683,7 @@ function IdCardsContent() {
                     )}
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <label className="px-3.5 py-2 bg-[#0C4A4E] hover:bg-[#052F31] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-semibold rounded-full cursor-pointer transition-colors flex items-center gap-1.5">
+                      <label className="hw-coral-btn !px-3.5 !py-2 !rounded-full text-xs cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{editForm.photoUrl ? "تغيير الصورة الجديدة" : "رفع صورة جديدة"}</span>
                         <input
@@ -2706,7 +2698,7 @@ function IdCardsContent() {
                         <button
                           type="button"
                           onClick={() => setEditForm((prev) => ({ ...prev, photoUrl: "" }))}
-                          className="px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-xs font-semibold rounded-full border border-rose-200 dark:border-rose-700/40 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] hover:bg-rose-500/15 text-xs font-semibold rounded-full border border-rose-500/20 dark:border-[#FF5A52]/25 transition-colors cursor-pointer"
                         >
                           تراجع عن الجديدة
                         </button>
@@ -2717,7 +2709,7 @@ function IdCardsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       الاسم الأول *
                     </label>
                     <input
@@ -2729,7 +2721,7 @@ function IdCardsContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       اسم الأب *
                     </label>
                     <input
@@ -2741,7 +2733,7 @@ function IdCardsContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       اسم الجد *
                     </label>
                     <input
@@ -2753,7 +2745,7 @@ function IdCardsContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       اللقب / العائلة *
                     </label>
                     <input
@@ -2768,7 +2760,7 @@ function IdCardsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       تاريخ الميلاد *
                     </label>
                     <DateInput
@@ -2779,7 +2771,7 @@ function IdCardsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       محل الميلاد *
                     </label>
                     <input
@@ -2793,7 +2785,7 @@ function IdCardsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       الحالة الاجتماعية *
                     </label>
                     <select
@@ -2813,7 +2805,7 @@ function IdCardsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       فصيلة الدم *
                     </label>
                     <select
@@ -2834,7 +2826,7 @@ function IdCardsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       محافظة السكن الحالي *
                     </label>
                     <input
@@ -2848,7 +2840,7 @@ function IdCardsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       المديرية (السكن الحالي) *
                     </label>
                     <input
@@ -2862,7 +2854,7 @@ function IdCardsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
                       تفاصيل العنوان الحالي (الحي / الشارع) *
                     </label>
                     <input
@@ -2877,17 +2869,17 @@ function IdCardsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-2xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     onClick={closeEditModal}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -2913,7 +2905,7 @@ export default function NationalIdCardsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
           جاري تحميل البطاقات الشخصية...
         </div>
       }

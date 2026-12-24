@@ -465,10 +465,10 @@ export function DateInput({
       {label && (
         <label
           htmlFor={`${baseId}-day`}
-          className="block text-sm font-medium text-[#163D42] dark:text-[#E6F1EE] select-none"
+          className="block text-sm font-medium text-[#163D42] dark:text-[#F4F7F7] select-none"
         >
           {label}
-          {required && <span className="text-[#B76648] ms-1">*</span>}
+          {required && <span className="text-[#C8433E] dark:text-[#FF5A52] ms-1">*</span>}
         </label>
       )}
 
@@ -477,13 +477,13 @@ export function DateInput({
       <div
         dir="ltr"
         className={cn(
-          "flex items-center justify-between gap-1 w-full rounded-xl border bg-white/85 dark:bg-[#07383B]/80 backdrop-blur-md px-3 py-2 text-sm text-[#163D42] dark:text-[#F1F6F4] transition-all duration-200",
-          "focus-within:outline-none focus-within:ring-3 focus-within:ring-[#178A86]/20 focus-within:border-[#178A86] dark:focus-within:border-[#BFE5DF]/50 dark:focus-within:ring-[#BFE5DF]/15",
+          "flex items-center justify-between gap-1 w-full rounded-xl border bg-[#F0F5F4]/80 dark:bg-[#212A2D] px-3 py-2 text-sm text-[#163D42] dark:text-[#F4F7F7] transition-all duration-200",
+          "focus-within:outline-none focus-within:ring-2 focus-within:ring-[#178A86]/25 focus-within:border-[#178A86] dark:focus-within:border-[#178A86]",
           disabled
-            ? "bg-[#F1F6F4] dark:bg-[#042426] text-[#6D898A] cursor-not-allowed border-[#E7EEEB] dark:border-[#BFE5DF]/10"
+            ? "bg-[#F0F5F4] dark:bg-[#192022] text-[#8E8F90] cursor-not-allowed border-[#E2EAE7] dark:border-white/[0.06]"
             : error
-            ? "border-[#B76648] focus-within:border-[#B76648] focus-within:ring-[#B76648]/20 bg-[#FFF0E7]/30 dark:bg-rose-950/25"
-            : "border-[#E7EEEB] dark:border-[#BFE5DF]/18 hover:border-[#147A77]/50 dark:hover:border-[#BFE5DF]/30",
+            ? "border-[#C8433E] dark:border-[#FF5A52] focus-within:border-[#C8433E] dark:focus-within:border-[#FF5A52] focus-within:ring-[#C8433E]/20 dark:focus-within:ring-[#FF5A52]/20 bg-[#FFF0E7]/40 dark:bg-[#FF5A52]/10"
+            : "border-[#E2EAE7] dark:border-white/[0.08] hover:border-[#147A77]/50 dark:hover:border-white/20",
           inputClassName
         )}
       >
@@ -505,9 +505,9 @@ export function DateInput({
             placeholder="DD"
             aria-label={ariaLabel ? `${ariaLabel} - اليوم (DD)` : "اليوم (DD)"}
             maxLength={2}
-            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A]/70 dark:placeholder:text-[#8E9B9D]/60 focus:outline-none disabled:cursor-not-allowed"
           />
-          <span className="text-[#6D898A] select-none font-bold">/</span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D] select-none font-bold">/</span>
           <input
             ref={monthRef}
             id={`${baseId}-month`}
@@ -524,9 +524,9 @@ export function DateInput({
             placeholder="MM"
             aria-label="الشهر (MM)"
             maxLength={2}
-            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[2.1rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A]/70 dark:placeholder:text-[#8E9B9D]/60 focus:outline-none disabled:cursor-not-allowed"
           />
-          <span className="text-[#6D898A] select-none font-bold">/</span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D] select-none font-bold">/</span>
           <input
             ref={yearRef}
             id={`${baseId}-year`}
@@ -542,7 +542,7 @@ export function DateInput({
             placeholder="YYYY"
             aria-label="السنة (YYYY)"
             maxLength={4}
-            className="w-[3.2rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A]/70 focus:outline-none disabled:cursor-not-allowed"
+            className="w-[3.2rem] !bg-transparent border-0 text-center text-sm text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A]/70 dark:placeholder:text-[#8E9B9D]/60 focus:outline-none disabled:cursor-not-allowed"
           />
         </div>
 
@@ -553,7 +553,7 @@ export function DateInput({
               onClick={handleClear}
               title="مسح التاريخ"
               aria-label="مسح التاريخ"
-              className="p-1 rounded-lg hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E] text-[#6D898A] hover:text-[#163D42] dark:hover:text-white transition-colors"
+              className="p-1 rounded-lg hover:bg-[#E2EAE7]/60 dark:hover:bg-[#283336] text-[#2C2C2E] dark:text-white transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -567,8 +567,8 @@ export function DateInput({
             className={cn(
               "p-1.5 rounded-lg transition-colors",
               open
-                ? "bg-[#178A86]/15 text-[#178A86] dark:bg-[#178A86]/30 dark:text-[#BFE5DF]"
-                : "text-[#6D898A] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E] hover:text-[#163D42] dark:hover:text-white",
+                ? "bg-[#178A86]/15 text-[#147A77] dark:bg-[#178A86]/25 dark:text-white"
+                : "text-[#2C2C2E] dark:text-white hover:bg-[#E2EAE7]/60 dark:hover:bg-[#283336]",
               disabled && "pointer-events-none opacity-50"
             )}
           >
@@ -585,14 +585,14 @@ export function DateInput({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] as const }}
-            className="absolute z-50 mt-1.5 right-0 w-72 rounded-xl border border-[#E2EAE7] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#052F31] p-3.5 shadow-xl"
+            className="absolute z-50 mt-1.5 right-0 w-72 rounded-2xl border border-[#E2EAE7] dark:border-white/[0.08] bg-white dark:bg-[#192022] p-3.5 shadow-none"
           >
             <div className="flex items-center justify-between gap-1.5 mb-2.5">
               <button
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label="الشهر السابق"
-                className="p-1.5 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-[#456A6D] dark:text-[#BFE5DF] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]"
+                className="p-1.5 rounded-lg border border-[#E2EAE7] dark:border-white/[0.08] text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336]"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -603,7 +603,7 @@ export function DateInput({
                   onChange={(e) => setViewYear(Number(e.target.value))}
                   dir="ltr"
                   aria-label="اختيار السنة"
-                  className="w-[4.6rem] rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#07383B] px-1.5 py-1 text-xs font-mono font-semibold text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#178A86]"
+                  className="w-[4.6rem] rounded-lg border border-[#E2EAE7] dark:border-white/[0.08] bg-[#F0F5F4] dark:bg-[#212A2D] px-1.5 py-1 text-xs font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7] focus:outline-none focus:border-[#178A86]"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -616,7 +616,7 @@ export function DateInput({
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
                   aria-label="اختيار الشهر"
-                  className="flex-1 min-w-0 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white dark:bg-[#07383B] px-1.5 py-1 text-xs font-medium text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#178A86]"
+                  className="flex-1 min-w-0 rounded-lg border border-[#E2EAE7] dark:border-white/[0.08] bg-[#F0F5F4] dark:bg-[#212A2D] px-1.5 py-1 text-xs font-medium text-[#163D42] dark:text-[#F4F7F7] focus:outline-none focus:border-[#178A86]"
                 >
                   {ARABIC_MONTHS.map((labelText, idx) => (
                     <option key={idx + 1} value={idx + 1}>
@@ -630,7 +630,7 @@ export function DateInput({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="الشهر التالي"
-                className="p-1.5 rounded-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-[#456A6D] dark:text-[#BFE5DF] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]"
+                className="p-1.5 rounded-lg border border-[#E2EAE7] dark:border-white/[0.08] text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -638,7 +638,7 @@ export function DateInput({
 
             <div className="grid grid-cols-7 gap-1 mb-1 text-center">
               {WEEKDAYS_AR.map((wd) => (
-                <div key={wd} className="text-[11px] font-semibold text-[#6D898A] dark:text-[#BFE5DF]/70 py-0.5">
+                <div key={wd} className="text-[11px] font-semibold text-[#6D898A] dark:text-[#8E9B9D] py-0.5">
                   {wd}
                 </div>
               ))}
@@ -663,10 +663,10 @@ export function DateInput({
                     className={cn(
                       "h-8 w-full rounded-lg text-xs font-medium transition-colors",
                       isSelected
-                        ? "bg-[#178A86] text-white font-bold"
+                        ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white font-bold"
                         : isToday
-                        ? "border border-[#178A86] text-[#178A86] dark:text-[#BFE5DF] hover:bg-[#178A86]/10"
-                        : "text-[#163D42] dark:text-[#F1F6F4] hover:bg-[#F1F6F4] dark:hover:bg-[#0C4A4E]",
+                        ? "border border-[#C29B48] dark:border-[#D9B462] text-[#0C4A4E] dark:text-[#D9B462] hover:bg-[#F0F5F4] dark:hover:bg-[#283336]"
+                        : "text-[#163D42] dark:text-[#F4F7F7] hover:bg-[#F0F5F4] dark:hover:bg-[#283336]",
                       isDisabled && "opacity-30 cursor-not-allowed hover:bg-transparent"
                     )}
                   >
@@ -676,7 +676,7 @@ export function DateInput({
               })}
             </div>
 
-            <div className="mt-2.5 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between text-xs">
+            <div className="mt-2.5 pt-2 border-t border-[#EAEAEA]/60 dark:border-[#8E8F90]/12 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -688,7 +688,7 @@ export function DateInput({
                     const t = new Date();
                     selectCalendarDate(t.getFullYear(), t.getMonth() + 1, t.getDate());
                   }}
-                  className="font-semibold text-[#178A86] dark:text-[#BFE5DF] hover:underline disabled:opacity-40 disabled:no-underline"
+                  className="font-semibold text-[#147A77] dark:text-[#178A86] hover:underline disabled:opacity-40 disabled:no-underline"
                 >
                   اليوم
                 </button>
@@ -699,13 +699,13 @@ export function DateInput({
                       handleClear();
                       setOpen(false);
                     }}
-                    className="text-[#6D898A] hover:text-[#B76648] dark:hover:text-rose-300"
+                    className="text-[#6D898A] dark:text-[#8E9B9D] hover:text-[#C8433E] dark:hover:text-[#FF5A52]"
                   >
                     مسح
                   </button>
                 )}
               </div>
-              <span dir="ltr" className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <span dir="ltr" className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                 {currentIso ? `${day}/${month}/${year}` : "DD/MM/YYYY"}
               </span>
             </div>
@@ -714,9 +714,9 @@ export function DateInput({
       </AnimatePresence>
 
       {error ? (
-        <p className="text-xs text-[#B76648] dark:text-rose-300 font-medium">{error}</p>
+        <p className="text-xs text-[#C8433E] dark:text-[#FF5A52] font-medium">{error}</p>
       ) : helperText ? (
-        <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70">{helperText}</p>
+        <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">{helperText}</p>
       ) : null}
     </div>
   );

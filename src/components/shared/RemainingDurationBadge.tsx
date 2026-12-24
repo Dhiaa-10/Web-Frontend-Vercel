@@ -12,11 +12,11 @@ export interface RemainingDurationBadgeProps {
 
 const BADGE_VARIANTS = {
   expired:
-    "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40",
+    "bg-rose-50 text-[#C8433E] border-rose-200/80 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25",
   warning:
-    "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/40",
+    "bg-[#C29B48]/10 text-[#9A762D] border-[#C29B48]/30 dark:bg-[#D9B462]/12 dark:text-[#D9B462] dark:border-[#D9B462]/25",
   valid:
-    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40",
+    "bg-emerald-50 text-[#126B58] border-emerald-200/80 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25",
 } as const;
 
 /**
@@ -36,7 +36,7 @@ export function RemainingDurationBadge({
     return (
       <span
         className={cn(
-          "text-xs text-[#6D898A] dark:text-[#BFE5DF]/65",
+          "text-xs text-[#6D898A] dark:text-[#8E8F90]",
           className
         )}
       >

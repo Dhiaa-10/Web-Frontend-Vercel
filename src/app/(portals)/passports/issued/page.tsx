@@ -44,6 +44,7 @@ import {
   StaggerItem,
   AnimatedCounter,
 } from "@/components/motion";
+import { ServiceIconTile, HW_ICON_CONTROL, HW_ICON_ROW } from "@/components/ui";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
@@ -68,74 +69,74 @@ function CitizenDossierPreview({
     : "";
 
   return (
-    <div className="hw-mint-card rounded-2xl p-3.5 space-y-2.5 text-xs border border-[#147A77]/25">
-      <div className="flex items-center justify-between gap-2 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/15 pb-2">
+    <div className="hw-mint-card rounded-2xl p-3.5 space-y-2.5 text-xs border border-[#147A77]/20 dark:border-white/[0.08]">
+      <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
-          <span className="font-bold text-[#052F31] dark:text-white truncate">
+          <CheckCircle2 className="w-4 h-4 text-[#126B58] dark:text-[#20C373] shrink-0" />
+          <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] truncate">
             {citizen.fullName || citizen.nationalNumber}
           </span>
         </div>
-        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/70 dark:bg-[#052F31]/70 text-[#0C4A4E] dark:text-[#BFE5DF] shrink-0">
+        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] border border-[#EAEAEA] dark:border-white/[0.08] shrink-0">
           {citizen.nationalNumber}
         </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">تاريخ الميلاد</span>
-          <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">تاريخ الميلاد</span>
+          <span className="font-mono font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
             {formatDate(citizen.dateOfBirth)}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">محل الميلاد</span>
-          <span className="font-semibold text-[#163D42] dark:text-white">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">محل الميلاد</span>
+          <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
             {citizen.placeOfBirth || "—"}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">الجنس / الفصيلة</span>
-          <span className="font-semibold text-[#163D42] dark:text-white">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">الجنس / الفصيلة</span>
+          <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
             {[genderLabel, citizen.bloodType].filter(Boolean).join(" • ") || "—"}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">الحالة الاجتماعية</span>
-          <span className="font-semibold text-[#163D42] dark:text-white">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">الحالة الاجتماعية</span>
+          <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
             {maritalLabel || "—"}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">اسم الأم</span>
-          <span className="font-semibold text-[#163D42] dark:text-white">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">اسم الأم</span>
+          <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
             {citizen.motherName || "—"}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">رقم الهاتف</span>
-          <span className="font-mono font-semibold text-[#163D42] dark:text-white" dir="ltr">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">رقم الهاتف</span>
+          <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
             {citizen.phoneNumber || "—"}
           </span>
         </div>
         <div className="col-span-2 sm:col-span-3">
-          <span className="text-[#6D898A] dark:text-[#BFE5DF]/70 block text-[10px]">محل السكن والعنوان</span>
-          <span className="font-semibold text-[#163D42] dark:text-white">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">محل السكن والعنوان</span>
+          <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
             {addressParts.length > 0 ? addressParts.join(" - ") : "—"}
           </span>
         </div>
       </div>
 
       {existingPassport && (
-        <div className="pt-2 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/15 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span className="text-[#456A6D] dark:text-[#BFE5DF]/80">
+        <div className="pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="text-[#456A6D] dark:text-[#8E9B9D]">
             آخر جواز مسجل:{" "}
-            <strong className="font-mono text-[#0C4A4E] dark:text-[#BFE5DF]">
+            <strong className="font-mono text-[#0C4A4E] dark:text-[#F4F7F7]">
               {existingPassport.passportNumber}
             </strong>{" "}
             ({existingPassport.passportTypeLabel})
           </span>
-          <span className="font-mono text-[10px] text-[#456A6D] dark:text-[#BFE5DF]/80" dir="ltr">
+          <span className="font-mono text-[10px] text-[#456A6D] dark:text-[#8E8F9D]" dir="ltr">
             ينتهي: {formatDate(existingPassport.expiryDate)}
           </span>
         </div>
@@ -712,23 +713,23 @@ export default function IssuedPassportsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl border border-[#EAEAEA] dark:border-white/[0.08] shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mb-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full hw-gold-badge text-xs font-bold mb-2">
+            <span className="hw-gold-dot" />
             <span>السجل العام للجوازات الإلكترونية الصادرة</span>
           </div>
-          <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
+          <h1 className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7]">
             سجل الجوازات الإلكترونية المعتمدة
           </h1>
-          <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
+          <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
             {user?.role !== "SUPER_ADMIN"
               ? "الأرشيف الرسمي المعتمد لجوازات السفر الصادرة من هذا الفرع"
               : "الأرشيف الموحد لكافة جوازات السفر الصادرة من جميع فروع الجمهورية والمنافذ الرسمية"}
           </p>
           {user?.role !== "SUPER_ADMIN" && user?.branchName && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 border border-emerald-500/25 text-emerald-800 dark:text-emerald-200 text-xs font-bold mt-2.5">
-              <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#126B58]/10 dark:bg-[#20C373]/15 border border-[#126B58]/20 dark:border-[#20C373]/25 text-[#126B58] dark:text-[#20C373] text-xs font-bold mt-2.5">
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {viewScope === "branch"
                   ? `نطاق العرض محدد بجوازات فرع: ${user.branchName}`
@@ -745,7 +746,7 @@ export default function IssuedPassportsPage() {
           </button>
 
           <button onClick={openRenewModal} className="hw-pill-btn text-xs">
-            <RotateCcw className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+            <RotateCcw className={`w-4 h-4 ${HW_ICON_CONTROL}`} />
             <span>تجديد جواز سفر</span>
           </button>
 
@@ -755,7 +756,7 @@ export default function IssuedPassportsPage() {
             className="hw-pill-btn text-xs"
             title="تحديث البيانات"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#147A77] dark:text-[#BFE5DF]" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${HW_ICON_CONTROL} ${loading ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </button>
         </div>
@@ -765,12 +766,16 @@ export default function IssuedPassportsPage() {
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
           <BentoCard
             interactive
-            className="p-5 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+            className="relative overflow-hidden p-5 rounded-xl border border-[#147A77]/25 dark:border-white/[0.08] shadow-none h-full flex flex-col justify-between"
           >
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
-              إجمالي الجوازات بالنطاق
-            </span>
-            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+            <span aria-hidden="true" className="hw-gold-accent-line" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
+                إجمالي الجوازات بالنطاق
+              </span>
+              <span className="hw-gold-badge text-[10px]">معتمد</span>
+            </div>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
               <AnimatedCounter value={branchPassports.length} />
             </div>
           </BentoCard>
@@ -779,12 +784,12 @@ export default function IssuedPassportsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               جوازات سارية المفعول
             </span>
-            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-300 tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#126B58] dark:text-[#20C373] tabular-nums mt-1.5">
               <AnimatedCounter value={activeCount} />
             </div>
           </BentoCard>
@@ -793,12 +798,12 @@ export default function IssuedPassportsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               منتهية أو ملغاة
             </span>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-300 tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#C29B48] dark:text-[#D9B462] tabular-nums mt-1.5">
               <AnimatedCounter value={expiredOrCanceledCount} />
             </div>
           </BentoCard>
@@ -807,12 +812,12 @@ export default function IssuedPassportsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               مدرجة بقائمة الحظر
             </span>
-            <div className="text-2xl font-bold text-rose-600 dark:text-rose-300 tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#C8433E] dark:text-[#FF5A52] tabular-nums mt-1.5">
               <AnimatedCounter value={bannedCount} />
             </div>
           </BentoCard>
@@ -826,17 +831,17 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-xl shadow-lg flex items-center justify-between text-xs font-semibold border backdrop-blur-md ${
+            className={`p-4 rounded-xl shadow-none flex items-center justify-between text-xs font-semibold border ${
               alertFeedback.type === "success"
-                ? "bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 border-emerald-500/25"
-                : "bg-rose-500/10 text-rose-900 dark:text-rose-200 border-rose-500/25"
+                ? "bg-[#126B58]/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#126B58]/20 dark:border-[#20C373]/25"
+                : "bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/20 dark:border-[#FF5A52]/25"
             }`}
           >
             <div className="flex items-center gap-2.5">
               {alertFeedback.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
               ) : (
-                <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                <AlertCircle className="w-5 h-5 shrink-0" />
               )}
               <span>
                 {typeof alertFeedback.message === "string"
@@ -848,35 +853,34 @@ export default function IssuedPassportsPage() {
               onClick={() => setAlertFeedback(null)}
               className="p-1 hover:opacity-75 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className={`w-4 h-4 ${HW_ICON_CONTROL}`} />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <BentoCard variant="subtle" className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col lg:flex-row items-center justify-between gap-4">
+      <BentoCard variant="subtle" className="hw-filter-bar !rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none flex flex-col lg:flex-row items-center justify-between gap-4">
         <div className="relative w-full lg:w-80">
-          <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
+          <Search className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 ${HW_ICON_CONTROL} opacity-60 pointer-events-none`} />
           <input
             type="text"
             placeholder="البحث برقم الجواز، الاسم، أو الرقم الوطني..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && loadPassports()}
-            className="w-full pl-4 pr-10 py-2.5 bg-white/80 dark:bg-[#07383B]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-full text-xs text-[#163D42] dark:text-white focus:outline-none focus:border-[#147A77]"
+            className="hw-filter-input w-full !pr-10 text-xs"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto overflow-x-auto hw-no-scrollbar text-xs">
           {user?.role !== "SUPER_ADMIN" && (
-            <div className="inline-flex rounded-full bg-white/60 dark:bg-[#052F31]/60 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1 gap-1">
+            <div className="hw-segmented">
               <button
                 type="button"
                 onClick={() => setViewScope("branch")}
                 aria-pressed={viewScope === "branch"}
-                className={`hw-pill-btn !border-0 !py-1 !px-3 text-xs ${
-                  viewScope === "branch" ? "is-active" : "!bg-transparent"
-                }`}
+                data-active={viewScope === "branch"}
+                className="hw-pill-btn !py-1 !px-3 text-xs"
               >
                 فرعنا فقط
               </button>
@@ -884,9 +888,8 @@ export default function IssuedPassportsPage() {
                 type="button"
                 onClick={() => setViewScope("all")}
                 aria-pressed={viewScope === "all"}
-                className={`hw-pill-btn !border-0 !py-1 !px-3 text-xs ${
-                  viewScope === "all" ? "is-active" : "!bg-transparent"
-                }`}
+                data-active={viewScope === "all"}
+                className="hw-pill-btn !py-1 !px-3 text-xs"
               >
                 كافة الفروع
               </button>
@@ -903,9 +906,8 @@ export default function IssuedPassportsPage() {
               key={tab.value}
               onClick={() => setStatusFilter(tab.value)}
               aria-pressed={statusFilter === tab.value}
-              className={`hw-pill-btn !py-1.5 !px-3.5 text-xs ${
-                statusFilter === tab.value ? "is-active" : ""
-              }`}
+              data-active={statusFilter === tab.value}
+              className="hw-pill-btn !py-1.5 !px-3.5 text-xs"
             >
               {tab.label}
             </button>
@@ -914,12 +916,12 @@ export default function IssuedPassportsPage() {
       </BentoCard>
 
       {loading ? (
-        <BentoCard className="py-16 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 flex flex-col items-center gap-2">
-          <RefreshCw className="w-6 h-6 animate-spin text-[#147A77] dark:text-[#BFE5DF]" />
+        <BentoCard className="py-16 rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none text-center text-xs text-[#456A6D] dark:text-[#8E9B9D] flex flex-col items-center gap-2">
+          <RefreshCw className="w-6 h-6 animate-spin text-[#147A77] dark:text-[#4ECDC4]" />
           <span>جاري تحميل سجلات الجوازات...</span>
         </BentoCard>
       ) : branchPassports.length === 0 ? (
-        <BentoCard className="py-16 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <BentoCard className="py-16 rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none text-center text-xs text-[#456A6D] dark:text-[#8E9B9D]">
           {user?.role !== "SUPER_ADMIN"
             ? "لا توجد جوازات صادرة من هذا الفرع مطابقة لمعايير البحث."
             : "لا توجد جوازات مطابقة لمعايير البحث."}
@@ -933,12 +935,12 @@ export default function IssuedPassportsPage() {
             <StaggerItem key={pass.id}>
               <BentoCard
                 interactive
-                className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 h-full flex flex-col justify-between group"
+                className="rounded-xl border border-[#EAEAEA]/70 dark:border-white/[0.08] shadow-none p-5 h-full flex flex-col justify-between group"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 mb-3.5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
+                  <div className="flex items-start justify-between gap-3 mb-3.5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-14 rounded-xl bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden shrink-0 relative flex items-center justify-center">
+                      <div className="w-12 h-14 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#EAEAEA] dark:border-white/[0.08] overflow-hidden shrink-0 relative flex items-center justify-center">
                         {pass.photoUrl ? (
                           <img
                             src={filesService.getFullUrl(pass.photoUrl)}
@@ -953,7 +955,7 @@ export default function IssuedPassportsPage() {
                           />
                         ) : null}
                         <div
-                          className={`w-full h-full flex flex-col items-center justify-center bg-[#0C4A4E]/8 dark:bg-[#178A86]/20 text-[#0C4A4E] dark:text-[#BFE5DF] font-bold text-xs ${
+                          className={`w-full h-full flex flex-col items-center justify-center bg-[#0C4A4E]/8 dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] font-bold text-xs ${
                             pass.photoUrl ? "hidden" : "flex"
                           }`}
                         >
@@ -961,13 +963,13 @@ export default function IssuedPassportsPage() {
                         </div>
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-[#163D42] dark:text-white group-hover:text-[#0C4A4E] dark:group-hover:text-[#BFE5DF] transition-colors">
+                        <h4 className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] group-hover:text-[#0C4A4E] dark:group-hover:text-[#4ECDC4] transition-colors">
                           {pass.fullName}
                         </h4>
-                        <p className="text-[11px] font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold mt-0.5">
+                        <p className="text-[11px] font-mono tabular-nums text-[#0C4A4E] dark:text-[#4ECDC4] font-bold mt-0.5">
                           {pass.passportNumber}
                         </p>
-                        <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-mono tabular-nums">
+                        <p className="text-[10px] text-[#456A6D] dark:text-[#8E8F90] font-mono tabular-nums">
                           رقم وطني: {pass.nationalNumber}
                         </p>
                       </div>
@@ -976,10 +978,10 @@ export default function IssuedPassportsPage() {
                     <span
                       className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border ${
                         pass.status === "Active"
-                          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                          ? "bg-[#126B58]/12 dark:bg-[#20C373]/15 text-[#126B58] dark:text-[#20C373] border-[#126B58]/25 dark:border-[#20C373]/25"
                           : pass.status === "Expired"
-                          ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25"
-                          : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25"
+                          ? "bg-[#C29B48]/12 dark:bg-[#D9B462]/15 text-[#C29B48] dark:text-[#D9B462] border-[#C29B48]/25 dark:border-[#D9B462]/25"
+                          : "bg-[#C8433E]/12 dark:bg-[#FF5A52]/15 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/25 dark:border-[#FF5A52]/25"
                       }`}
                     >
                       {pass.status === "Active"
@@ -990,33 +992,40 @@ export default function IssuedPassportsPage() {
                     </span>
                   </div>
 
-                  <div className="space-y-2 text-xs text-[#456A6D] dark:text-[#BFE5DF]/80">
+                  <div className="space-y-2 text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
+                      <span className="text-[#456A6D] dark:text-[#8E9B9D] text-[11px]">
                         نوع الجواز:
                       </span>
-                      <span className="font-semibold text-[#163D42] dark:text-white">
-                        {pass.passportTypeLabel}
-                      </span>
+                      {pass.passportTypeLabel?.includes("دبلوماسي") ||
+                      pass.passportTypeLabel?.includes("خاص") ? (
+                        <span className="hw-gold-badge text-[10px]">
+                          {pass.passportTypeLabel}
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
+                          {pass.passportTypeLabel}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
+                      <span className="text-[#456A6D] dark:text-[#8E9B9D] text-[11px]">
                         فرع الإصدار:
                       </span>
-                      <span className="font-semibold text-[#163D42] dark:text-white">
+                      <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         {pass.issuingBranchName}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
+                      <span className="text-[#456A6D] dark:text-[#8E9B9D] text-[11px]">
                         تاريخ الانتهاء:
                       </span>
-                      <span className="font-mono tabular-nums text-[#163D42] dark:text-white" dir="ltr">
+                      <span className="font-mono tabular-nums text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                         {formatDate(pass.expiryDate)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 text-[11px]">
+                      <span className="text-[#456A6D] dark:text-[#8E9B9D] text-[11px]">
                         المدة المتبقية:
                       </span>
                       <RemainingDurationBadge
@@ -1026,20 +1035,20 @@ export default function IssuedPassportsPage() {
                     </div>
 
                     {pass.isWatchlistBanned && (
-                      <div className="mt-2 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-800 dark:text-rose-200 text-[11px] font-bold flex items-center gap-1.5">
-                        <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <div className="mt-2 p-2.5 rounded-xl bg-[#C8433E]/12 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/25 text-[#C8433E] dark:text-[#FF5A52] text-[11px] font-bold flex items-center gap-1.5">
+                        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                         <span>مدرج بقائمة حظر السفر</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-3.5 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mt-4 flex items-center justify-between">
+                <div className="pt-3.5 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 mt-4 flex items-center justify-between">
                   <button
                     onClick={() => handleOpenHistory(pass.nationalNumber)}
-                    className="text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF] hover:underline flex items-center gap-1 font-bold cursor-pointer"
+                    className="text-[11px] text-[#0C4A4E] dark:text-[#4ECDC4] hover:underline flex items-center gap-1 font-bold cursor-pointer"
                   >
-                    <History className="w-3.5 h-3.5" />
+                    <History className={`w-3.5 h-3.5 ${HW_ICON_ROW}`} />
                     <span>سجل الجوازات</span>
                   </button>
 
@@ -1049,7 +1058,7 @@ export default function IssuedPassportsPage() {
                       className="hw-pill-btn !p-2"
                       title="تجديد جواز السفر مع تعبئة البيانات"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className={`w-3.5 h-3.5 ${HW_ICON_CONTROL}`} />
                     </button>
 
                     <button
@@ -1057,12 +1066,13 @@ export default function IssuedPassportsPage() {
                       className="hw-pill-btn !p-2"
                       title="فحص رمز QR والتحقق الرسمي"
                     >
-                      <QrCode className="w-3.5 h-3.5" />
+                      <QrCode className={`w-3.5 h-3.5 ${HW_ICON_CONTROL}`} />
                     </button>
 
                     <button
                       onClick={() => handleInspect(pass)}
-                      className="hw-pill-btn is-active !px-3.5 !py-1.5 text-xs font-bold"
+                      data-active="true"
+                      className="hw-pill-btn !px-3.5 !py-1.5 text-xs font-bold"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>معاينة</span>
@@ -1082,40 +1092,38 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface p-6 max-w-lg w-full space-y-5 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                    <BookOpenCheck className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={BookOpenCheck} tone="teal" size="md" />
                   <div>
-                    <h3 className="font-bold text-[#163D42] dark:text-white text-base">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       إصدار جواز سفر إلكتروني جديد
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                       إصدار جواز سفر معتمد لمواطن مقيد في الأحوال المدنية
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={closeIssueModal}
-                  className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-xl text-[#6D898A] cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl cursor-pointer transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className={`w-5 h-5 ${HW_ICON_CONTROL}`} />
                 </button>
               </div>
 
               <form onSubmit={handleIssueSubmit} autoComplete="off" className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الرقم الوطني للمواطن (11 خانة) *
                   </label>
                   <div className="flex gap-2">
@@ -1137,13 +1145,14 @@ export default function IssuedPassportsPage() {
                           void handleLookupForIssue(val);
                         }
                       }}
-                      className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input flex-1 font-mono text-xs"
                     />
                     <button
                       type="button"
                       disabled={issueLookupLoading || issueForm.nationalNumber.trim().length !== 11}
                       onClick={() => handleLookupForIssue()}
-                      className="hw-pill-btn is-active !px-4 text-xs shrink-0 disabled:opacity-50"
+                      data-active="true"
+                      className="hw-pill-btn !px-4 text-xs shrink-0 disabled:opacity-50"
                     >
                       {issueLookupLoading ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1163,7 +1172,7 @@ export default function IssuedPassportsPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     نوع الجواز المطلوب *
                   </label>
                   <select
@@ -1172,7 +1181,7 @@ export default function IssuedPassportsPage() {
                     onChange={(e) =>
                       setIssueForm({ ...issueForm, passportType: e.target.value as PassportType | "" })
                     }
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    className="hw-filter-input w-full text-xs"
                   >
                     <option value="" disabled>
                       اختر نوع الجواز...
@@ -1184,7 +1193,7 @@ export default function IssuedPassportsPage() {
                 </div>
 
                 <div className="hw-glass-subtle rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative w-20 h-24 rounded-lg bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#EAEAEA] dark:border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {issueForm.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(issueForm.photoUrl)}
@@ -1198,18 +1207,18 @@ export default function IssuedPassportsPage() {
                           alt="الصورة المحفوظة"
                           className="w-full h-full object-cover opacity-85"
                         />
-                        <span className="absolute bottom-0 inset-x-0 bg-black/65 text-[9px] text-center text-white py-0.5">
+                        <span className="absolute bottom-0 inset-x-0 bg-[#121718]/75 text-[9px] text-center text-white py-0.5">
                           محفوظة
                         </span>
                       </>
                     ) : (
-                      <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
+                      <div className="text-center p-2 text-[#456A6D] dark:text-[#8E8F90]">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
                         <span className="text-[9px]">لا توجد صورة</span>
                       </div>
                     )}
                     {uploadingIssuePhoto && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#121718]/60 flex items-center justify-center">
                         <Loader2 className="w-5 h-5 text-white animate-spin" />
                       </div>
                     )}
@@ -1217,21 +1226,21 @@ export default function IssuedPassportsPage() {
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-white">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         الصورة الشخصية البيومترية للجواز{" "}
                         {issuePhotoRequired ? (
-                          <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                          <span className="text-[#C8433E] dark:text-[#FF5A52]">* (مطلوب صورة جديدة)</span>
                         ) : (
-                          <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
+                          <span className="font-normal text-[#456A6D] dark:text-[#8E9B9D]">
                             (اختياري عند توفر صورة حديثة)
                           </span>
                         )}
                       </label>
-                      <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                         تُعتمد الصورة المحفوظة تلقائياً إذا كانت أحدث من 5 سنوات و6 أشهر؛ وإذا تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة (حد أقصى 3 ميجابايت).
                       </p>
                       {!issueForm.photoUrl && issuePhotoValidity.isKnownValid && (
-                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                        <p className="text-[11px] font-semibold mt-1 text-[#126B58] dark:text-[#20C373]">
                           الصورة المحفوظة سارية (تحديث:{" "}
                           <span dir="ltr" className="font-mono">
                             {issuePhotoValidity.updatedAtFormatted}
@@ -1244,26 +1253,26 @@ export default function IssuedPassportsPage() {
                         </p>
                       )}
                       {!issueForm.photoUrl && issuePhotoValidity.isExpired && (
-                        <p className="text-[11px] font-bold mt-1 text-rose-700 dark:text-rose-300">
+                        <p className="text-[11px] font-bold mt-1 text-[#C8433E] dark:text-[#FF5A52]">
                           {issuePhotoValidity.updatedAtFormatted
                             ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${issuePhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر) — يلزم رفع صورة شخصية جديدة ومختلفة.`
                             : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح (بلا تاريخ تحديث) — يلزم رفع صورة شخصية جديدة ومختلفة."}
                         </p>
                       )}
                       {!issueForm.photoUrl && issueLookupPassport && !issuePhotoValidity.hasPhoto && (
-                        <p className="text-[11px] font-medium mt-1 text-amber-700 dark:text-amber-300">
+                        <p className="text-[11px] font-medium mt-1 text-[#C29B48] dark:text-[#D9B462]">
                           لا توجد صورة ظاهرة في سجل الجوازات؛ إذا لم تتوفر صورة حديثة في السجل المدني فيجب رفع صورة جديدة.
                         </p>
                       )}
                       {issueForm.photoUrl && (
-                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                        <p className="text-[11px] font-semibold mt-1 text-[#126B58] dark:text-[#20C373]">
                           سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
                         </p>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <label className="hw-pill-btn is-active !px-3.5 !py-1.5 text-xs cursor-pointer">
+                      <label data-active="true" className="hw-pill-btn !px-3.5 !py-1.5 text-xs cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{issueForm.photoUrl ? "تغيير الصورة" : "رفع الصورة الشخصية"}</span>
                         <input
@@ -1278,7 +1287,7 @@ export default function IssuedPassportsPage() {
                         <button
                           type="button"
                           onClick={() => setIssueForm((prev) => ({ ...prev, photoUrl: "" }))}
-                          className="px-3 py-1.5 bg-rose-500/12 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 text-xs font-semibold rounded-full border border-rose-500/25 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-[#C8433E]/12 dark:bg-[#FF5A52]/15 text-[#C8433E] dark:text-[#FF5A52] hover:bg-[#C8433E]/20 text-xs font-semibold rounded-xl border border-[#C8433E]/25 dark:border-[#FF5A52]/25 transition-colors cursor-pointer"
                         >
                           إزالة
                         </button>
@@ -1287,19 +1296,19 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-900 dark:text-sky-200 text-[11px] leading-relaxed">
+                <div className="p-3 rounded-xl bg-[#147A77]/10 dark:bg-[#212A2D] border border-[#147A77]/20 dark:border-white/[0.08] text-[#163D42] dark:text-[#8E9B9D] text-[11px] leading-relaxed">
                   مدة صلاحية الجواز 6 سنوات بعد التحقق من السجل المدني والقيد الأمني.
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-[#C8433E]/12 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                  <button type="button" onClick={closeIssueModal} className="hw-pill-btn text-xs">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                  <button type="button" onClick={closeIssueModal} className="hw-dialog-cancel-btn text-xs">
                     إلغاء
                   </button>
                   <button
@@ -1328,40 +1337,38 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-lg w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface p-6 max-w-lg w-full space-y-5 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300">
-                    <RotateCcw className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={RotateCcw} tone="gold" size="md" />
                   <div>
-                    <h3 className="font-bold text-[#163D42] dark:text-white text-base">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       تجديد جواز سفر
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                       إصدار جواز سفر إلكتروني مجدد لمدة 6 سنوات
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={closeRenewModal}
-                  className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-xl text-[#6D898A] cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl cursor-pointer transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className={`w-5 h-5 ${HW_ICON_CONTROL}`} />
                 </button>
               </div>
 
               <form onSubmit={handleRenewSubmit} autoComplete="off" className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الرقم الوطني للمواطن *
                   </label>
                   <div className="flex gap-2">
@@ -1383,13 +1390,14 @@ export default function IssuedPassportsPage() {
                           void handleLookupForRenew(val);
                         }
                       }}
-                      className="flex-1 px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] font-mono bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input flex-1 font-mono text-xs"
                     />
                     <button
                       type="button"
                       disabled={renewLookupLoading || renewForm.nationalNumber.trim().length !== 11}
                       onClick={() => handleLookupForRenew()}
-                      className="hw-pill-btn is-active !px-4 text-xs shrink-0 disabled:opacity-50"
+                      data-active="true"
+                      className="hw-pill-btn !px-4 text-xs shrink-0 disabled:opacity-50"
                     >
                       {renewLookupLoading ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1409,7 +1417,7 @@ export default function IssuedPassportsPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     نوع الجواز *
                   </label>
                   <select
@@ -1418,7 +1426,7 @@ export default function IssuedPassportsPage() {
                     onChange={(e) =>
                       setRenewForm({ ...renewForm, passportType: e.target.value as PassportType | "" })
                     }
-                    className="w-full px-3.5 py-2.5 text-xs border border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20 rounded-xl focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                    className="hw-filter-input w-full text-xs"
                   >
                     <option value="" disabled>
                       اختر نوع الجواز...
@@ -1430,7 +1438,7 @@ export default function IssuedPassportsPage() {
                 </div>
 
                 <div className="hw-glass-subtle rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="relative w-20 h-24 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="relative w-20 h-24 rounded-lg bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#EAEAEA] dark:border-white/[0.08] overflow-hidden flex items-center justify-center shrink-0">
                     {renewForm.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(renewForm.photoUrl)}
@@ -1444,18 +1452,18 @@ export default function IssuedPassportsPage() {
                           alt="الصورة المحفوظة"
                           className="w-full h-full object-cover opacity-85"
                         />
-                        <span className="absolute bottom-0 inset-x-0 bg-black/65 text-[9px] text-center text-white py-0.5">
+                        <span className="absolute bottom-0 inset-x-0 bg-[#121718]/75 text-[9px] text-center text-white py-0.5">
                           محفوظة
                         </span>
                       </>
                     ) : (
-                      <div className="text-center p-2 text-[#6D898A] dark:text-[#BFE5DF]/60">
+                      <div className="text-center p-2 text-[#456A6D] dark:text-[#8E8F90]">
                         <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
                         <span className="text-[9px]">الصورة السابقة</span>
                       </div>
                     )}
                     {uploadingRenewPhoto && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-[#121718]/60 flex items-center justify-center">
                         <Loader2 className="w-5 h-5 text-white animate-spin" />
                       </div>
                     )}
@@ -1463,21 +1471,21 @@ export default function IssuedPassportsPage() {
 
                   <div className="flex-1 space-y-2 text-center sm:text-right w-full">
                     <div>
-                      <label className="block text-xs font-bold text-[#163D42] dark:text-white">
+                      <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         تحديث الصورة الشخصية للجواز{" "}
                         {renewPhotoRequired ? (
-                          <span className="text-rose-600 dark:text-rose-400">* (مطلوب صورة جديدة)</span>
+                          <span className="text-[#C8433E] dark:text-[#FF5A52]">* (مطلوب صورة جديدة)</span>
                         ) : (
-                          <span className="font-normal text-[#6D898A] dark:text-[#BFE5DF]/70">
+                          <span className="font-normal text-[#456A6D] dark:text-[#8E9B9D]">
                             (اختياري إذا كانت الصورة المحفوظة حديثة)
                           </span>
                         )}
                       </label>
-                      <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                         تُعتمد الصورة المحفوظة إذا كانت أحدث من 5 سنوات و6 أشهر؛ وفي حال تجاوزت هذه المدة أو كانت مفقودة يجب رفع صورة جديدة ومختلفة.
                       </p>
                       {!renewForm.photoUrl && renewPhotoValidity.isKnownValid && (
-                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                        <p className="text-[11px] font-semibold mt-1 text-[#126B58] dark:text-[#20C373]">
                           الصورة المحفوظة سارية (تحديث:{" "}
                           <span dir="ltr" className="font-mono">
                             {renewPhotoValidity.updatedAtFormatted}
@@ -1490,26 +1498,26 @@ export default function IssuedPassportsPage() {
                         </p>
                       )}
                       {!renewForm.photoUrl && renewPhotoValidity.isExpired && (
-                        <p className="text-[11px] font-bold mt-1 text-rose-700 dark:text-rose-300">
+                        <p className="text-[11px] font-bold mt-1 text-[#C8433E] dark:text-[#FF5A52]">
                           {renewPhotoValidity.updatedAtFormatted
                             ? `الصورة المحفوظة منتهية الصلاحية (تحديث: ${renewPhotoValidity.updatedAtFormatted} — أقدم من 5 سنوات و6 أشهر) — يجب رفع صورة شخصية جديدة ومختلفة.`
                             : "الصورة المحفوظة تفتقر إلى تاريخ تحديث صالح (بلا تاريخ تحديث) — يجب رفع صورة شخصية جديدة ومختلفة."}
                         </p>
                       )}
                       {!renewForm.photoUrl && renewLookupPassport && !renewPhotoValidity.hasPhoto && (
-                        <p className="text-[11px] font-medium mt-1 text-amber-700 dark:text-amber-300">
+                        <p className="text-[11px] font-medium mt-1 text-[#C29B48] dark:text-[#D9B462]">
                           لا توجد صورة ظاهرة في سجل الجوازات؛ إذا لم تتوفر صورة حديثة في السجل المدني فيجب رفع صورة جديدة.
                         </p>
                       )}
                       {renewForm.photoUrl && (
-                        <p className="text-[11px] font-semibold mt-1 text-emerald-700 dark:text-emerald-300">
+                        <p className="text-[11px] font-semibold mt-1 text-[#126B58] dark:text-[#20C373]">
                           سيتم إرسال الصورة الجديدة المرفوعة وتحديث تاريخ صلاحية الصورة تلقائياً.
                         </p>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 justify-center sm:justify-start">
-                      <label className="hw-pill-btn is-active !px-3.5 !py-1.5 text-xs cursor-pointer">
+                      <label data-active="true" className="hw-pill-btn !px-3.5 !py-1.5 text-xs cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{renewForm.photoUrl ? "تغيير الصورة" : "رفع صورة حديثة"}</span>
                         <input
@@ -1524,7 +1532,7 @@ export default function IssuedPassportsPage() {
                         <button
                           type="button"
                           onClick={() => setRenewForm((prev) => ({ ...prev, photoUrl: "" }))}
-                          className="px-3 py-1.5 bg-rose-500/12 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 text-xs font-semibold rounded-full border border-rose-500/25 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-[#C8433E]/12 dark:bg-[#FF5A52]/15 text-[#C8433E] dark:text-[#FF5A52] hover:bg-[#C8433E]/20 text-xs font-semibold rounded-xl border border-[#C8433E]/25 dark:border-[#FF5A52]/25 transition-colors cursor-pointer"
                         >
                           إزالة
                         </button>
@@ -1533,20 +1541,20 @@ export default function IssuedPassportsPage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed">
-                  <span className="font-bold">تنبيه: </span>
+                <div className="p-3 rounded-xl bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border border-[#C29B48]/25 dark:border-[#D9B462]/25 text-[#163D42] dark:text-[#F4F7F7] text-[11px] leading-relaxed">
+                  <span className="font-bold text-[#C29B48] dark:text-[#D9B462]">تنبيه: </span>
                   يؤدي التجديد إلى إلغاء الجواز السابق تلقائياً وإصدار رقم وثيقة جديد.
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-500/12 border border-rose-500/25 rounded-lg flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-[#C8433E]/12 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                  <button type="button" onClick={closeRenewModal} className="hw-pill-btn text-xs">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                  <button type="button" onClick={closeRenewModal} className="hw-dialog-cancel-btn text-xs">
                     إلغاء
                   </button>
                   <button
@@ -1575,44 +1583,42 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-2xl w-full space-y-4 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface p-6 max-w-2xl w-full space-y-4 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                    <History className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={History} tone="teal" size="md" />
                   <div>
-                    <h3 className="font-bold text-[#163D42] dark:text-white text-base">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       سجل جوازات المواطن التاريخي
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono">
+                    <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-mono">
                       الرقم الوطني: {historyNationalNumber}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setHistoryModalOpen(false)}
-                  className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-xl text-[#6D898A] cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl cursor-pointer transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className={`w-5 h-5 ${HW_ICON_CONTROL}`} />
                 </button>
               </div>
 
               {historyLoading ? (
-                <div className="py-12 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 flex flex-col items-center gap-2">
-                  <RefreshCw className="w-6 h-6 animate-spin text-[#147A77] dark:text-[#BFE5DF]" />
+                <div className="py-12 text-center text-xs text-[#456A6D] dark:text-[#8E9B9D] flex flex-col items-center gap-2">
+                  <RefreshCw className="w-6 h-6 animate-spin text-[#147A77] dark:text-[#4ECDC4]" />
                   <span>جاري استعلام السجل التاريخي للجوازات...</span>
                 </div>
               ) : historyRecords.length === 0 ? (
-                <div className="py-10 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <div className="py-10 text-center text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                   لا توجد سجلات سابقة مسجلة لهذا الرقم الوطني.
                 </div>
               ) : (
@@ -1627,16 +1633,16 @@ export default function IssuedPassportsPage() {
                     >
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="font-mono font-bold text-sm text-[#0C4A4E] dark:text-[#BFE5DF]">
+                          <span className="font-mono font-bold text-sm text-[#0C4A4E] dark:text-[#4ECDC4]">
                             {rec.passportNumber}
                           </span>
                           <span
                             className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border ${
                               rec.status === "Active"
-                                ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                                ? "bg-[#126B58]/12 dark:bg-[#20C373]/15 text-[#126B58] dark:text-[#20C373] border-[#126B58]/25 dark:border-[#20C373]/25"
                                 : rec.status === "Expired"
-                                ? "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25"
-                                : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25"
+                                ? "bg-[#C29B48]/12 dark:bg-[#D9B462]/15 text-[#C29B48] dark:text-[#D9B462] border-[#C29B48]/25 dark:border-[#D9B462]/25"
+                                : "bg-[#C8433E]/12 dark:bg-[#FF5A52]/15 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/25 dark:border-[#FF5A52]/25"
                             }`}
                           >
                             {rec.status === "Active"
@@ -1646,15 +1652,15 @@ export default function IssuedPassportsPage() {
                               : "ملغي"}
                           </span>
                         </div>
-                        <div className="text-xs text-[#163D42] dark:text-white space-y-0.5">
+                        <div className="text-xs text-[#163D42] dark:text-[#F4F7F7] space-y-0.5">
                           <p className="font-semibold">{rec.fullName}</p>
-                          <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                          <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                             {rec.passportTypeLabel} • {rec.issuingBranchName}
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-left text-xs font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                      <div className="text-left text-xs font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                         <div>
                           إصدار: <span dir="ltr">{formatDate(rec.issueDate)}</span>
                         </div>
@@ -1667,10 +1673,10 @@ export default function IssuedPassportsPage() {
                 </div>
               )}
 
-              <div className="flex justify-end pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+              <div className="flex justify-end pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <button
                   onClick={() => setHistoryModalOpen(false)}
-                  className="hw-pill-btn text-xs"
+                  className="hw-dialog-cancel-btn text-xs"
                 >
                   إغلاق
                 </button>
@@ -1687,25 +1693,28 @@ export default function IssuedPassportsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#031F21]/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
+            className="hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.26, ease: EASE_SMOOTH }}
-              className="hw-hero-card rounded-xl p-6 sm:p-8 max-w-2xl w-full space-y-6 shadow-2xl relative overflow-hidden"
+              className="hw-dialog-surface p-6 sm:p-8 max-w-2xl w-full space-y-6 relative overflow-hidden max-h-[92vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-[#BFE5DF]/20 pb-4 relative z-10">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-4 relative z-10">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#0C4A4E] flex items-center justify-center p-1.5 border border-[#BFE5DF]/30">
+                  <div className="w-10 h-10 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] flex items-center justify-center p-1.5 border border-[#C29B48]/35 dark:border-[#D9B462]/30">
                     <HwyatiLogo size={28} showText={false} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">
-                      جواز سفر إلكتروني يمني
-                    </h3>
-                    <p className="text-[11px] text-[#BFE5DF]">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                        جواز سفر إلكتروني يمني
+                      </h3>
+                      <span className="hw-gold-badge text-[10px]">رسمي</span>
+                    </div>
+                    <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                       REPUBLIC OF YEMEN • PASSPORT • مصلحة الهجرة والجوازات
                     </p>
                   </div>
@@ -1713,32 +1722,35 @@ export default function IssuedPassportsPage() {
 
                 <button
                   onClick={() => setEPassportModalOpen(false)}
-                  className="p-1.5 hover:bg-white/10 rounded-xl text-white/70 hover:text-white cursor-pointer"
+                  className="p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl cursor-pointer transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className={`w-5 h-5 ${HW_ICON_CONTROL}`} />
                 </button>
               </div>
 
-              <div className="bg-[#f8fafc] text-gray-900 rounded-xl p-6 border-2 border-amber-400/60 relative z-10 space-y-5">
-                <div className="flex items-center justify-between border-b border-gray-300 pb-3">
+              <div className="bg-[#F6F8F7] dark:bg-[#212A2D] text-[#163D42] dark:text-[#F4F7F7] rounded-2xl p-6 border border-[#C29B48]/35 dark:border-[#D9B462]/30 relative z-10 space-y-5 overflow-hidden">
+                <span aria-hidden="true" className="hw-gold-accent-line" />
+                <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3 gap-3">
                   <div>
-                    <div className="text-[11px] font-bold text-[#052F31]">
+                    <div className="text-[11px] font-bold text-[#0C4A4E] dark:text-[#F4F7F7]">
                       الجمهورية اليمنية • REPUBLIC OF YEMEN
                     </div>
-                    <div className="text-[9px] text-gray-500 font-mono tracking-wider">
-                      PASSPORT TYPE: {selectedPassport.passportType.toUpperCase()}
+                    <div className="mt-1 inline-flex items-center gap-1.5">
+                      <span className="hw-gold-badge text-[9px] font-mono tracking-wider">
+                        PASSPORT TYPE: {selectedPassport.passportType.toUpperCase()}
+                      </span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[10px] text-gray-500">رقم الجواز / Passport No.</div>
-                    <div className="text-base font-black font-mono tabular-nums text-[#052F31]">
+                    <div className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D]">رقم الجواز / Passport No.</div>
+                    <div className="text-base font-black font-mono tabular-nums text-[#0C4A4E] dark:text-[#4ECDC4]">
                       {selectedPassport.passportNumber}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-5 items-start">
-                  <div className="w-32 h-40 rounded-lg border-2 border-gray-400 overflow-hidden bg-gray-200 shrink-0 relative flex items-center justify-center">
+                  <div className="w-32 h-40 rounded-xl border border-[#EAEAEA] dark:border-white/[0.08] overflow-hidden bg-[#FFFFFF] dark:bg-[#192022] shrink-0 relative flex items-center justify-center">
                     {selectedPassport.photoUrl ? (
                       <img
                         src={filesService.getFullUrl(selectedPassport.photoUrl)}
@@ -1753,67 +1765,67 @@ export default function IssuedPassportsPage() {
                       />
                     ) : null}
                     <div
-                      className={`w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-400 text-xs ${
+                      className={`w-full h-full flex flex-col items-center justify-center bg-[#F0F5F4] dark:bg-[#283336] text-[#456A6D] dark:text-[#8E9B9D] text-xs ${
                         selectedPassport.photoUrl ? "hidden" : "flex"
                       }`}
                     >
-                      <User className="w-12 h-12 text-gray-400 mb-1" />
-                      <span className="text-[10px] text-gray-500 font-semibold">صورة رسمية</span>
+                      <User className="w-12 h-12 text-[#456A6D] dark:text-[#8E8F90] mb-1" />
+                      <span className="text-[10px] font-semibold">صورة رسمية</span>
                     </div>
-                    <div className="absolute bottom-0 inset-x-0 bg-black/60 text-[9px] text-center text-white py-0.5 font-mono">
+                    <div className="absolute bottom-0 inset-x-0 bg-[#121718]/75 text-[9px] text-center text-[#F4F7F7] py-0.5 font-mono">
                       YEM-BIO-CHIP
                     </div>
                   </div>
 
                   <div className="flex-1 grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         الاسم الكامل / Full Name
                       </span>
-                      <span className="font-bold text-gray-900 text-sm">
+                      <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-sm">
                         {selectedPassport.fullName}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         اسم الأم / Mother Name
                       </span>
-                      <span className="font-semibold text-gray-800">
+                      <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedPassport.motherName || "—"}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         تاريخ الميلاد / Date of Birth
                       </span>
-                      <span className="font-mono font-semibold text-gray-800" dir="ltr">
+                      <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                         {formatDate(selectedPassport.dateOfBirth)}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         محل الميلاد / Place of Birth
                       </span>
-                      <span className="font-semibold text-gray-800">
+                      <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedPassport.placeOfBirth || "—"}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         الرقم الوطني / National ID
                       </span>
-                      <span className="font-mono font-bold text-gray-900">
+                      <span className="font-mono font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedPassport.nationalNumber}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">الجنس / Sex</span>
-                      <span className="font-semibold text-gray-800">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">الجنس / Sex</span>
+                      <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedPassport.gender === "Male"
                           ? "ذكر / M"
                           : selectedPassport.gender === "Female"
@@ -1823,46 +1835,46 @@ export default function IssuedPassportsPage() {
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         تاريخ الإصدار / Date of Issue
                       </span>
-                      <span className="font-mono font-semibold text-gray-800" dir="ltr">
+                      <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                         {formatDate(selectedPassport.issueDate)}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         تاريخ الانتهاء / Date of Expiry
                       </span>
-                      <span className="font-mono font-bold text-emerald-800" dir="ltr">
+                      <span className="font-mono font-bold text-[#126B58] dark:text-[#20C373]" dir="ltr">
                         {formatDate(selectedPassport.expiryDate)}
                       </span>
                     </div>
 
                     <div className="col-span-2">
-                      <span className="text-[10px] text-gray-500 block">
+                      <span className="text-[10px] text-[#456A6D] dark:text-[#8E9B9D] block">
                         جهة الإصدار / Authority
                       </span>
-                      <span className="font-semibold text-gray-800">
+                      <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedPassport.issuingBranchName} - مصلحة الهجرة والجوازات
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-100 rounded-xl border border-gray-300 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-700">
-                  <span className="font-mono font-bold text-[#052F31]" dir="ltr">
+                <div className="p-3 bg-[#FFFFFF] dark:bg-[#192022] rounded-xl border border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
+                  <span className="font-mono font-bold text-[#0C4A4E] dark:text-[#4ECDC4]" dir="ltr">
                     YEM • {selectedPassport.passportNumber}
                   </span>
-                  <span className="font-mono text-gray-600" dir="ltr">
+                  <span className="font-mono text-[#456A6D] dark:text-[#8E8F90]" dir="ltr">
                     ID: {selectedPassport.nationalNumber}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 relative z-10 pt-2 border-t border-[#BFE5DF]/20">
-                <div className="text-xs text-[#BFE5DF]">
+              <div className="flex flex-wrap items-center justify-between gap-3 relative z-10 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                <div className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                   الجهة المصدرة: {selectedPassport.issuingBranchName}
                 </div>
 
@@ -1873,21 +1885,22 @@ export default function IssuedPassportsPage() {
                       setEPassportModalOpen(false);
                       setQrModalPassport(target);
                     }}
-                    className="px-3.5 py-2 rounded-full bg-teal-500/25 hover:bg-teal-500/40 text-teal-100 border border-teal-400/40 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="hw-pill-btn !px-3.5 !py-2 text-xs font-bold"
                   >
-                    <QrCode className="w-3.5 h-3.5 text-teal-200" />
+                    <QrCode className={`w-3.5 h-3.5 ${HW_ICON_CONTROL}`} />
                     <span>رمز QR</span>
                   </button>
                   <button
                     onClick={() => window.print()}
-                    className="px-4 py-2 rounded-full bg-white/12 hover:bg-white/22 text-white border border-white/20 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
+                    data-active="true"
+                    className="hw-pill-btn !px-4 !py-2 text-xs font-bold"
                   >
                     <Printer className="w-4 h-4" />
                     <span>طباعة الشهادة الرقمية</span>
                   </button>
                   <button
                     onClick={() => setEPassportModalOpen(false)}
-                    className="hw-coral-btn !px-5 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn text-xs"
                   >
                     إغلاق
                   </button>

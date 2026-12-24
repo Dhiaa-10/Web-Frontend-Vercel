@@ -308,7 +308,7 @@ function ActivationsContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77] animate-pulse" />
+              <span className="hw-gold-dot animate-pulse" />
               <span>التحقق الحضوري وتفعيل الحسابات</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
@@ -348,10 +348,10 @@ function ActivationsContent() {
         </div>
       </BentoCard>
 
-      <BentoCard className="p-6 rounded-xl shadow-none">
+      <BentoCard className="p-6 rounded-xl shadow-none dark:border-white/[0.08]">
         <div className="flex flex-col md:flex-row gap-4 items-end">
           <div className="flex-1 w-full relative">
-            <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-2">
+            <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-2">
               رقم الهوية الوطنية للمواطن (11 رقماً)
             </label>
             <div className="relative">
@@ -362,9 +362,9 @@ function ActivationsContent() {
                 onChange={(e) => setNationalIdSearch(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 placeholder="أدخل الرقم الوطني للمواطن (11 رقماً)..."
-                className="w-full bg-[#F1F6F4]/80 dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl px-4 py-3.5 text-base font-mono tabular-nums font-bold text-[#163D42] dark:text-white placeholder:text-[#6D898A] dark:placeholder:text-[#BFE5DF]/50 focus:outline-none focus:border-[#147A77] transition-all"
+                className="hw-filter-input w-full !px-4 !py-3.5 text-base font-mono tabular-nums font-bold"
               />
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono tabular-nums">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs text-[#6D898A] dark:text-[#8E8F90] font-mono tabular-nums">
                 {nationalIdSearch.length}/11
               </span>
             </div>
@@ -395,12 +395,12 @@ function ActivationsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="p-12 rounded-xl text-center border-dashed border-rose-300 dark:border-rose-700/50 shadow-none">
-              <XCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-[#163D42] dark:text-white">
+            <BentoCard className="p-12 rounded-xl text-center border-dashed border-rose-500/30 dark:border-[#FF5A52]/30 shadow-none">
+              <XCircle className="w-12 h-12 text-[#C8433E] dark:text-[#FF5A52] mx-auto mb-3" />
+              <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                 لم يتم العثور على سجل بالرقم الوطني المدخل
               </h3>
-              <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 mt-1">
+              <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D] mt-1">
                 تأكد من كتابة الرقم الوطني بشكل صحيح أو مراجعة قيود إصدار البطاقة الأولى.
               </p>
             </BentoCard>
@@ -414,30 +414,30 @@ function ActivationsContent() {
             transition={{ duration: 0.25, ease: EASE_SMOOTH }}
             className="space-y-6"
           >
-            <BentoCard className="p-6 rounded-xl relative shadow-none">
+            <BentoCard className="p-6 rounded-xl relative shadow-none dark:border-white/[0.08]">
               <div className="sm:absolute sm:top-6 sm:left-6 mb-4 sm:mb-0">
                 {!accountInfo?.hasRegisteredAccount ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-xs">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#163D42]/[0.06] dark:bg-[#8E9B9D]/12 text-[#456A6D] dark:text-[#8E9B9D] border border-[#163D42]/12 dark:border-[#8E9B9D]/20 font-bold text-xs">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#C29B48] dark:text-[#D9B462]" />
                     <span>بدون حساب رقمي</span>
                   </span>
                 ) : accountInfo.status === "Active" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40 font-bold text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-emerald-500/20 dark:border-[#20C373]/25 font-bold text-xs">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>الحساب مفعل ونشط</span>
                   </span>
                 ) : accountInfo.status === "Suspended" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/40 font-bold text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-rose-500/20 dark:border-[#FF5A52]/25 font-bold text-xs">
                     <ShieldBan className="w-3.5 h-3.5" />
                     <span>موقوف إدارياً</span>
                   </span>
                 ) : accountInfo.status === "Deactivated" ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#163D42]/[0.06] dark:bg-[#8E9B9D]/12 text-[#456A6D] dark:text-[#8E9B9D] border border-[#163D42]/12 dark:border-[#8E9B9D]/20 font-bold text-xs">
                     <XCircle className="w-3.5 h-3.5" />
                     <span>معطل من المواطن</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/40 font-bold text-xs animate-pulse">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C29B48]/11 dark:bg-[#D9B462]/13 text-[#8A6A24] dark:text-[#D9B462] border border-[#C29B48]/28 dark:border-[#D9B462]/30 font-bold text-xs animate-pulse">
                     <Clock className="w-3.5 h-3.5" />
                     <span>غير مفعل - بانتظار التحقق</span>
                   </span>
@@ -445,7 +445,7 @@ function ActivationsContent() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-6">
-                <div className="w-32 h-40 rounded-xl overflow-hidden border border-[#E7EEEB] dark:border-[#BFE5DF]/20 shrink-0 bg-[#F1F6F4] dark:bg-[#07383B] relative flex items-center justify-center">
+                <div className="w-32 h-40 rounded-xl overflow-hidden border border-[#E2EAE7] dark:border-white/[0.08] shrink-0 bg-[#F0F5F4] dark:bg-[#212A2D] relative flex items-center justify-center">
                   {citizen.photoUrl ? (
                     <img
                       src={filesService.getFullUrl(citizen.photoUrl)}
@@ -459,7 +459,7 @@ function ActivationsContent() {
                     />
                   ) : null}
                   <div
-                    className={`fallback-photo-placeholder w-full h-full flex flex-col items-center justify-center text-[#6D898A] dark:text-[#BFE5DF]/60 p-2 text-center ${
+                    className={`fallback-photo-placeholder w-full h-full flex flex-col items-center justify-center text-[#6D898A] dark:text-[#8E8F90] p-2 text-center ${
                       citizen.photoUrl ? "hidden" : ""
                     }`}
                   >
@@ -472,25 +472,25 @@ function ActivationsContent() {
 
                 <div className="flex-1 space-y-4">
                   <div>
-                    <h3 className="text-lg font-extrabold text-[#163D42] dark:text-white">
+                    <h3 className="text-lg font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                       {citizen.fullName}
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D] mt-0.5">
                       الرقم الوطني الموحد:{" "}
-                      <strong className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <strong className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#7FD8D1]">
                         {citizen.nationalNumber}
                       </strong>
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">اسم الأم:</span>
-                      <strong className="text-[#163D42] dark:text-white">{citizen.motherName || "—"}</strong>
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">اسم الأم:</span>
+                      <strong className="text-[#163D42] dark:text-[#F4F7F7]">{citizen.motherName || "—"}</strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">تاريخ ومحل الميلاد:</span>
-                      <strong className="text-[#163D42] dark:text-white">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">تاريخ ومحل الميلاد:</span>
+                      <strong className="text-[#163D42] dark:text-[#F4F7F7]">
                         <span dir="ltr" className="font-mono tabular-nums inline-block">
                           {formatDate(citizen.dateOfBirth)}
                         </span>
@@ -498,27 +498,27 @@ function ActivationsContent() {
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">الجنسية والحالة الاجتماعية:</span>
-                      <strong className="text-[#163D42] dark:text-white">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">الجنسية والحالة الاجتماعية:</span>
+                      <strong className="text-[#163D42] dark:text-[#F4F7F7]">
                         {citizen.nationality || "يمني"}
                         {citizen.maritalStatus ? ` - ${formatMaritalStatusArabic(citizen.maritalStatus)}` : ""}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">فصيلة الدم:</span>
-                      <strong className="text-rose-700 dark:text-rose-300 font-mono font-bold">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">فصيلة الدم:</span>
+                      <strong className="text-[#C8433E] dark:text-[#FF5A52] font-mono font-bold">
                         {citizen.bloodType || "—"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">محل الإقامة الحالي:</span>
-                      <strong className="text-[#163D42] dark:text-white">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">محل الإقامة الحالي:</span>
+                      <strong className="text-[#163D42] dark:text-[#F4F7F7]">
                         {[citizen.governorate, citizen.district, citizen.addressDetails].filter(Boolean).join(" - ") || "—"}
                       </strong>
                     </div>
                     <div className="hw-glass-subtle p-2.5">
-                      <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">رقم هاتف التواصل:</span>
-                      <strong className="font-mono tabular-nums text-[#163D42] dark:text-white">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">رقم هاتف التواصل:</span>
+                      <strong className="font-mono tabular-nums text-[#163D42] dark:text-[#F4F7F7]">
                         {citizen.phoneNumber || accountInfo?.phoneNumber || "—"}
                       </strong>
                     </div>
@@ -527,44 +527,46 @@ function ActivationsContent() {
               </div>
             </BentoCard>
 
-            <BentoCard className="p-5 rounded-xl shadow-none">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 mb-4">
-                <div className="flex items-center gap-2">
-                  <Smartphone className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF]" />
-                  <h4 className="text-sm font-bold text-[#163D42] dark:text-white">
+            <BentoCard className="p-5 rounded-xl shadow-none dark:border-white/[0.08]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <Smartphone className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+                  </div>
+                  <h4 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     حالة الحساب الرقمي في تطبيق هويتي
                   </h4>
                 </div>
                 {accountInfo?.hasRegisteredAccount ? (
                   accountInfo.status === "Active" ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-emerald-500/20 dark:border-[#20C373]/25 text-xs font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>مفعل ونشط</span>
                     </span>
                   ) : accountInfo.status === "PendingActivation" ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/40 text-xs font-bold animate-pulse">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#C29B48]/11 dark:bg-[#D9B462]/13 text-[#8A6A24] dark:text-[#D9B462] border border-[#C29B48]/28 dark:border-[#D9B462]/30 text-xs font-bold animate-pulse">
                       <Clock className="w-3.5 h-3.5" />
                       <span>بانتظار التفعيل الحضوري</span>
                     </span>
                   ) : accountInfo.status === "Suspended" ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/40 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-rose-500/20 dark:border-[#FF5A52]/25 text-xs font-bold">
                       <ShieldBan className="w-3.5 h-3.5" />
                       <span>موقوف إدارياً</span>
                     </span>
                   ) : accountInfo.status === "Deactivated" ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#163D42]/[0.06] dark:bg-[#8E9B9D]/12 text-[#456A6D] dark:text-[#8E9B9D] border border-[#163D42]/12 dark:border-[#8E9B9D]/20 text-xs font-bold">
                       <XCircle className="w-3.5 h-3.5" />
                       <span>معطل من المواطن</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/40 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-500/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-rose-500/20 dark:border-[#FF5A52]/25 text-xs font-bold">
                       <XCircle className="w-3.5 h-3.5" />
                       <span>{accountInfo.status}</span>
                     </span>
                   )
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#163D42]/[0.06] dark:bg-[#8E9B9D]/12 text-[#456A6D] dark:text-[#8E9B9D] border border-[#163D42]/12 dark:border-[#8E9B9D]/20 text-xs font-bold">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#C29B48] dark:text-[#D9B462]" />
                     <span>غير مسجل عبر التطبيق</span>
                   </span>
                 )}
@@ -573,26 +575,26 @@ function ActivationsContent() {
               {accountInfo?.hasRegisteredAccount ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                       البريد الإلكتروني المسجل:
                     </span>
-                    <strong className="text-[#163D42] dark:text-white font-mono">
+                    <strong className="text-[#163D42] dark:text-[#F4F7F7] font-mono">
                       {accountInfo.email || "غير مسجل"}
                     </strong>
                   </div>
                   <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                       رقم هاتف التطبيق:
                     </span>
-                    <strong className="text-[#163D42] dark:text-white font-mono tabular-nums">
+                    <strong className="text-[#163D42] dark:text-[#F4F7F7] font-mono tabular-nums">
                       {accountInfo.phoneNumber || "غير مسجل"}
                     </strong>
                   </div>
                   <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#BFE5DF]/65 block text-[10px]">
+                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
                       تاريخ التسجيل / التفعيل:
                     </span>
-                    <strong className="text-[#163D42] dark:text-white font-mono tabular-nums">
+                    <strong className="text-[#163D42] dark:text-[#F4F7F7] font-mono tabular-nums">
                       {accountInfo.activatedAt ? (
                         <>
                           مفعل:{" "}
@@ -614,16 +616,16 @@ function ActivationsContent() {
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/40 p-3.5 rounded-xl border border-amber-200 dark:border-amber-700/40">
+                <p className="text-xs text-[#8A6A24] dark:text-[#D9B462] bg-[#C29B48]/11 dark:bg-[#D9B462]/13 p-3.5 rounded-xl border border-[#C29B48]/28 dark:border-[#D9B462]/30">
                   لم يسجّل المواطن في تطبيق هويتي بعد.
                 </p>
               )}
             </BentoCard>
 
             {!hasIdCard && (
-              <div className="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-                  <CreditCard className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="bg-[#C29B48]/11 dark:bg-[#D9B462]/13 border border-[#C29B48]/28 dark:border-[#D9B462]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-xs text-[#8A6A24] dark:text-[#D9B462]">
+                  <CreditCard className="w-5 h-5 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">هذا المواطن مقيد في السجل المدني ولا يملك بطاقة شخصية سارية بعد.</p>
                     <p className="text-[11px] opacity-85 mt-0.5">
@@ -642,8 +644,8 @@ function ActivationsContent() {
 
             <div className="flex flex-col sm:flex-row gap-4 pt-1">
               {!accountInfo?.hasRegisteredAccount ? (
-                <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#BFE5DF] text-xs font-bold">
-                  <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+                <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#8E9B9D] text-xs font-bold">
+                  <AlertTriangle className="w-5 h-5 text-[#C29B48] dark:text-[#D9B462] shrink-0" />
                   <span>
                     يجب على المواطن أولاً التسجيل برقم هويته ({citizen.nationalNumber}) عبر تطبيق هويتي، ثم تفعيله هنا.
                   </span>
@@ -664,8 +666,8 @@ function ActivationsContent() {
                 </button>
               ) : accountInfo.status === "Active" ? (
                 <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="flex-1 p-4 bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 rounded-2xl flex items-center gap-3 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <div className="flex-1 p-4 bg-emerald-500/10 dark:bg-[#20C373]/12 border border-emerald-500/20 dark:border-[#20C373]/25 rounded-2xl flex items-center gap-3 text-[#126B58] dark:text-[#20C373] text-xs font-bold">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
                     <span>
                       هذا الحساب مفعل بالفعل ومصرح له بالدخول لخدمات تطبيق هويتي.
                     </span>
@@ -674,7 +676,7 @@ function ActivationsContent() {
                     <button
                       type="button"
                       onClick={() => setSuspendModalOpen(true)}
-                      className="px-5 py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-700/40 font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                      className="px-5 py-3.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 dark:bg-[#FF5A52]/12 dark:hover:bg-[#FF5A52]/20 text-[#C8433E] dark:text-[#FF5A52] border border-rose-500/20 dark:border-[#FF5A52]/25 font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
                     >
                       <Ban className="w-4 h-4" />
                       <span>توقيف الحساب الرقمي</span>
@@ -683,8 +685,8 @@ function ActivationsContent() {
                 </div>
               ) : accountInfo.status === "Suspended" ? (
                 <div className="w-full flex flex-col gap-3">
-                  <div className="w-full p-4 bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 rounded-2xl flex items-center gap-3 text-rose-800 dark:text-rose-200 text-xs font-bold">
-                    <ShieldBan className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="w-full p-4 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-2xl flex items-center gap-3 text-[#C8433E] dark:text-[#FF5A52] text-xs font-bold">
+                    <ShieldBan className="w-5 h-5 shrink-0" />
                     <span>
                       هذا الحساب الرقمي موقوف إدارياً (الحساب الرقمي فقط ولا يؤثر على البطاقة الشخصية)
                     </span>
@@ -694,7 +696,7 @@ function ActivationsContent() {
                       type="button"
                       onClick={handleUnsuspendCitizen}
                       disabled={unsuspending}
-                      className="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 self-start"
+                      className="px-6 py-3.5 rounded-2xl bg-[#126B58] hover:bg-[#0C4A4E] dark:bg-[#20C373] dark:hover:bg-[#1AA862] text-white dark:text-[#121718] font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 self-start"
                     >
                       {unsuspending ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -704,21 +706,21 @@ function ActivationsContent() {
                       <span>إعادة تفعيل الحساب الرقمي</span>
                     </button>
                   ) : (
-                    <div className="p-3.5 hw-glass-subtle rounded-2xl text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-medium">
+                    <div className="p-3.5 hw-glass-subtle rounded-2xl text-xs text-[#6D898A] dark:text-[#8E9B9D] font-medium">
                       يمكن لمدير فرع الأحوال المدنية أو المشرف العام فقط إعادة تفعيل الحساب الموقوف.
                     </div>
                   )}
                 </div>
               ) : accountInfo.status === "Deactivated" ? (
-                <div className="w-full p-4 bg-slate-100/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center gap-3 text-slate-700 dark:text-slate-200 text-xs font-bold">
-                  <XCircle className="w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0" />
+                <div className="w-full p-4 bg-[#163D42]/[0.06] dark:bg-[#8E9B9D]/12 border border-[#163D42]/12 dark:border-[#8E9B9D]/20 rounded-2xl flex items-center gap-3 text-[#456A6D] dark:text-[#8E9B9D] text-xs font-bold">
+                  <XCircle className="w-5 h-5 shrink-0" />
                   <span>
                     هذا الحساب معطّل من قِبل المواطن ويمكن إعادة تفعيله ذاتياً عبر تطبيق هويتي.
                   </span>
                 </div>
               ) : (
-                <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#BFE5DF] text-xs font-bold">
-                  <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+                <div className="w-full p-4 hw-glass-subtle flex items-center gap-3 text-[#456A6D] dark:text-[#8E9B9D] text-xs font-bold">
+                  <AlertTriangle className="w-5 h-5 text-[#C29B48] dark:text-[#D9B462] shrink-0" />
                   <span>حالة الحساب الحالية: {accountInfo.status}</span>
                 </div>
               )}
@@ -732,9 +734,9 @@ function ActivationsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="p-12 rounded-xl text-center shadow-none">
-              <UserCheck className="w-16 h-16 text-[#147A77]/45 dark:text-[#BFE5DF]/40 mx-auto mb-4" />
-              <h3 className="text-base font-bold text-[#163D42] dark:text-white">
+            <BentoCard className="p-12 rounded-xl text-center shadow-none dark:border-white/[0.08]">
+              <UserCheck className="w-16 h-16 text-[#147A77]/45 dark:text-[#8E8F90]/50 mx-auto mb-4" />
+              <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                 ابحث بالرقم الوطني لعرض بيانات المواطن وحالة حسابه
               </h3>
             </BentoCard>
@@ -760,25 +762,25 @@ function ActivationsContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-xl shadow-2xl overflow-hidden"
+              className="hw-dialog-surface w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/60 dark:bg-[#212A2D]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/15 text-[#0C4A4E] dark:text-[#BFE5DF] rounded-lg">
-                    <Building2 className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       مراكز تفعيل حسابات هويتي المعتمدة
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                       فروع مصلحة الأحوال المدنية النشطة والمخوّلة بالتفعيل الحضوري
                     </p>
                   </div>
@@ -786,20 +788,20 @@ function ActivationsContent() {
                 <button
                   type="button"
                   onClick={() => setIsCentersModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer p-1.5 rounded-xl"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] cursor-pointer p-1.5 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-4 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex gap-2">
+              <div className="p-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex gap-2">
                 <input
                   type="text"
                   value={centersGovFilter}
                   onChange={(e) => setCentersGovFilter(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void loadActivationCenters(centersGovFilter)}
                   placeholder="تصفية حسب المحافظة (مثال: عدن، صنعاء، تعز)..."
-                  className="flex-1 text-xs px-3.5 py-2.5 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:outline-none focus:border-[#147A77]"
+                  className="hw-filter-input flex-1 text-xs"
                 />
                 <button
                   type="button"
@@ -814,12 +816,12 @@ function ActivationsContent() {
 
               <div className="p-5 overflow-y-auto flex-1 space-y-3">
                 {centersLoading ? (
-                  <div className="py-12 text-center text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                  <div className="py-12 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                     <RefreshCw className="w-7 h-7 animate-spin text-[#147A77] mx-auto mb-2" />
                     <span>جاري تحميل مراكز التفعيل...</span>
                   </div>
                 ) : activationCenters.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                  <div className="py-12 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                     لا توجد مراكز تفعيل نشطة مطابقة للبحث حالياً.
                   </div>
                 ) : (
@@ -829,24 +831,24 @@ function ActivationsContent() {
                       className="hw-glass-subtle p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <div className="font-bold text-sm text-[#052F31] dark:text-[#F1F6F4]">
+                        <div className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                           {center.branchName}
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/80">
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                           <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF]" />
+                            <MapPin className="w-3.5 h-3.5 text-[#147A77] dark:text-white" />
                             {center.governorate} - {center.district}
                             {center.addressDetails ? ` (${center.addressDetails})` : ""}
                           </span>
                           {center.phoneNumber && (
                             <span className="inline-flex items-center gap-1 font-mono tabular-nums" dir="ltr">
-                              <Phone className="w-3 h-3" />
+                              <Phone className="w-3 h-3 text-[#456A6D] dark:text-white" />
                               {center.phoneNumber}
                             </span>
                           )}
                         </div>
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[10px] font-bold self-start sm:self-center shrink-0">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-[#126B58] dark:bg-[#20C373]/12 dark:text-[#20C373] border border-emerald-500/20 dark:border-[#20C373]/25 text-[10px] font-bold self-start sm:self-center shrink-0">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>مركز معتمد</span>
                       </span>
@@ -866,7 +868,7 @@ export default function CivilRegistryActivationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-10 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <div className="p-10 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
           جاري التحميل...
         </div>
       }

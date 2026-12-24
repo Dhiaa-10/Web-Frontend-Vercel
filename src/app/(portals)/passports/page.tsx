@@ -31,6 +31,7 @@ import {
   CapsuleBarChart,
   type CapsuleBarItem,
 } from "@/components/motion";
+import { ServiceIconTile, HW_ICON_ROW } from "@/components/ui";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
@@ -196,8 +197,8 @@ export default function PassportsDirectorPage() {
       <BentoCard variant="hero" className="rounded-xl p-6 sm:p-7 shadow-none">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-xs font-semibold text-[#BFE5DF] tabular-nums">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#E6F1EE] dark:text-[#F4F7F7] tabular-nums">
+              <span className="hw-gold-dot" />
               <span>
                 {user?.role !== "SUPER_ADMIN" && user?.branchName
                   ? `لوحة متابعة الفرع • ${user.branchName} • ${reportingPeriod}`
@@ -209,13 +210,13 @@ export default function PassportsDirectorPage() {
               مصلحة الهجرة والجوازات - لوحة التحكم والمؤشرات
             </h1>
 
-            <p className="text-xs sm:text-sm text-[#BFE5DF]/85 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#BFE5DF]/85 dark:text-[#8E9B9D] leading-relaxed">
               متابعة إصدار الجوازات الإلكترونية وحركة المسافرين عبر المنافذ البرية والجوية وكادر الفروع.
             </p>
 
             {user?.role !== "SUPER_ADMIN" && user?.branchName && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-300/30 text-emerald-100 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#20C373]/15 border border-[#20C373]/30 text-[#E6F1EE] text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#20C373] shrink-0" />
                 <span>المؤشرات والإحصائيات مخصصة لفرع: {user.branchName}</span>
               </div>
             )}
@@ -231,7 +232,7 @@ export default function PassportsDirectorPage() {
             <button
               onClick={handleExport}
               disabled={loading || !metrics}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md text-xs font-bold transition-all cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition-all cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4 text-[#BFE5DF]" />
               <span>تصدير CSV</span>
@@ -240,7 +241,7 @@ export default function PassportsDirectorPage() {
             <button
               onClick={loadData}
               disabled={loading}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition-all cursor-pointer disabled:opacity-50"
+              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all cursor-pointer disabled:opacity-50"
               title="تحديث البيانات"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#BFE5DF]" : ""}`} />
@@ -256,9 +257,9 @@ export default function PassportsDirectorPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className="hw-mint-card p-3.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5"
+            className="hw-mint-card p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2.5"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#126B58] dark:text-[#20C373] shrink-0" />
             <span>تم تنزيل ملف الإحصائيات (CSV) بنجاح.</span>
           </motion.div>
         )}
@@ -268,17 +269,24 @@ export default function PassportsDirectorPage() {
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
           <BentoCard
             interactive
-            className="p-5 md:p-6 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+            className="p-5 md:p-6 rounded-xl h-full flex flex-col justify-between overflow-hidden"
           >
             <div>
-              <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
-                الجوازات النشطة المسجلة
-              </span>
-              <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-2">
+              <span className="hw-gold-accent-line mb-3" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
+                  الجوازات النشطة المسجلة
+                </span>
+                <span className="hw-gold-badge">
+                  <span className="hw-gold-dot" />
+                  <span>الرصيد النشط</span>
+                </span>
+              </div>
+              <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-2">
                 <AnimatedCounter value={metrics?.totalIssuedPassports ?? 0} />
               </div>
             </div>
-            <div className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full w-fit tabular-nums">
+            <div className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#126B58] dark:text-[#20C373] bg-[#E5F7EE] dark:bg-[#20C373]/12 border border-[#A8E2C7] dark:border-[#20C373]/28 px-3 py-1 rounded-full w-fit tabular-nums">
               <span>+{metrics?.issuedTodayCount ?? 0} جواز اليوم</span>
             </div>
           </BentoCard>
@@ -287,17 +295,17 @@ export default function PassportsDirectorPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 md:p-5 rounded-xl h-full flex flex-col justify-between"
           >
             <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                 حركات السفر بالمنافذ
               </span>
-              <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-2">
+              <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-2">
                 <AnimatedCounter value={metrics?.todayBorderMovementsCount ?? 0} />
               </div>
             </div>
-            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70">
+            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#8E8F90]">
               حركات دخول ومغادرة
             </div>
           </BentoCard>
@@ -306,17 +314,17 @@ export default function PassportsDirectorPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 md:p-5 rounded-xl h-full flex flex-col justify-between"
           >
             <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                 المنافذ النشطة
               </span>
-              <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#BFE5DF] tabular-nums mt-2">
+              <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#F4F7F7] tabular-nums mt-2">
                 <AnimatedCounter value={metrics?.activeBorderPortsCount ?? 0} />
               </div>
             </div>
-            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70">
+            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#8E8F90]">
               منافذ برية وجوية
             </div>
           </BentoCard>
@@ -325,17 +333,17 @@ export default function PassportsDirectorPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 md:p-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 md:p-5 rounded-xl h-full flex flex-col justify-between"
           >
             <div>
-              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80">
+              <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                 كادر وضباط الفرع
               </span>
-              <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-2">
+              <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-2">
                 <AnimatedCounter value={employees.length} />
               </div>
             </div>
-            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70">
+            <div className="mt-3 text-[11px] font-medium text-[#6D898A] dark:text-[#8E8F90]">
               موظفون مقيدون بالمنظومة
             </div>
           </BentoCard>
@@ -343,32 +351,36 @@ export default function PassportsDirectorPage() {
       </StaggerGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <BentoCard className="lg:col-span-7 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                <span>المؤشر البياني لنشاط المنافذ والإصدار</span>
-              </h2>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-                توزيع نشاط المنافذ وإصدار الفروع
-              </p>
+        <BentoCard className="lg:col-span-7 p-6 rounded-xl flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-4">
+            <div className="flex items-center gap-3">
+              <ServiceIconTile icon={BarChart3} tone="teal" size="sm" />
+              <div>
+                <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                  المؤشر البياني لنشاط المنافذ والإصدار
+                </h2>
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                  توزيع نشاط المنافذ وإصدار الفروع
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="hw-segmented">
               <button
                 type="button"
                 onClick={() => setChartMode("ports")}
+                data-active={chartMode === "ports"}
                 aria-pressed={chartMode === "ports"}
-                className={`hw-pill-btn text-xs ${chartMode === "ports" ? "is-active" : ""}`}
+                className="hw-pill-btn text-xs !py-1.5 !px-3"
               >
                 المنافذ
               </button>
               <button
                 type="button"
                 onClick={() => setChartMode("branches")}
+                data-active={chartMode === "branches"}
                 aria-pressed={chartMode === "branches"}
-                className={`hw-pill-btn text-xs ${chartMode === "branches" ? "is-active" : ""}`}
+                className="hw-pill-btn text-xs !py-1.5 !px-3"
               >
                 الفروع
               </button>
@@ -380,31 +392,31 @@ export default function PassportsDirectorPage() {
           </div>
         </BentoCard>
 
-        <BentoCard className="lg:col-span-5 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col justify-between gap-4">
-          <div className="border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
-            <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-              <span>مركز العمليات والوصول السريع</span>
-            </h2>
-            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-              انتقال فوري إلى وحدات الجوازات والرقابة الحدودية
-            </p>
+        <BentoCard className="lg:col-span-5 p-6 rounded-xl flex flex-col justify-between gap-4">
+          <div className="border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5 flex items-center gap-3">
+            <ServiceIconTile icon={Compass} tone="gold" size="sm" />
+            <div>
+              <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                مركز العمليات والوصول السريع
+              </h2>
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                انتقال فوري إلى وحدات الجوازات والرقابة الحدودية
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
             <Link
               href="/passports/requests"
-              className="hw-glass-subtle hw-interactive p-4 rounded-lg flex flex-col justify-between gap-3 group"
+              className="hw-glass-subtle hw-interactive p-4 rounded-xl flex flex-col justify-between gap-3 group"
             >
               <div className="flex items-center justify-between">
-                <div className="p-2 rounded-lg bg-[#147A77]/12 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[#6D898A] group-hover:text-[#147A77] dark:text-[#BFE5DF] transition-colors" />
+                <ServiceIconTile icon={FileText} tone="teal" size="sm" />
+                <ArrowUpRight className="w-4 h-4 text-[#8E8F90] group-hover:text-[#147A77] dark:group-hover:text-white transition-colors" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#163D42] dark:text-white">طلبات الجوازات</div>
-                <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/70 tabular-nums mt-0.5">
+                <div className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">طلبات الجوازات</div>
+                <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] tabular-nums mt-0.5">
                   قيد المراجعة: {metrics?.pendingReviewCount ?? 0}
                 </div>
               </div>
@@ -412,17 +424,15 @@ export default function PassportsDirectorPage() {
 
             <Link
               href="/passports/issued"
-              className="hw-glass-subtle hw-interactive p-4 rounded-lg flex flex-col justify-between gap-3 group"
+              className="hw-glass-subtle hw-interactive p-4 rounded-xl flex flex-col justify-between gap-3 group"
             >
               <div className="flex items-center justify-between">
-                <div className="p-2 rounded-lg bg-[#0C4A4E]/12 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                  <BookOpenCheck className="w-4 h-4" />
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[#6D898A] group-hover:text-[#178A86] transition-colors" />
+                <ServiceIconTile icon={BookOpenCheck} tone="gold" size="sm" />
+                <ArrowUpRight className="w-4 h-4 text-[#8E8F90] group-hover:text-[#178A86] dark:group-hover:text-white transition-colors" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#163D42] dark:text-white">الجوازات الصادرة</div>
-                <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
+                <div className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">الجوازات الصادرة</div>
+                <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                   إصدار وتجديد وQR
                 </div>
               </div>
@@ -430,17 +440,15 @@ export default function PassportsDirectorPage() {
 
             <Link
               href="/passports/travel-records"
-              className="hw-glass-subtle hw-interactive p-4 rounded-lg flex flex-col justify-between gap-3 group"
+              className="hw-glass-subtle hw-interactive p-4 rounded-xl flex flex-col justify-between gap-3 group"
             >
               <div className="flex items-center justify-between">
-                <div className="p-2 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300">
-                  <Plane className="w-4 h-4" />
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[#6D898A] group-hover:text-sky-500 transition-colors" />
+                <ServiceIconTile icon={Plane} tone="info" size="sm" />
+                <ArrowUpRight className="w-4 h-4 text-[#8E8F90] group-hover:text-[#437CA4] dark:group-hover:text-white transition-colors" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#163D42] dark:text-white">سجلات السفر</div>
-                <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/70 tabular-nums mt-0.5">
+                <div className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">سجلات السفر</div>
+                <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] tabular-nums mt-0.5">
                   ضبط أمني: {metrics?.watchlistInterceptsCount ?? 0} تنبيه
                 </div>
               </div>
@@ -448,17 +456,15 @@ export default function PassportsDirectorPage() {
 
             <Link
               href="/passports/reports"
-              className="hw-glass-subtle hw-interactive p-4 rounded-lg flex flex-col justify-between gap-3 group"
+              className="hw-glass-subtle hw-interactive p-4 rounded-xl flex flex-col justify-between gap-3 group"
             >
               <div className="flex items-center justify-between">
-                <div className="p-2 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
-                  <BarChart3 className="w-4 h-4" />
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[#6D898A] group-hover:text-emerald-500 transition-colors" />
+                <ServiceIconTile icon={BarChart3} tone="success" size="sm" />
+                <ArrowUpRight className="w-4 h-4 text-[#8E8F90] group-hover:text-[#126B58] dark:group-hover:text-white transition-colors" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#163D42] dark:text-white">التقارير والإحصاءات</div>
-                <div className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
+                <div className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">التقارير والإحصاءات</div>
+                <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                   تحليلات المنافذ والفئات
                 </div>
               </div>
@@ -468,17 +474,19 @@ export default function PassportsDirectorPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <BentoCard className="lg:col-span-7 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col justify-between">
+        <BentoCard className="lg:col-span-7 p-6 rounded-xl flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
-              <div>
-                <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-                  <Plane className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                  <span>حركة المسافرين بالمنافذ البرية والجوية</span>
-                </h2>
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-                  توزيع حركة الدخول والخروج عبر المنافذ
-                </p>
+            <div className="flex items-center justify-between mb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5">
+              <div className="flex items-center gap-3">
+                <ServiceIconTile icon={Plane} tone="teal" size="sm" />
+                <div>
+                  <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                    حركة المسافرين بالمنافذ البرية والجوية
+                  </h2>
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                    توزيع حركة الدخول والخروج عبر المنافذ
+                  </p>
+                </div>
               </div>
               <Link
                 href="/passports/travel-records"
@@ -491,7 +499,7 @@ export default function PassportsDirectorPage() {
 
             <div className="space-y-3.5">
               {!metrics?.portMovementsToday || metrics.portMovementsToday.length === 0 ? (
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/60 py-8 text-center">
+                <p className="text-xs text-[#6D898A] dark:text-[#8E8F90] py-8 text-center">
                   لا توجد حركات مسجلة حالياً.
                 </p>
               ) : (
@@ -503,39 +511,39 @@ export default function PassportsDirectorPage() {
                   return (
                     <div
                       key={idx}
-                      className="hw-glass-subtle p-4 rounded-lg flex flex-col gap-2.5"
+                      className="hw-glass-subtle p-4 rounded-xl flex flex-col gap-2.5"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="text-[#163D42] dark:text-white font-bold">{port.portName}</span>
-                        <span className="text-[#456A6D] dark:text-[#BFE5DF]/80 tabular-nums">
+                        <span className="text-[#163D42] dark:text-[#F4F7F7] font-bold">{port.portName}</span>
+                        <span className="text-[#456A6D] dark:text-[#8E9B9D] tabular-nums">
                           إجمالي العبور: {total.toLocaleString("en-US")} مسافر
                         </span>
                       </div>
 
-                      <div className="w-full bg-[#0C4A4E]/10 dark:bg-[#031F21]/80 rounded-full h-2.5 flex overflow-hidden">
+                      <div className="w-full bg-[#E2EAE7] dark:bg-[#121718] rounded-full h-2.5 flex overflow-hidden">
                         <motion.div
                           initial={prefersReduced ? { width: `${entryPercent}%` } : { width: 0 }}
                           animate={{ width: `${entryPercent}%` }}
                           transition={{ duration: 0.65, ease: EASE_SMOOTH }}
-                          className="bg-emerald-600 h-full"
+                          className="bg-[#126B58] dark:bg-[#20C373] h-full"
                           title={`قدوم (دخول): ${port.entryCount}`}
                         />
                         <motion.div
                           initial={prefersReduced ? { width: `${exitPercent}%` } : { width: 0 }}
                           animate={{ width: `${exitPercent}%` }}
                           transition={{ duration: 0.65, ease: EASE_SMOOTH }}
-                          className="bg-[#0C4A4E] h-full"
+                          className="bg-[#0C4A4E] dark:bg-[#178A86] h-full"
                           title={`مغادرة (خروج): ${port.exitCount}`}
                         />
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/80 tabular-nums">
+                      <div className="flex items-center justify-between text-[11px] text-[#456A6D] dark:text-[#8E9B9D] tabular-nums">
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                          <span className="w-2 h-2 rounded-full bg-[#126B58] dark:bg-[#20C373]" />
                           قدوم: {port.entryCount.toLocaleString("en-US")} ({entryPercent}%)
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-[#0C4A4E]" />
+                          <span className="w-2 h-2 rounded-full bg-[#0C4A4E] dark:bg-[#178A86]" />
                           مغادرة: {port.exitCount.toLocaleString("en-US")} ({exitPercent}%)
                         </span>
                       </div>
@@ -547,17 +555,19 @@ export default function PassportsDirectorPage() {
           </div>
         </BentoCard>
 
-        <BentoCard className="lg:col-span-5 p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col justify-between">
+        <BentoCard className="lg:col-span-5 p-6 rounded-xl flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
-              <div>
-                <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                  <span>فروع ومراكز إصدار الجوازات</span>
-                </h2>
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-                  إحصائيات الإصدار حسب الفرع
-                </p>
+            <div className="flex items-center justify-between mb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5">
+              <div className="flex items-center gap-3">
+                <ServiceIconTile icon={Building2} tone="teal" size="sm" />
+                <div>
+                  <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                    فروع ومراكز إصدار الجوازات
+                  </h2>
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                    إحصائيات الإصدار حسب الفرع
+                  </p>
+                </div>
               </div>
               <Link href="/passports/issued" className="hw-pill-btn text-xs">
                 <span>السجل</span>
@@ -567,33 +577,33 @@ export default function PassportsDirectorPage() {
 
             <div className="space-y-3">
               {!metrics?.branchPerformance || metrics.branchPerformance.length === 0 ? (
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/60 py-8 text-center">
+                <p className="text-xs text-[#6D898A] dark:text-[#8E8F90] py-8 text-center">
                   لا توجد بيانات فروع حالياً.
                 </p>
               ) : (
                 metrics.branchPerformance.map((branch, idx) => (
                   <div
                     key={idx}
-                    className="hw-glass-subtle hw-interactive p-3.5 rounded-lg flex items-center justify-between gap-3"
+                    className="hw-glass-subtle hw-interactive p-3.5 rounded-xl flex items-center justify-between gap-3"
                   >
                     <div>
-                      <h3 className="text-xs font-bold text-[#163D42] dark:text-white">
+                      <h3 className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         {branch.branchName}
                       </h3>
-                      <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                         {branch.governorate}
                       </p>
                     </div>
 
                     <div className="text-left">
-                      <div className="text-xs font-extrabold text-[#163D42] dark:text-white tabular-nums">
+                      <div className="text-xs font-extrabold text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
                         {branch.monthlyIssuance} جواز مُصدر
                       </div>
                       <span
-                        className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold inline-block mt-1 ${
+                        className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold inline-block mt-1 border ${
                           branch.status === "Optimal"
-                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
-                            : "bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+                            ? "bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#A8E2C7] dark:border-[#20C373]/28"
+                            : "bg-[var(--gold-soft)] text-[var(--gold-ink)] border-[var(--gold-border)]"
                         }`}
                       >
                         {branch.status === "Optimal"
@@ -611,31 +621,33 @@ export default function PassportsDirectorPage() {
         </BentoCard>
       </div>
 
-      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none overflow-hidden">
-        <div className="p-5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-              <span>كادر وموظفو فرع الجوازات</span>
-            </h2>
-            <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5">
-              بيانات الموظفين والضباط المعتمدين في الفرع
-            </p>
+      <BentoCard className="rounded-xl overflow-hidden">
+        <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <ServiceIconTile icon={Users} tone="teal" size="sm" />
+            <div>
+              <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                كادر وموظفو فرع الجوازات
+              </h2>
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                بيانات الموظفين والضباط المعتمدين في الفرع
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
+            <div className="relative w-full md:w-64">
+              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8E8F90] pointer-events-none" />
               <input
                 type="text"
                 placeholder="البحث باسم الموظف أو رقمه..."
                 value={officerSearch}
                 onChange={(e) => setOfficerSearch(e.target.value)}
-                className="pl-4 pr-10 py-2 rounded-full border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs w-full md:w-64 focus:outline-none focus:border-[#147A77] bg-white/80 dark:bg-[#07383B]/80 text-[#163D42] dark:text-white"
+                className="hw-filter-input pr-10 pl-4"
               />
             </div>
 
-            <Link href="/passports/employees" className="hw-pill-btn is-active text-xs">
+            <Link href="/passports/employees" data-active="true" className="hw-pill-btn text-xs">
               <span>إدارة الكادر</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
@@ -657,46 +669,51 @@ export default function PassportsDirectorPage() {
             <tbody>
               {filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-[#6D898A] dark:text-[#BFE5DF]/60">
+                  <td colSpan={6} className="py-10 text-center text-[#6D898A] dark:text-[#8E9B9D]">
                     لا يوجد موظفون مقيدون في هذا الفرع حالياً.
                   </td>
                 </tr>
               ) : (
                 filteredEmployees.map((emp) => (
                   <tr key={emp.id}>
-                    <td className="py-3.5 px-5 font-semibold text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-5 font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#212A2D] border border-transparent dark:border-white/[0.08] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
                           {emp.fullName.slice(0, 2)}
                         </div>
                         <div>
                           <div className="font-bold">{emp.fullName}</div>
-                          <div className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-normal">
+                          <div className="text-[10px] text-[#8E8F90] font-normal">
                             {emp.roleLabel}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-5 font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                    <td className="py-3.5 px-5 font-mono tabular-nums text-[#0C4A4E] dark:text-[#F4F7F7] font-bold">
                       {emp.employeeNumber}
                     </td>
-                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#8E9B9D]">
                       {emp.branchName || "فرع الجوازات"}
                     </td>
-                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono">
+                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#8E8F90] font-mono">
                       {emp.email || "—"}
                     </td>
-                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono tabular-nums">
+                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#8E8F90] font-mono tabular-nums">
                       {emp.phoneNumber || "—"}
                     </td>
                     <td className="py-3.5 px-5 text-center">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           emp.isActive
-                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
-                            : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/25"
+                            ? "bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#A8E2C7] dark:border-[#20C373]/28"
+                            : "bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#F5C2BF] dark:border-[#FF5A52]/28"
                         }`}
                       >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            emp.isActive ? "bg-[#126B58] dark:bg-[#20C373]" : "bg-[#C8433E] dark:bg-[#FF5A52]"
+                          }`}
+                        />
                         {emp.isActive ? "نشط بالخدمة" : "موقوف"}
                       </span>
                     </td>

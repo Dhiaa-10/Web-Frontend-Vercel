@@ -9,6 +9,8 @@ export type BentoCardVariant = "glass" | "hero" | "mint" | "subtle";
 export interface BentoCardProps extends Omit<HTMLMotionProps<"div">, "children"> {
   variant?: BentoCardVariant;
   interactive?: boolean;
+  /** Adds a subtle 2px gold accent hairline (useful on hero/featured KPI cards) */
+  goldAccent?: boolean;
   className?: string;
   children?: React.ReactNode;
 }
@@ -25,6 +27,7 @@ const VARIANT_CLASS: Record<BentoCardVariant, string> = {
 export function BentoCard({
   variant = "glass",
   interactive = false,
+  goldAccent = false,
   className,
   children,
   ...props
@@ -39,10 +42,17 @@ export function BentoCard({
       className={cn(
         VARIANT_CLASS[variant],
         interactive && "hw-interactive cursor-pointer",
+        goldAccent && "relative overflow-hidden",
         className
       )}
       {...props}
     >
+      {goldAccent && (
+        <span
+          className="hw-gold-accent-line pointer-events-none absolute top-0 inset-x-0 z-10 rounded-none"
+          aria-hidden="true"
+        />
+      )}
       {children}
     </motion.div>
   );

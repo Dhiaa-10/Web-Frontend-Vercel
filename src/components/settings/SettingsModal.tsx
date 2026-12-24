@@ -42,7 +42,7 @@ export function SettingsModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#031F21]/60 backdrop-blur-md"
+          className="hw-dialog-scrim fixed inset-0 z-[100] flex items-center justify-center p-4"
         >
           <div className="absolute inset-0" onClick={closeSettings} />
 
@@ -55,18 +55,18 @@ export function SettingsModal() {
                 ? { duration: 0.15 }
                 : { type: "spring", stiffness: 340, damping: 28, mass: 0.85 }
             }
-            className="relative w-full max-w-xl bg-[#FBFBF8] dark:bg-[#052F31] rounded-xl shadow-2xl border border-[#E2EAE7] dark:border-[#BFE5DF]/18 overflow-hidden flex flex-col z-10 transition-colors"
+            className="hw-dialog-surface relative w-full max-w-xl overflow-hidden flex flex-col z-10 transition-colors"
           >
-            <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-between bg-[#F1F6F4] dark:bg-[#031F21]">
+            <div className="px-6 py-4 border-b border-[#EAEAEA]/60 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/70 dark:bg-[#212A2D]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#0C4A4E] dark:bg-[#147A77] text-white flex items-center justify-center">
-                  <Settings className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] flex items-center justify-center">
+                  <Settings className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#163D42] dark:text-[#FBFBF8]">
+                  <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     الإعدادات
                   </h2>
-                  <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D]">
                     تخصيص المظهر والتحديث التلقائي للطلبات
                   </p>
                 </div>
@@ -74,7 +74,7 @@ export function SettingsModal() {
 
               <div className="flex items-center gap-2">
                 {saveBanner && (
-                  <span className="text-xs font-semibold text-[#0C4A4E] dark:text-[#BFE5DF] bg-[#E6F1EE] dark:bg-[#147A77]/30 px-3 py-1 rounded-full border border-[#BFE5DF] dark:border-[#147A77] flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#126B58] dark:text-[#20C373] bg-[#E5F7EE] dark:bg-[#20C373]/12 px-3 py-1 rounded-full border border-[#126B58]/20 dark:border-[#20C373]/25 flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5" />
                     <span>تم الحفظ</span>
                   </span>
@@ -82,7 +82,7 @@ export function SettingsModal() {
                 <button
                   type="button"
                   onClick={closeSettings}
-                  className="p-2 text-[#6D898A] hover:text-[#163D42] dark:hover:text-white rounded-full hover:bg-[#E7EEEB] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-2 text-[#2C2C2E] dark:text-white rounded-lg hover:bg-[#E2EAE7]/50 dark:hover:bg-[#283336] transition-colors cursor-pointer"
                   title="إغلاق"
                   aria-label="إغلاق"
                 >
@@ -91,9 +91,9 @@ export function SettingsModal() {
               </div>
             </div>
 
-            <div className="p-6 space-y-6 bg-[#FBFBF8] dark:bg-[#052F31] text-[#163D42] dark:text-[#FBFBF8]">
+            <div className="p-6 space-y-6 bg-white dark:bg-[#192022] text-[#163D42] dark:text-[#F4F7F7]">
               <div>
-                <label className="block text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-3">
+                <label className="block text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-3">
                   مظهر الواجهة
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -105,12 +105,12 @@ export function SettingsModal() {
                     }}
                     className={`p-4 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between ${
                       theme === "light"
-                        ? "border-[#0C4A4E] ring-2 ring-[#0C4A4E]/20 bg-[#E6F1EE]/60"
-                        : "border-[#E2EAE7] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
+                        ? "border-[#0C4A4E] ring-1 ring-[#0C4A4E]/20 bg-[#F0F5F4]"
+                        : "border-[#E2EAE7] dark:border-white/[0.08] hover:border-[#147A77]/45 bg-white dark:bg-[#212A2D]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#FBFBF8] border border-[#0C4A4E]/15 text-[#0C4A4E] flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] text-[#C29B48] dark:text-[#D9B462] flex items-center justify-center">
                         <Sun className="w-5 h-5" />
                       </div>
                       {theme === "light" && (
@@ -120,7 +120,7 @@ export function SettingsModal() {
                       )}
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-[#163D42] dark:text-[#BFE5DF]">
+                      <h4 className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                         الوضع الفاتح
                       </h4>
                     </div>
@@ -134,22 +134,22 @@ export function SettingsModal() {
                     }}
                     className={`p-4 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between ${
                       theme === "dark"
-                        ? "border-[#147A77] ring-2 ring-[#147A77]/30 bg-[#07383B] text-white"
-                        : "border-[#E2EAE7] dark:border-[#0C4A4E]/45 hover:border-[#147A77]/45 bg-white dark:bg-[#031F21]"
+                        ? "border-[#178A86] ring-1 ring-[#178A86]/25 bg-[#F0F5F4] dark:bg-[#212A2D] text-white"
+                        : "border-[#E2EAE7] dark:border-white/[0.08] hover:border-[#147A77]/45 bg-white dark:bg-[#212A2D]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#0C4A4E] text-[#BFE5DF] flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-[#F0F5F4] dark:bg-[#283336] border border-[#E2EAE7] dark:border-white/[0.08] text-[#0C4A4E] dark:text-[#F4F7F7] flex items-center justify-center">
                         <Moon className="w-5 h-5" />
                       </div>
                       {theme === "dark" && (
-                        <div className="w-6 h-6 rounded-full bg-[#147A77] text-white flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-full bg-[#178A86] text-white flex items-center justify-center">
                           <Check className="w-3.5 h-3.5" />
                         </div>
                       )}
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-[#163D42] dark:text-[#FBFBF8]">
+                      <h4 className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                         الوضع الداكن
                       </h4>
                     </div>
@@ -157,20 +157,20 @@ export function SettingsModal() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E7EEEB] dark:border-[#0C4A4E]/40">
-                <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-[#E2EAE7] dark:border-[#0C4A4E]/45 bg-white dark:bg-[#031F21]">
+              <div className="pt-4 border-t border-[#EAEAEA]/60 dark:border-[#8E8F90]/12">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-[#E2EAE7] dark:border-white/[0.08] bg-[#F0F5F4]/60 dark:bg-[#212A2D]">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#07383B] text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#283336] border border-[#E2EAE7] dark:border-white/[0.08] text-[#0C4A4E] dark:text-[#178A86] flex items-center justify-center shrink-0">
                       <RefreshCw
                         className={`w-5 h-5 ${autoRefreshEnabled ? "animate-spin" : ""}`}
                         style={autoRefreshEnabled ? { animationDuration: "3s" } : undefined}
                       />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-[#163D42] dark:text-[#FBFBF8]">
+                      <h4 className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         التحديث التلقائي لصفحات الطلبات
                       </h4>
-                      <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+                      <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                         تحديث قوائم الطلبات والسجلات تلقائياً كل{" "}
                         <span className="font-bold font-numbers tabular-nums">{autoRefreshInterval}</span> ثوانٍ.
                       </p>
@@ -187,17 +187,17 @@ export function SettingsModal() {
                       className="sr-only peer"
                       aria-label="تفعيل التحديث التلقائي كل 5 ثوانٍ"
                     />
-                    <div className="w-11 h-6 bg-[#D5E0DD] peer-focus:outline-none rounded-full peer dark:bg-[#0C4A4E]/60 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-[#BFE5DF] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#147A77]" />
+                    <div className="w-11 h-6 bg-[#E2EAE7] peer-focus:outline-none rounded-full peer dark:bg-[#283336] peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-[#E2EAE7] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0C4A4E] dark:peer-checked:bg-[#178A86]" />
                   </label>
                 </div>
               </div>
             </div>
 
-            <div className="px-6 py-3.5 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/12 flex items-center justify-end bg-[#F1F6F4]/85 dark:bg-[#031F21]/85 text-xs text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <div className="px-6 py-3.5 border-t border-[#EAEAEA]/60 dark:border-[#8E8F90]/12 flex items-center justify-end bg-[#F0F5F4]/70 dark:bg-[#212A2D] text-xs text-[#456A6D] dark:text-[#8E9B9D]">
               <button
                 type="button"
                 onClick={closeSettings}
-                className="px-5 py-2 rounded-lg bg-[#0C4A4E] hover:bg-[#147A77] dark:bg-[#147A77] dark:hover:bg-[#178A86] text-white text-xs font-bold transition-colors cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#0C4A4E] hover:bg-[#093A3D] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 إغلاق
               </button>

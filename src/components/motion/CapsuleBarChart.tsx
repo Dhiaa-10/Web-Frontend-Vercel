@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-export type CapsuleBarAccent = "teal" | "coral" | "mint";
+export type CapsuleBarAccent = "teal" | "coral" | "mint" | "gold";
 
 export interface CapsuleBarItem {
   label: string;
@@ -28,18 +28,23 @@ const ACCENT_STYLES: Record<
 > = {
   teal: {
     fill: "bg-[#0C4A4E] dark:bg-[#178A86]",
-    dot: "bg-[#BFE5DF] ring-2 ring-[#0C4A4E]/40 dark:ring-[#052F31]",
-    badge: "text-[#0C4A4E] dark:text-[#BFE5DF]",
+    dot: "bg-[#BFE5DF] ring-2 ring-[#0C4A4E]/40 dark:ring-[#121718]",
+    badge: "text-[#0C4A4E] dark:text-[#F4F7F7]",
   },
   coral: {
     fill: "bg-[#147A77] dark:bg-[#178A86]",
-    dot: "bg-[#FCE1A8] ring-2 ring-[#0C4A4E]/45",
-    badge: "text-[#0C4A4E] dark:text-[#BFE5DF]",
+    dot: "bg-[#C29B48] dark:bg-[#D9B462] ring-2 ring-[#0C4A4E]/35 dark:ring-[#121718]",
+    badge: "text-[#C29B48] dark:text-[#D9B462]",
   },
   mint: {
-    fill: "bg-[#178A86] dark:bg-[#45B0A8]",
-    dot: "bg-white ring-2 ring-[#147A77]/35",
-    badge: "text-[#147A77] dark:text-[#BFE5DF]",
+    fill: "bg-[#178A86] dark:bg-[#147A77]",
+    dot: "bg-white dark:bg-[#F4F7F7] ring-2 ring-[#147A77]/35 dark:ring-[#121718]",
+    badge: "text-[#147A77] dark:text-[#8E9B9D]",
+  },
+  gold: {
+    fill: "bg-[#0C4A4E] dark:bg-[#178A86] border-t-2 border-[#C29B48] dark:border-[#D9B462]",
+    dot: "bg-[#C29B48] dark:bg-[#D9B462] ring-2 ring-[#0C4A4E]/35 dark:ring-[#121718]",
+    badge: "text-[#C29B48] dark:text-[#D9B462]",
   },
 };
 
@@ -94,14 +99,14 @@ export function CapsuleBarChart({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.95 }}
                     transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                    className="pointer-events-none absolute -top-11 z-20 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-lg border border-[#E7EEEB] dark:border-[#BFE5DF]/20 bg-white/95 dark:bg-[#052F31]/95 text-[#163D42] dark:text-white backdrop-blur-md"
+                    className="pointer-events-none absolute -top-11 z-20 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-none border border-[#E2EAE7] dark:border-white/[0.08] bg-white dark:bg-[#192022] text-[#163D42] dark:text-[#F4F7F7]"
                   >
                     <div className="flex items-center gap-1.5">
                       <span className={cn("tabular-nums font-extrabold", styles.badge)}>
                         {item.value.toLocaleString("en-US")}
                       </span>
                       {item.hint && (
-                        <span className="text-[10px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/75">
+                        <span className="text-[10px] font-medium text-[#6D898A] dark:text-[#8E9B9D]">
                           • {item.hint}
                         </span>
                       )}
@@ -112,7 +117,7 @@ export function CapsuleBarChart({
 
               <div
                 style={{ height }}
-                className="relative w-full max-w-[40px] rounded-lg p-1 bg-[#F1F6F4] dark:bg-[#031F21] border border-[#E2EAE7] dark:border-[#BFE5DF]/14 flex items-end justify-center overflow-hidden transition-colors group-hover:border-[#147A77]/45 dark:group-hover:border-[#BFE5DF]/35"
+                className="relative w-full max-w-[40px] rounded-lg p-1 bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] flex items-end justify-center overflow-hidden transition-colors group-hover:border-[#147A77]/45 dark:group-hover:border-[#178A86]/50"
               >
                 <motion.div
                   initial={prefersReduced ? { height: `${percent}%` } : { height: "6%" }}
@@ -137,12 +142,12 @@ export function CapsuleBarChart({
               </div>
 
               <div className="w-full text-center space-y-0.5 px-0.5">
-                <div className="text-[11px] font-extrabold tabular-nums text-[#163D42] dark:text-[#F1F6F4]">
+                <div className="text-[11px] font-extrabold tabular-nums text-[#163D42] dark:text-[#F4F7F7]">
                   {item.value.toLocaleString("en-US")}
                 </div>
                 <div
                   title={item.label}
-                  className="text-[10px] sm:text-[11px] font-semibold text-[#6D898A] dark:text-[#BFE5DF]/75 truncate"
+                  className="text-[10px] sm:text-[11px] font-semibold text-[#6D898A] dark:text-[#8E9B9D] truncate"
                 >
                   {item.label}
                 </div>

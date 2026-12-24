@@ -484,16 +484,16 @@ export default function OrganizationAdminsPage() {
     <div className="p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
       <BentoCard className="rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/20 mb-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-bold text-[#052F31] dark:text-[#BFE5DF] tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] mb-2">
+            <span className="hw-gold-dot" />
+            <span className="text-[11px] font-bold text-[#163D42] dark:text-[#F4F7F7] tracking-wide">
               الإشراف والرقابة المركزية
             </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
             تكليف وإدارة مدراء الفروع
           </h1>
-          <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#93B4B1] mt-1">
+          <p className="text-xs sm:text-sm text-[#456A6D] dark:text-[#8E9B9D] mt-1">
             إسناد قيادة فروع الهيئات الحكومية وضبط صلاحيات المدراء.
           </p>
         </div>
@@ -506,14 +506,14 @@ export default function OrganizationAdminsPage() {
             title="تحديث البيانات"
             className="hw-pill-btn p-2.5 w-10 h-10 justify-center disabled:opacity-60"
           >
-            <RefreshCw className={`w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 text-[#2C2C2E] dark:text-white ${loading ? "animate-spin" : ""}`} />
           </button>
           <button
             type="button"
             onClick={openSuperAdminTransferModal}
-            className="hw-pill-btn border-amber-400/50 dark:border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
+            className="hw-pill-btn hw-gold-badge !px-4 !py-2.5 !rounded-xl hover:opacity-90 transition-opacity"
           >
-            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+            <ShieldAlert className="w-4 h-4 text-[#C29B48] dark:text-[#D9B462]" />
             <span>نقل صلاحية المشرف العام</span>
           </button>
           <button
@@ -536,22 +536,22 @@ export default function OrganizationAdminsPage() {
             transition={{ duration: 0.2, ease: EASE_SMOOTH }}
             className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold backdrop-blur-md border ${
               notification.type === "success"
-                ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/25"
-                : "bg-rose-500/10 text-rose-800 dark:text-rose-200 border-rose-500/25"
+                ? "bg-[#126B58]/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#126B58]/25 dark:border-[#20C373]/30"
+                : "bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#C8433E]/25 dark:border-[#FF5A52]/30"
             }`}
           >
             <div className="flex items-center gap-2">
               {notification.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 shrink-0" />
               )}
               <span>{notification.message}</span>
             </div>
             <button
               type="button"
               onClick={() => setNotification(null)}
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 p-1 rounded-full cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -561,14 +561,15 @@ export default function OrganizationAdminsPage() {
 
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25">
-            <div className="text-xs font-bold text-[#456A6D] dark:text-[#93B4B1] mb-2">
-              إجمالي المدراء المكلفين
+          <BentoCard interactive className="hw-gold-accent-line p-6 rounded-xl h-full flex flex-col justify-between border-[#147A77]/25 dark:border-white/[0.08]">
+            <div className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-2 flex items-center gap-2">
+              <span className="hw-gold-dot" />
+              <span>إجمالي المدراء المكلفين</span>
             </div>
-            <div className="text-4xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={admins.length} />
             </div>
-            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-2">
+            <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2">
               مسجلون رسمياً في النظام
             </div>
           </BentoCard>
@@ -576,13 +577,13 @@ export default function OrganizationAdminsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] mb-1">
               المدراء على رأس العمل
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums">
+            <div className="text-2xl font-black text-[#126B58] dark:text-[#20C373] tabular-nums">
               <AnimatedCounter value={admins.filter((a) => a.isActive).length} />
             </div>
-            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+            <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-1">
               يمارسون الصلاحيات التشغيلية
             </div>
           </BentoCard>
@@ -590,13 +591,13 @@ export default function OrganizationAdminsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] mb-1">
               الفروع الحكومية النشطة
             </div>
-            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={branches.filter((b) => b.isActive).length} />
             </div>
-            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+            <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-1">
               عبر كافة الهيئات الحكومية
             </div>
           </BentoCard>
@@ -604,13 +605,13 @@ export default function OrganizationAdminsPage() {
 
         <StaggerItem className="lg:col-span-1">
           <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between">
-            <div className="text-xs font-medium text-[#456A6D] dark:text-[#93B4B1] mb-1">
+            <div className="text-xs font-medium text-[#456A6D] dark:text-[#8E9B9D] mb-1">
               المواطنون في السجل المركزي
             </div>
-            <div className="text-2xl font-black text-[#052F31] dark:text-[#F1F6F4] tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums">
               <AnimatedCounter value={citizens.length} />
             </div>
-            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+            <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-1">
               متاحون للتكليف
             </div>
           </BentoCard>
@@ -619,23 +620,23 @@ export default function OrganizationAdminsPage() {
 
       <BentoCard className="p-4 rounded-xl flex flex-col lg:flex-row items-center justify-between gap-4">
         <div className="relative w-full lg:w-96">
-          <Search className="w-4 h-4 text-[#6D898A] dark:text-[#93B4B1] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#2C2C2E]/60 dark:text-white/70 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="بحث بالاسم، الرقم الوطني، أو الفرع..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full hw-glass-subtle pr-10 pl-4 py-2.5 text-xs rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:outline-hidden focus:border-[#147A77] transition-all"
+            className="hw-filter-input w-full !pr-10 !pl-4 py-2.5 text-xs"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]">الهيئة:</span>
+            <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">الهيئة:</span>
             <select
               value={selectedOrgFilter}
               onChange={(e) => setSelectedOrgFilter(e.target.value)}
-              className="hw-glass-subtle text-xs py-2 px-3 rounded-xl focus:outline-hidden text-[#163D42] dark:text-[#F1F6F4]"
+              className="hw-filter-input text-xs py-2 px-3"
             >
               <option value="all">كافة الهيئات الحكومية</option>
               {organizations.map((org) => (
@@ -656,6 +657,7 @@ export default function OrganizationAdminsPage() {
                 key={statusOpt.value}
                 type="button"
                 onClick={() => setSelectedStatusFilter(statusOpt.value)}
+                aria-pressed={selectedStatusFilter === statusOpt.value}
                 data-active={selectedStatusFilter === statusOpt.value}
                 className="hw-pill-btn text-xs py-1.5 px-3"
               >
@@ -668,14 +670,14 @@ export default function OrganizationAdminsPage() {
 
       <div className="hw-table-wrap rounded-xl">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#93B4B1]">
-            <Loader2 className="w-8 h-8 animate-spin text-[#147A77] mb-3" />
+          <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#8E9B9D]">
+            <Loader2 className="w-8 h-8 animate-spin text-[#147A77] dark:text-[#178A86] mb-3" />
             <p className="text-xs">جاري تحميل سجلات مدراء الفروع...</p>
           </div>
         ) : filteredAdmins.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#93B4B1]">
-            <Shield className="w-12 h-12 text-slate-300 dark:text-[#BFE5DF]/30 mb-3" />
-            <p className="text-sm font-bold text-[#163D42] dark:text-[#F1F6F4]">
+          <div className="flex flex-col items-center justify-center py-20 text-[#6D898A] dark:text-[#8E9B9D]">
+            <Shield className="w-12 h-12 text-[#8E8F90]/50 dark:text-[#8E8F90]/40 mb-3" />
+            <p className="text-sm font-bold text-[#163D42] dark:text-[#F4F7F7]">
               {searchTerm || selectedOrgFilter !== "all" || selectedStatusFilter !== "all"
                 ? "لا يوجد مدراء فروع مطابقون للبحث"
                 : "لا يوجد مدراء فروع مسجلون حالياً"}
@@ -699,14 +701,14 @@ export default function OrganizationAdminsPage() {
                   <tr key={admin.employeeId}>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] font-bold flex items-center justify-center text-xs shrink-0 border border-[#052F31]/10 dark:border-[#BFE5DF]/20">
+                        <div className="w-9 h-9 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] text-[#163D42] dark:text-[#F4F7F7] font-bold flex items-center justify-center text-xs shrink-0 border border-[#E2EAE7] dark:border-white/[0.08]">
                           {admin.fullName ? admin.fullName.charAt(0) : "م"}
                         </div>
                         <div>
-                          <div className="font-bold text-[#052F31] dark:text-[#F1F6F4] whitespace-nowrap">
+                          <div className="font-bold text-[#163D42] dark:text-[#F4F7F7] whitespace-nowrap">
                             {admin.fullName || "مدير فرع"}
                           </div>
-                          <div className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-1 mt-0.5 whitespace-nowrap">
+                          <div className="text-[10px] text-[#6D898A] dark:text-[#8E8F90] flex items-center gap-1 mt-0.5 whitespace-nowrap">
                             <span>تاريخ التعيين:</span>
                             <span dir="ltr" className="font-mono tabular-nums">
                               {formatDate(admin.createdAt)}
@@ -717,34 +719,34 @@ export default function OrganizationAdminsPage() {
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="font-mono tabular-nums bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/15 px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#BFE5DF] text-[11px] font-semibold">
+                      <span className="font-mono tabular-nums bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] px-2.5 py-1 rounded-lg text-[#163D42] dark:text-[#F4F7F7] text-[11px] font-semibold">
                         {admin.nationalNumber}
                       </span>
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="font-semibold text-[#163D42] dark:text-[#F1F6F4] flex items-center gap-1.5">
-                          <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-white shrink-0" />
                           <span>{admin.organizationName}</span>
                         </span>
-                        <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                        <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                           {admin.branchName}
                         </span>
                       </div>
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex flex-col gap-0.5 text-[11px] text-[#456A6D] dark:text-[#93B4B1]">
+                      <div className="flex flex-col gap-0.5 text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                         {admin.phoneNumber && (
                           <span className="flex items-center gap-1">
-                            <Phone className="w-3 h-3 opacity-70" />
+                            <Phone className="w-3 h-3 text-[#456A6D] dark:text-white opacity-75" />
                             <span dir="ltr" className="tabular-nums">{admin.phoneNumber}</span>
                           </span>
                         )}
                         {admin.email && (
                           <span className="flex items-center gap-1 text-[10px] opacity-85">
-                            <Mail className="w-3 h-3 opacity-70" />
+                            <Mail className="w-3 h-3 text-[#456A6D] dark:text-white opacity-75" />
                             {admin.email}
                           </span>
                         )}
@@ -753,17 +755,17 @@ export default function OrganizationAdminsPage() {
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {deceasedNationalNumbers.has(admin.nationalNumber) ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/25">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#F0F5F4] dark:bg-[#212A2D] text-[#456A6D] dark:text-[#8E9B9D] border border-[#E2EAE7] dark:border-white/[0.08]">
                           <XCircle className="w-3 h-3" />
                           متوفى (ملغى تلقائياً)
                         </span>
                       ) : admin.isActive ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#126B58]/10 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-[#126B58]/20 dark:border-[#20C373]/25">
                           <CheckCircle2 className="w-3 h-3" />
                           نشط (مكلف)
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-[#C8433E]/20 dark:border-[#FF5A52]/25">
                           <XCircle className="w-3 h-3" />
                           معفى من الإدارة
                         </span>
@@ -779,10 +781,10 @@ export default function OrganizationAdminsPage() {
                               setSelectedAdmin(admin);
                               setIsDismissConfirmOpen(true);
                             }}
-                            className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-full bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 hover:bg-[#C8433E]/20 dark:hover:bg-[#FF5A52]/20 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 text-[#C8433E] dark:text-[#FF5A52] text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                             title="حذف سجل الفرع وتنظيف الصلاحيات"
                           >
-                            <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                            <UserMinus className="w-3 h-3" />
                             <span>تنظيف السجل</span>
                           </button>
                         ) : admin.isActive ? (
@@ -793,7 +795,7 @@ export default function OrganizationAdminsPage() {
                               className="hw-pill-btn px-2.5 py-1.5 text-[11px]"
                               title="نقل المدير لفرع آخر"
                             >
-                              <Edit3 className="w-3 h-3 text-[#0C4A4E] dark:text-[#BFE5DF]" />
+                              <Edit3 className="w-3 h-3 text-[#2C2C2E] dark:text-white" />
                               <span>نقل فرع</span>
                             </button>
                             <button
@@ -802,10 +804,10 @@ export default function OrganizationAdminsPage() {
                                 setSelectedAdmin(admin);
                                 setIsRelieveConfirmOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-full bg-[#C29B48]/10 dark:bg-[#D9B462]/12 hover:bg-[#C29B48]/20 dark:hover:bg-[#D9B462]/20 border border-[#C29B48]/25 dark:border-[#D9B462]/25 text-[#9A762D] dark:text-[#D9B462] text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                               title="إعفاء من منصب الإدارة فقط مع بقاء دور الموظف"
                             >
-                              <UserX className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                              <UserX className="w-3 h-3" />
                               <span>إعفاء</span>
                             </button>
                             <button
@@ -814,10 +816,10 @@ export default function OrganizationAdminsPage() {
                                 setSelectedAdmin(admin);
                                 setIsDismissConfirmOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-full bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 hover:bg-[#C8433E]/20 dark:hover:bg-[#FF5A52]/20 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 text-[#C8433E] dark:text-[#FF5A52] text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                               title="فصل نهائي: سحب صلاحيتي المدير والموظف وحذف سجل الفرع"
                             >
-                              <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              <UserMinus className="w-3 h-3" />
                               <span>فصل نهائي</span>
                             </button>
                           </>
@@ -827,10 +829,10 @@ export default function OrganizationAdminsPage() {
                               type="button"
                               onClick={() => handleRestoreAdmin(admin)}
                               disabled={submitting}
-                              className="px-2.5 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1.5 rounded-full bg-[#126B58]/10 dark:bg-[#20C373]/12 hover:bg-[#126B58]/20 dark:hover:bg-[#20C373]/20 border border-[#126B58]/25 dark:border-[#20C373]/30 text-[#126B58] dark:text-[#20C373] text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-60"
                               title="إعادة التكليف كمدير لنفس الفرع"
                             >
-                              <UserCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                              <UserCheck className="w-3 h-3" />
                               <span>إعادة تكليف</span>
                             </button>
                             <button
@@ -839,7 +841,7 @@ export default function OrganizationAdminsPage() {
                               className="hw-pill-btn px-2.5 py-1.5 text-[11px]"
                               title="إعادة تعيين ونقل لفرع آخر"
                             >
-                              <Edit3 className="w-3 h-3 text-[#0C4A4E] dark:text-[#BFE5DF]" />
+                              <Edit3 className="w-3 h-3 text-[#2C2C2E] dark:text-white" />
                               <span>تعيين بفرع آخر</span>
                             </button>
                             <button
@@ -848,10 +850,10 @@ export default function OrganizationAdminsPage() {
                                 setSelectedAdmin(admin);
                                 setIsDismissConfirmOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-full bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 hover:bg-[#C8433E]/20 dark:hover:bg-[#FF5A52]/20 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 text-[#C8433E] dark:text-[#FF5A52] text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
                               title="فصل نهائي: سحب صلاحيتي المدير والموظف وحذف سجل الفرع"
                             >
-                              <UserMinus className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                              <UserMinus className="w-3 h-3" />
                               <span>فصل نهائي</span>
                             </button>
                           </div>
@@ -873,25 +875,25 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+              className="hw-dialog-surface w-full max-w-lg max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/80 dark:bg-[#212A2D]">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-lg">
-                    <ShieldCheck className="w-5 h-5" />
+                  <div className="p-2.5 bg-white dark:bg-[#283336] border border-[#2C2C2E]/10 dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90] rounded-lg">
+                    <ShieldCheck className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       تكليف مدير فرع جديد
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                       إسناد إدارة أحد الفروع لمواطن مسجل في السجل المدني
                     </p>
                   </div>
@@ -899,7 +901,7 @@ export default function OrganizationAdminsPage() {
                 <button
                   type="button"
                   onClick={closeAssignModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer p-1.5 rounded-xl"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer p-1.5 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -907,14 +909,14 @@ export default function OrganizationAdminsPage() {
 
               <form onSubmit={handleAssignAdmin} autoComplete="off" className="p-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الهيئة الحكومية *
                   </label>
                   <select
                     required
                     value={selectedOrgForAssign}
                     onChange={(e) => setSelectedOrgForAssign(e.target.value)}
-                    className="w-full text-xs p-2.5 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full text-xs p-2.5"
                   >
                     <option value="">اختر الهيئة الحكومية...</option>
                     {organizations.map((org) => (
@@ -926,15 +928,15 @@ export default function OrganizationAdminsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الفرع *
                   </label>
                   {!selectedOrgForAssign ? (
-                    <div className="p-3 bg-[#F1F6F4] dark:bg-[#07383B] text-[#6D898A] dark:text-[#93B4B1] text-xs rounded-xl border border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                    <div className="p-3 hw-glass-subtle text-[#6D898A] dark:text-[#8E9B9D] text-xs rounded-xl">
                       اختر الهيئة الحكومية أولاً.
                     </div>
                   ) : assignableBranches.length === 0 ? (
-                    <div className="p-3 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs rounded-xl border border-amber-500/25">
+                    <div className="p-3 bg-[#C29B48]/10 dark:bg-[#D9B462]/12 text-[#9A762D] dark:text-[#D9B462] text-xs rounded-xl border border-[#C29B48]/25 dark:border-[#D9B462]/25">
                       لا توجد فروع نشطة متاحة لهذه الهيئة.
                     </div>
                   ) : (
@@ -944,7 +946,7 @@ export default function OrganizationAdminsPage() {
                       onChange={(e) =>
                         setAssignForm((prev) => ({ ...prev, branchId: e.target.value }))
                       }
-                      className="w-full text-xs p-2.5 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
+                      className="hw-filter-input w-full text-xs p-2.5"
                     >
                       <option value="">اختر الفرع...</option>
                       {assignableBranches.map((branch) => (
@@ -957,7 +959,7 @@ export default function OrganizationAdminsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الرقم الوطني للمواطن *
                   </label>
                   <div className="relative">
@@ -969,11 +971,11 @@ export default function OrganizationAdminsPage() {
                       onChange={(e) =>
                         setAssignForm((prev) => ({ ...prev, nationalNumber: e.target.value }))
                       }
-                      className="w-full text-xs p-2.5 pr-9 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden font-mono"
+                      className="hw-filter-input w-full text-xs p-2.5 !pr-9 font-mono"
                     />
-                    <CreditCard className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+                    <CreditCard className="w-4 h-4 text-[#6D898A] dark:text-white/75 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1 block">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] mt-1 block">
                     يجب أن يكون المواطن مسجلاً في السجل المدني ويمتلك حساب مستخدم نشط.
                   </span>
 
@@ -981,28 +983,28 @@ export default function OrganizationAdminsPage() {
                     <div
                       className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between gap-2 ${
                         matchedCitizen.personStatus === "متوفى"
-                          ? "bg-rose-500/10 border-rose-500/25"
-                          : "bg-emerald-500/10 border-emerald-500/25"
+                          ? "bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border-[#C8433E]/25 dark:border-[#FF5A52]/30"
+                          : "bg-[#126B58]/10 dark:bg-[#20C373]/12 border-[#126B58]/25 dark:border-[#20C373]/30"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         {matchedCitizen.personStatus === "متوفى" ? (
-                          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                          <AlertCircle className="w-4 h-4 text-[#C8433E] dark:text-[#FF5A52] shrink-0" />
                         ) : matchedCitizen.photoUrl ? (
                           <img
                             src={filesService.getFullUrl(matchedCitizen.photoUrl)}
                             alt={matchedCitizen.fullName}
-                            className="w-9 h-9 rounded-full object-cover border border-emerald-500/30 shrink-0"
+                            className="w-9 h-9 rounded-full object-cover border border-[#126B58]/30 dark:border-[#20C373]/30 shrink-0"
                           />
                         ) : (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#126B58] dark:text-[#20C373] shrink-0" />
                         )}
                         <div className="min-w-0">
                           <div
                             className={`text-xs font-bold truncate ${
                               matchedCitizen.personStatus === "متوفى"
-                                ? "text-rose-800 dark:text-rose-200"
-                                : "text-emerald-800 dark:text-emerald-200"
+                                ? "text-[#C8433E] dark:text-[#FF5A52]"
+                                : "text-[#126B58] dark:text-[#20C373]"
                             }`}
                           >
                             {matchedCitizen.fullName}
@@ -1010,8 +1012,8 @@ export default function OrganizationAdminsPage() {
                           <div
                             className={`text-[10px] ${
                               matchedCitizen.personStatus === "متوفى"
-                                ? "text-rose-600 dark:text-rose-300"
-                                : "text-emerald-700 dark:text-emerald-300"
+                                ? "text-[#C8433E]/85 dark:text-[#FF5A52]/85"
+                                : "text-[#126B58]/85 dark:text-[#20C373]/85"
                             }`}
                           >
                             {matchedCitizen.personStatus === "متوفى" ? (
@@ -1044,8 +1046,8 @@ export default function OrganizationAdminsPage() {
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded font-bold shrink-0 ${
                           matchedCitizen.personStatus === "متوفى"
-                            ? "bg-rose-500/15 text-rose-800 dark:text-rose-200"
-                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                            ? "bg-[#C8433E]/15 dark:bg-[#FF5A52]/18 text-[#C8433E] dark:text-[#FF5A52]"
+                            : "bg-[#126B58]/15 dark:bg-[#20C373]/18 text-[#126B58] dark:text-[#20C373]"
                         }`}
                       >
                         {matchedCitizen.personStatus === "متوفى" ? "متوفى" : "سجل موثق"}
@@ -1057,18 +1059,12 @@ export default function OrganizationAdminsPage() {
                     <div
                       className={`mt-2.5 p-3 rounded-xl border flex items-center justify-between ${
                         matchedAdmin.isActive
-                          ? "bg-amber-500/10 border-amber-500/25 text-amber-900 dark:text-amber-200"
+                          ? "bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border-[#C29B48]/25 dark:border-[#D9B462]/25 text-[#9A762D] dark:text-[#D9B462]"
                           : "bg-sky-500/10 border-sky-500/25 text-sky-900 dark:text-sky-200"
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <UserCheck
-                          className={`w-4 h-4 ${
-                            matchedAdmin.isActive
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-sky-600 dark:text-sky-400"
-                          }`}
-                        />
+                        <UserCheck className="w-4 h-4 shrink-0" />
                         <div>
                           <div className="text-xs font-bold">
                             {matchedAdmin.fullName} (
@@ -1086,7 +1082,7 @@ export default function OrganizationAdminsPage() {
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded font-bold ${
                           matchedAdmin.isActive
-                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                            ? "bg-[#C29B48]/15 dark:bg-[#D9B462]/18 text-[#9A762D] dark:text-[#D9B462]"
                             : "bg-sky-500/15 text-sky-800 dark:text-sky-200"
                         }`}
                       >
@@ -1096,13 +1092,13 @@ export default function OrganizationAdminsPage() {
                   )}
 
                   {assignError && (
-                    <div className="mt-3 p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
-                      <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <div className="mt-3 p-3.5 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-start gap-2.5 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span className="flex-1 leading-relaxed font-semibold">{assignError}</span>
                       <button
                         type="button"
                         onClick={() => setAssignError(null)}
-                        className="text-rose-400 hover:text-rose-700 dark:hover:text-rose-200 cursor-pointer p-0.5"
+                        className="text-[#C8433E] dark:text-[#FF5A52] hover:opacity-80 cursor-pointer p-0.5"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -1110,11 +1106,11 @@ export default function OrganizationAdminsPage() {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+                <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={closeAssignModal}
-                    className="hw-pill-btn px-4 py-2 text-xs"
+                    className="hw-dialog-cancel-btn px-4 py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -1151,25 +1147,25 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+              className="hw-dialog-surface w-full max-w-md max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between bg-[#F0F5F4]/80 dark:bg-[#212A2D]">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 bg-[#052F31]/10 dark:bg-[#BFE5DF]/15 text-[#052F31] dark:text-[#BFE5DF] rounded-lg">
-                    <Edit3 className="w-5 h-5" />
+                  <div className="p-2.5 bg-white dark:bg-[#283336] border border-[#2C2C2E]/10 dark:border-white/[0.08] text-[#2C2C2E] dark:text-[#8E8F90] rounded-lg">
+                    <Edit3 className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       نقل المدير إلى فرع آخر
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                       {selectedAdmin.fullName}
                     </p>
                   </div>
@@ -1177,7 +1173,7 @@ export default function OrganizationAdminsPage() {
                 <button
                   type="button"
                   onClick={closeTransferModal}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer p-1.5 rounded-xl"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer p-1.5 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1186,21 +1182,21 @@ export default function OrganizationAdminsPage() {
               <form onSubmit={handleTransferAdmin} autoComplete="off" className="p-5 space-y-4">
                 <div className="hw-glass-subtle p-3.5 rounded-xl text-xs space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الفرع الحالي:</span>
-                    <span className="font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                    <span className="text-[#6D898A] dark:text-[#8E9B9D]">الفرع الحالي:</span>
+                    <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedAdmin.branchName} ({selectedAdmin.organizationName})
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-[#6D898A] dark:text-[#93B4B1]">الرقم الوطني / الوظيفي:</span>
-                    <span className="font-mono font-semibold text-[#163D42] dark:text-[#BFE5DF]">
+                    <span className="text-[#6D898A] dark:text-[#8E9B9D]">الرقم الوطني / الوظيفي:</span>
+                    <span className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedAdmin.nationalNumber} • {selectedAdmin.employeeNumber}
                     </span>
                   </div>
                   {(selectedAdmin.phoneNumber || selectedAdmin.email) && (
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-[#6D898A] dark:text-[#93B4B1]">التواصل:</span>
-                      <span className="font-mono text-[#456A6D] dark:text-[#93B4B1]" dir="ltr">
+                      <span className="text-[#6D898A] dark:text-[#8E9B9D]">التواصل:</span>
+                      <span className="font-mono text-[#456A6D] dark:text-[#8E9B9D]" dir="ltr">
                         {selectedAdmin.phoneNumber || selectedAdmin.email}
                       </span>
                     </div>
@@ -1208,14 +1204,14 @@ export default function OrganizationAdminsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                     الفرع الجديد *
                   </label>
                   <select
                     required
                     value={transferBranchId}
                     onChange={(e) => setTransferBranchId(e.target.value)}
-                    className="w-full text-xs p-2.5 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
+                    className="hw-filter-input w-full text-xs p-2.5"
                   >
                     {!transferBranchId && (
                       <option value="" disabled>
@@ -1233,24 +1229,24 @@ export default function OrganizationAdminsPage() {
                 </div>
 
                 {transferError && (
-                  <div className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="p-3.5 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-start gap-2.5 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span className="flex-1 leading-relaxed font-semibold">{transferError}</span>
                     <button
                       type="button"
                       onClick={() => setTransferError(null)}
-                      className="text-rose-400 hover:text-rose-700 dark:hover:text-rose-200 cursor-pointer p-0.5"
+                      className="text-[#C8433E] dark:text-[#FF5A52] hover:opacity-80 cursor-pointer p-0.5"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+                <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={closeTransferModal}
-                    className="hw-pill-btn px-4 py-2 text-xs"
+                    className="hw-dialog-cancel-btn px-4 py-2 text-xs"
                   >
                     إلغاء
                   </button>
@@ -1282,46 +1278,46 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+              className="hw-dialog-surface w-full max-w-md max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center gap-3 bg-[#F1F6F4]/60 dark:bg-[#07383B]/60">
-                <div className="p-3 bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-lg">
+              <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center gap-3 bg-[#F0F5F4]/80 dark:bg-[#212A2D]">
+                <div className="p-3 bg-[#C8433E]/12 dark:bg-[#FF5A52]/15 text-[#C8433E] dark:text-[#FF5A52] rounded-lg">
                   <AlertCircle className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                  <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     تأكيد إعفاء مدير الفرع
                   </h3>
-                  <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                  <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                     سحب الصلاحيات الإدارية عن الفرع
                   </p>
                 </div>
               </div>
 
-              <div className="p-5 text-xs text-[#456A6D] dark:text-[#BFE5DF]/90 space-y-3">
+              <div className="p-5 text-xs text-[#456A6D] dark:text-[#8E9B9D] space-y-3">
                 <p>
                   هل أنت متأكد من رغبتك في إعفاء المدير{" "}
-                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.fullName}</strong>{" "}
+                  <strong className="text-[#163D42] dark:text-white">{selectedAdmin.fullName}</strong>{" "}
                   من إدارة فرع{" "}
-                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.branchName}</strong>؟
+                  <strong className="text-[#163D42] dark:text-white">{selectedAdmin.branchName}</strong>؟
                 </p>
-                <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/25 text-amber-800 dark:text-amber-200 text-[11px] leading-relaxed">
+                <div className="p-3 bg-[#C29B48]/10 dark:bg-[#D9B462]/12 rounded-xl border border-[#C29B48]/25 dark:border-[#D9B462]/25 text-[#9A762D] dark:text-[#D9B462] text-[11px] leading-relaxed">
                   تُسقط صلاحيات الإدارة فقط، ويظل المستخدم محتفظاً بسجله كموظف ومواطن في النظام.
                 </div>
               </div>
 
-              <div className="p-4 bg-[#F1F6F4]/60 dark:bg-[#07383B]/60 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+              <div className="p-4 bg-[#F0F5F4]/60 dark:bg-[#212A2D]/60 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeRelieveConfirmModal}
-                  className="hw-pill-btn px-4 py-2 text-xs"
+                  className="hw-dialog-cancel-btn px-4 py-2 text-xs"
                 >
                   تراجع
                 </button>
@@ -1329,7 +1325,7 @@ export default function OrganizationAdminsPage() {
                   type="button"
                   disabled={submitting}
                   onClick={handleRelieveAdmin}
-                  className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl bg-[#C8433E] hover:bg-[#B03530] dark:bg-[#E54840] dark:hover:bg-[#FF5A52] text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -1353,37 +1349,37 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+              className="hw-dialog-surface w-full max-w-md max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-rose-500/15 flex items-center gap-3 bg-rose-500/10 dark:bg-rose-950/35">
-                <div className="p-3 bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-lg">
+              <div className="p-5 border-b border-[#C8433E]/15 dark:border-[#FF5A52]/15 flex items-center gap-3 bg-[#C8433E]/8 dark:bg-[#FF5A52]/10">
+                <div className="p-3 bg-[#C8433E]/15 dark:bg-[#FF5A52]/20 text-[#C8433E] dark:text-[#FF5A52] rounded-lg">
                   <UserMinus className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#052F31] dark:text-[#F1F6F4]">
+                  <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     تأكيد الفصل النهائي للمدير
                   </h3>
-                  <p className="text-xs text-rose-700 dark:text-rose-300">
+                  <p className="text-xs text-[#C8433E] dark:text-[#FF5A52]">
                     إنهاء الخدمة الكامل وحذف الارتباط بالفرع
                   </p>
                 </div>
               </div>
 
-              <div className="p-5 text-xs text-[#456A6D] dark:text-[#BFE5DF]/90 space-y-3">
+              <div className="p-5 text-xs text-[#456A6D] dark:text-[#8E9B9D] space-y-3">
                 <p>
                   هل أنت متأكد من الفصل النهائي للمدير{" "}
-                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.fullName}</strong>{" "}
+                  <strong className="text-[#163D42] dark:text-white">{selectedAdmin.fullName}</strong>{" "}
                   من فرع{" "}
-                  <strong className="text-[#052F31] dark:text-white">{selectedAdmin.branchName}</strong>؟
+                  <strong className="text-[#163D42] dark:text-white">{selectedAdmin.branchName}</strong>؟
                 </p>
-                <div className="p-3.5 bg-rose-500/10 rounded-xl border border-rose-500/25 text-rose-800 dark:text-rose-200 text-[11px] leading-relaxed space-y-1">
+                <div className="p-3.5 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 rounded-xl border border-[#C8433E]/25 dark:border-[#FF5A52]/30 text-[#C8433E] dark:text-[#FF5A52] text-[11px] leading-relaxed space-y-1">
                   <p className="font-bold">يترتب على هذا الإجراء بشكل فوري:</p>
                   <ul className="list-disc list-inside space-y-0.5">
                     <li>إزالة صلاحيتي مدير الفرع والموظف معاً (يبقى الحساب بصفة مواطن فقط).</li>
@@ -1393,12 +1389,12 @@ export default function OrganizationAdminsPage() {
                 </div>
               </div>
 
-              <div className="p-4 bg-[#F1F6F4]/60 dark:bg-[#07383B]/60 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+              <div className="p-4 bg-[#F0F5F4]/60 dark:bg-[#212A2D]/60 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeDismissConfirmModal}
                   disabled={submitting}
-                  className="hw-pill-btn px-4 py-2 text-xs disabled:opacity-50"
+                  className="hw-dialog-cancel-btn px-4 py-2 text-xs disabled:opacity-50"
                 >
                   تراجع
                 </button>
@@ -1406,7 +1402,7 @@ export default function OrganizationAdminsPage() {
                   type="button"
                   disabled={submitting}
                   onClick={handleDismissAdmin}
-                  className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl bg-[#C8433E] hover:bg-[#B03530] dark:bg-[#E54840] dark:hover:bg-[#FF5A52] text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -1430,25 +1426,26 @@ export default function OrganizationAdminsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center hw-dialog-scrim p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-              className="hw-glass-card bg-white/95 dark:bg-[#052F31]/95 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl"
+              className="hw-dialog-surface w-full max-w-lg max-h-[90vh] overflow-y-auto"
             >
-              <div className="p-5 border-b border-rose-500/15 bg-rose-500/8 dark:bg-rose-950/30 flex items-center justify-between">
+              <div className="p-5 border-b border-[#C29B48]/25 dark:border-[#D9B462]/20 bg-[#F0F5F4]/80 dark:bg-[#212A2D] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-rose-500/15 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-500/25">
+                  <div className="p-2.5 bg-white dark:bg-[#283336] text-[#C29B48] dark:text-[#D9B462] rounded-lg border border-[#C29B48]/30 dark:border-[#D9B462]/25">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-extrabold text-[#052F31] dark:text-[#F1F6F4]">
-                      نقل صلاحية المشرف العام
+                    <h3 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-2">
+                      <span>نقل صلاحية المشرف العام</span>
+                      <span className="hw-gold-badge">حساس</span>
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                       إجراء أمني عالي الحساسية - خطوتان للتحقق
                     </p>
                   </div>
@@ -1457,7 +1454,7 @@ export default function OrganizationAdminsPage() {
                   type="button"
                   onClick={closeSuperAdminTransferModal}
                   disabled={saTransferSubmitting}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer p-1.5 rounded-xl disabled:opacity-50"
+                  className="text-[#2C2C2E] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer p-1.5 rounded-xl disabled:opacity-50 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1467,15 +1464,15 @@ export default function OrganizationAdminsPage() {
                 <div
                   className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
                     saTransferStep === 1
-                      ? "bg-[#052F31]/8 dark:bg-[#BFE5DF]/10 border-[#0C4A4E]/40 dark:border-[#BFE5DF]/35 text-[#052F31] dark:text-[#F1F6F4] font-bold"
-                      : "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold"
+                      ? "bg-[#F0F5F4] dark:bg-[#212A2D] border-[#147A77]/40 dark:border-[#178A86]/45 text-[#163D42] dark:text-[#F4F7F7] font-bold"
+                      : "bg-[#126B58]/10 dark:bg-[#20C373]/12 border-[#126B58]/25 dark:border-[#20C373]/30 text-[#126B58] dark:text-[#20C373] font-semibold"
                   }`}
                 >
                   <span
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono ${
                       saTransferStep === 1
                         ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                        : "bg-emerald-600 text-white"
+                        : "bg-[#126B58] dark:bg-[#20C373] text-white"
                     }`}
                   >
                     {saTransferStep === 1 ? "1" : <Check className="w-3 h-3" />}
@@ -1485,15 +1482,15 @@ export default function OrganizationAdminsPage() {
                 <div
                   className={`flex-1 flex items-center gap-2 p-2.5 rounded-xl border ${
                     saTransferStep === 2
-                      ? "bg-[#052F31]/8 dark:bg-[#BFE5DF]/10 border-[#0C4A4E]/40 dark:border-[#BFE5DF]/35 text-[#052F31] dark:text-[#F1F6F4] font-bold"
-                      : "bg-[#F1F6F4] dark:bg-[#07383B] border-[#E7EEEB] dark:border-[#BFE5DF]/15 text-[#6D898A] dark:text-[#93B4B1]"
+                      ? "bg-[#F0F5F4] dark:bg-[#212A2D] border-[#147A77]/40 dark:border-[#178A86]/45 text-[#163D42] dark:text-[#F4F7F7] font-bold"
+                      : "bg-[#F0F5F4]/60 dark:bg-[#212A2D]/60 border-[#E2EAE7] dark:border-white/[0.08] text-[#6D898A] dark:text-[#8E9B9D]"
                   }`}
                 >
                   <span
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono ${
                       saTransferStep === 2
                         ? "bg-[#0C4A4E] dark:bg-[#178A86] text-white"
-                        : "bg-slate-200 dark:bg-[#042426] text-slate-500 dark:text-[#93B4B1]"
+                        : "bg-[#E2EAE7] dark:bg-[#283336] text-[#6D898A] dark:text-[#8E9B9D]"
                     }`}
                   >
                     2
@@ -1508,11 +1505,11 @@ export default function OrganizationAdminsPage() {
                   autoComplete="off"
                   className="p-5 space-y-4"
                 >
-                  <div className="p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2.5 text-xs text-rose-900 dark:text-rose-200">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="p-3.5 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-start gap-2.5 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <div className="space-y-1 leading-relaxed">
                       <p className="font-bold">تحذير أمني دائم وغير قابل للتراجع:</p>
-                      <p className="text-[11px] text-rose-800 dark:text-rose-200/90">
+                      <p className="text-[11px] opacity-90">
                         نقل صلاحية المشرف العام سيؤدي إلى سحب الصلاحيات من حسابك بشكل دائم ونهائي
                         فور التأكيد، وسيتم تسجيل خروجك مباشرة من النظام.
                       </p>
@@ -1520,11 +1517,11 @@ export default function OrganizationAdminsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       الرقم الوطني للمشرف العام الحالي *
                     </label>
                     <div className="relative">
-                      <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <CreditCard className="w-4 h-4 text-[#6D898A] dark:text-white/75 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1537,17 +1534,17 @@ export default function OrganizationAdminsPage() {
                         onChange={(e) =>
                           setSaCurrentNationalNumber(e.target.value.replace(/\D/g, "").slice(0, 11))
                         }
-                        className="w-full text-xs py-2.5 pr-9 pl-4 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden font-mono text-right"
+                        className="hw-filter-input w-full text-xs py-2.5 !pr-9 !pl-4 font-mono text-right"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       كلمة المرور الحالية *
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Lock className="w-4 h-4 text-[#6D898A] dark:text-white/75 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type={saShowPassword ? "text" : "password"}
                         required
@@ -1555,13 +1552,13 @@ export default function OrganizationAdminsPage() {
                         placeholder="أدخل كلمة المرور الحالية"
                         value={saCurrentPassword}
                         onChange={(e) => setSaCurrentPassword(e.target.value)}
-                        className="w-full text-xs py-2.5 pr-9 pl-10 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden"
+                        className="hw-filter-input w-full text-xs py-2.5 !pr-9 !pl-10"
                       />
                       <button
                         type="button"
                         onClick={() => setSaShowPassword((prev) => !prev)}
                         aria-label={saShowPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#2C2C2E]/70 dark:text-white/75 hover:text-[#2C2C2E] dark:hover:text-white transition-colors cursor-pointer"
                       >
                         {saShowPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -1570,31 +1567,31 @@ export default function OrganizationAdminsPage() {
                         )}
                       </button>
                     </div>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-1">
+                    <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] mt-1">
                       سيتم إرسال رمز تحقق أمني مكون من 6 أرقام إلى بريدك الإلكتروني المسجل.
                     </p>
                   </div>
 
                   {saTransferError && (
-                    <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
-                      <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <div className="p-3 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-start gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span className="flex-1 font-semibold leading-relaxed">{saTransferError}</span>
                       <button
                         type="button"
                         onClick={() => setSaTransferError(null)}
-                        className="text-rose-400 hover:text-rose-700 dark:hover:text-rose-200 cursor-pointer"
+                        className="text-[#C8433E] dark:text-[#FF5A52] hover:opacity-80 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-end gap-2">
+                  <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={closeSuperAdminTransferModal}
                       disabled={saTransferSubmitting}
-                      className="hw-pill-btn px-4 py-2 text-xs disabled:opacity-50"
+                      className="hw-dialog-cancel-btn px-4 py-2 text-xs disabled:opacity-50"
                     >
                       إلغاء
                     </button>
@@ -1605,7 +1602,7 @@ export default function OrganizationAdminsPage() {
                         saCurrentNationalNumber.trim().length !== 11 ||
                         !saCurrentPassword
                       }
-                      className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="hw-coral-btn text-xs disabled:opacity-60"
                     >
                       {saTransferSubmitting ? (
                         <>
@@ -1627,14 +1624,14 @@ export default function OrganizationAdminsPage() {
                   autoComplete="off"
                   className="p-5 space-y-4"
                 >
-                  <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="p-3.5 bg-[#126B58]/10 dark:bg-[#20C373]/12 border border-[#126B58]/25 dark:border-[#20C373]/30 rounded-xl flex items-start gap-2.5 text-xs text-[#126B58] dark:text-[#20C373]">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                     <div className="space-y-1 leading-relaxed">
                       <p className="font-bold">
                         {saOtpSentNotice ||
                           "تم إرسال رمز التحقق الأمني إلى بريدك الإلكتروني المسجل."}
                       </p>
-                      <p className="text-[11px] text-emerald-800 dark:text-emerald-200/90">
+                      <p className="text-[11px] opacity-90">
                         يشترط أن يكون المواطن المستهدف مسجلاً في السجل المدني، يمتلك حساب مستخدم
                         نشطاً، وغير مكلّف حالياً كموظف أو مدير في أي فرع.
                       </p>
@@ -1642,11 +1639,11 @@ export default function OrganizationAdminsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       الرقم الوطني للمشرف العام الجديد *
                     </label>
                     <div className="relative">
-                      <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <CreditCard className="w-4 h-4 text-[#6D898A] dark:text-white/75 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1659,26 +1656,26 @@ export default function OrganizationAdminsPage() {
                         onChange={(e) =>
                           setSaTargetNationalNumber(e.target.value.replace(/\D/g, "").slice(0, 11))
                         }
-                        className="w-full text-xs py-2.5 pr-9 pl-4 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden font-mono text-right"
+                        className="hw-filter-input w-full text-xs py-2.5 !pr-9 !pl-4 font-mono text-right"
                       />
                     </div>
                     {matchedTransferTarget && (
-                      <div className="mt-2 p-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/25 flex items-center justify-between text-xs gap-2">
+                      <div className="mt-2 p-2.5 bg-[#126B58]/10 dark:bg-[#20C373]/12 rounded-xl border border-[#126B58]/25 dark:border-[#20C373]/30 flex items-center justify-between text-xs gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           {matchedTransferTarget.photoUrl ? (
                             <img
                               src={filesService.getFullUrl(matchedTransferTarget.photoUrl)}
                               alt={matchedTransferTarget.fullName}
-                              className="w-8 h-8 rounded-full object-cover border border-emerald-500/30 shrink-0"
+                              className="w-8 h-8 rounded-full object-cover border border-[#126B58]/30 dark:border-[#20C373]/30 shrink-0"
                             />
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-[#126B58] dark:text-[#20C373] shrink-0" />
                           )}
                           <div className="min-w-0">
-                            <div className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
+                            <div className="font-bold text-[#126B58] dark:text-[#20C373] truncate">
                               {matchedTransferTarget.fullName}
                             </div>
-                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                            <div className="text-[10px] text-[#126B58]/85 dark:text-[#20C373]/85">
                               {matchedTransferTarget.governorate}
                               {matchedTransferTarget.district && matchedTransferTarget.district !== "غير محدد"
                                 ? ` (${matchedTransferTarget.district})`
@@ -1698,7 +1695,7 @@ export default function OrganizationAdminsPage() {
                             </div>
                           </div>
                         </div>
-                        <span className="text-[10px] bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-2 py-0.5 rounded font-bold shrink-0">
+                        <span className="text-[10px] bg-[#126B58]/15 dark:bg-[#20C373]/18 text-[#126B58] dark:text-[#20C373] px-2 py-0.5 rounded font-bold shrink-0">
                           مسجل
                         </span>
                       </div>
@@ -1706,11 +1703,11 @@ export default function OrganizationAdminsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1.5">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1.5">
                       رمز التحقق الأمني (6 أرقام) *
                     </label>
                     <div className="relative">
-                      <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <KeyRound className="w-4 h-4 text-[#6D898A] dark:text-white/75 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1723,26 +1720,26 @@ export default function OrganizationAdminsPage() {
                         onChange={(e) =>
                           setSaOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                         }
-                        className="w-full text-sm py-2.5 px-9 bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E7EEEB] dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] focus:ring-2 focus:ring-[#147A77] focus:outline-hidden font-mono tracking-[0.35em] text-center font-bold"
+                        className="hw-filter-input w-full text-sm py-2.5 !px-9 font-mono tracking-[0.35em] text-center font-bold"
                       />
                     </div>
                   </div>
 
                   {saTransferError && (
-                    <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
-                      <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <div className="p-3 bg-[#C8433E]/10 dark:bg-[#FF5A52]/12 border border-[#C8433E]/25 dark:border-[#FF5A52]/30 rounded-xl flex items-start gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span className="flex-1 font-semibold leading-relaxed">{saTransferError}</span>
                       <button
                         type="button"
                         onClick={() => setSaTransferError(null)}
-                        className="text-rose-400 hover:text-rose-700 dark:hover:text-rose-200 cursor-pointer"
+                        className="text-[#C8433E] dark:text-[#FF5A52] hover:opacity-80 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-[#E7EEEB]/70 dark:border-[#BFE5DF]/15 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -1761,7 +1758,7 @@ export default function OrganizationAdminsPage() {
                         type="button"
                         onClick={closeSuperAdminTransferModal}
                         disabled={saTransferSubmitting}
-                        className="hw-pill-btn px-4 py-2 text-xs disabled:opacity-50"
+                        className="hw-dialog-cancel-btn px-4 py-2 text-xs disabled:opacity-50"
                       >
                         إلغاء
                       </button>
@@ -1772,7 +1769,7 @@ export default function OrganizationAdminsPage() {
                           saTargetNationalNumber.trim().length !== 11 ||
                           saOtpCode.trim().length !== 6
                         }
-                        className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="px-5 py-2 rounded-xl bg-[#C8433E] hover:bg-[#B03530] dark:bg-[#E54840] dark:hover:bg-[#FF5A52] text-white text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {saTransferSubmitting ? (
                           <>

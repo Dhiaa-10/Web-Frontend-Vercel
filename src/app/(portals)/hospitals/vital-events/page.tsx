@@ -48,11 +48,11 @@ import {
   StaggerItem,
   AnimatedCounter,
 } from "@/components/motion";
+import { ServiceIconTile, HW_ICON_ROW } from "@/components/ui";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
-const INPUT_CLS =
-  "w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] placeholder:text-[#6D898A] dark:placeholder:text-[#93B4B1] focus:outline-none focus:ring-2 focus:ring-[#147A77] text-xs transition";
+const INPUT_CLS = "hw-filter-input text-xs";
 
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -98,50 +98,50 @@ function CitizenPreviewStrip({
     <div
       className={`mt-2 p-2.5 rounded-xl border text-[11px] flex items-start gap-2.5 ${
         accent === "rose"
-          ? "bg-rose-500/8 border-rose-500/20 text-[#163D42] dark:text-[#F1F6F4]"
-          : "bg-[#0C4A4E]/5 dark:bg-[#BFE5DF]/8 border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-[#163D42] dark:text-[#F1F6F4]"
+          ? "bg-[#FCECEB] dark:bg-[#FF5A52]/12 border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[#163D42] dark:text-[#F4F7F7]"
+          : "bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] text-[#163D42] dark:text-[#F4F7F7]"
       }`}
     >
       {citizen.photoUrl && (
         <img
           src={citizen.photoUrl}
           alt={citizen.fullName}
-          className="w-9 h-9 rounded-lg object-cover border border-[#0C4A4E]/15 shrink-0"
+          className="w-9 h-9 rounded-lg object-cover border border-[#E2EAE7] dark:border-white/[0.08] shrink-0"
         />
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 flex-1 min-w-0">
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">الميلاد: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">الميلاد: </span>
           <span className="font-mono font-semibold" dir="ltr">
             {dob}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">محل الميلاد: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">محل الميلاد: </span>
           <span className="font-semibold">{citizen.placeOfBirth || "—"}</span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">الجنس: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">الجنس: </span>
           <span className="font-semibold">{genderLabel}</span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">فصيلة الدم: </span>
-          <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">فصيلة الدم: </span>
+          <span className="font-mono font-bold text-[#C8433E] dark:text-[#FF5A52]" dir="ltr">
             {citizen.bloodType || "—"}
           </span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">الحالة الاجتماعية: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">الحالة الاجتماعية: </span>
           <span className="font-semibold">{maritalLabel}</span>
         </div>
         <div>
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">الهاتف: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">الهاتف: </span>
           <span className="font-mono font-semibold" dir="ltr">
             {citizen.phoneNumber || "—"}
           </span>
         </div>
         <div className="col-span-2 sm:col-span-3 truncate">
-          <span className="text-[#6D898A] dark:text-[#93B4B1]">العنوان: </span>
+          <span className="text-[#6D898A] dark:text-[#8E9B9D]">العنوان: </span>
           <span className="font-semibold">{residence || "—"}</span>
         </div>
       </div>
@@ -633,14 +633,15 @@ export default function HospitalVitalEventsPage() {
       <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/20 backdrop-blur-md mb-2.5 text-[#BFE5DF] text-xs font-bold">
-              <Shield className="w-3.5 h-3.5 text-emerald-300" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 mb-2.5 text-[#E6F1EE] dark:text-[#F4F7F7] text-xs font-bold">
+              <span className="hw-gold-dot" />
+              <Shield className="w-3.5 h-3.5 text-[#20C373]" />
               <span>الربط الشبكي المباشر مع مصلحة الأحوال المدنية والسجل المدني</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
               تسجيل وتوثيق الوقائع الحيوية بالمستشفى
             </h1>
-            <p className="text-[#BFE5DF]/80 text-xs md:text-sm mt-1">
+            <p className="text-[#BFE5DF]/80 dark:text-[#8E9B9D] text-xs md:text-sm mt-1">
               إدخال وقائع الميلاد وإخطارات الوفاة إلكترونياً وتوثيقها فورياً في قواعد بيانات الهوية الوطنية
             </p>
           </div>
@@ -650,7 +651,7 @@ export default function HospitalVitalEventsPage() {
               type="button"
               onClick={loadRecentEvents}
               disabled={refreshingEvents}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-[#BFE5DF]/25 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60"
               title="تحديث الوقائع الحيوية"
             >
               <RefreshCw className={`w-4 h-4 text-[#BFE5DF] ${refreshingEvents ? "animate-spin" : ""}`} />
@@ -672,12 +673,21 @@ export default function HospitalVitalEventsPage() {
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
           <BentoCard
             interactive
-            className="rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none p-5 h-full flex flex-col justify-between"
+            className="rounded-xl p-5 h-full flex flex-col justify-between overflow-hidden"
           >
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
-              إجمالي الوقائع المعروضة
-            </span>
-            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white tabular-nums mt-1.5">
+            <div>
+              <span className="hw-gold-accent-line mb-3" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
+                  إجمالي الوقائع المعروضة
+                </span>
+                <span className="hw-gold-badge">
+                  <span className="hw-gold-dot" />
+                  <span>السجل الحيوي</span>
+                </span>
+              </div>
+            </div>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
               <AnimatedCounter value={displayedEvents.length} />
             </div>
           </BentoCard>
@@ -686,12 +696,12 @@ export default function HospitalVitalEventsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               وقائع الميلاد المعتمدة
             </span>
-            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#126B58] dark:text-[#20C373] tabular-nums mt-1.5">
               <AnimatedCounter value={birthCount} />
             </div>
           </BentoCard>
@@ -700,12 +710,12 @@ export default function HospitalVitalEventsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               إخطارات الوفاة المسجلة
             </span>
-            <div className="text-2xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#C8433E] dark:text-[#FF5A52] tabular-nums mt-1.5">
               <AnimatedCounter value={deathCount} />
             </div>
           </BentoCard>
@@ -714,46 +724,54 @@ export default function HospitalVitalEventsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               فروع الأحوال المتصلة
             </span>
-            <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+            <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
               <AnimatedCounter value={civilBranches.length} />
             </div>
           </BentoCard>
         </StaggerItem>
       </StaggerGrid>
 
-      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-2.5 flex items-center gap-2 flex-wrap">
-        <button
-          onClick={() => setActiveTab("birth")}
-          data-active={activeTab === "birth"}
-          className="hw-pill-btn text-xs"
-        >
-          <Heart className="w-4 h-4 text-rose-500" />
-          <span>تسجيل واقعة ميلاد جديدة</span>
-        </button>
+      <div className="hw-filter-bar p-2.5">
+        <div className="hw-segmented flex-wrap">
+          <button
+            type="button"
+            onClick={() => setActiveTab("birth")}
+            data-active={activeTab === "birth"}
+            aria-pressed={activeTab === "birth"}
+            className="hw-pill-btn text-xs"
+          >
+            <Heart className={`w-4 h-4 ${activeTab === "birth" ? "text-white" : "text-[#C8433E] dark:text-[#FF5A52]"}`} />
+            <span>تسجيل واقعة ميلاد جديدة</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab("death")}
-          data-active={activeTab === "death"}
-          className="hw-pill-btn text-xs"
-        >
-          <Activity className="w-4 h-4 text-amber-500" />
-          <span>تسجيل واقعة وفاة رسمية</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("death")}
+            data-active={activeTab === "death"}
+            aria-pressed={activeTab === "death"}
+            className="hw-pill-btn text-xs"
+          >
+            <Activity className={`w-4 h-4 ${activeTab === "death" ? "text-white" : "text-[var(--gold-ink)]"}`} />
+            <span>تسجيل واقعة وفاة رسمية</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab("history")}
-          data-active={activeTab === "history"}
-          className="hw-pill-btn text-xs"
-        >
-          <FileText className="w-4 h-4" />
-          <span>الوقائع المعتمدة بالسجل المدني ({displayedEvents.length})</span>
-        </button>
-      </BentoCard>
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            data-active={activeTab === "history"}
+            aria-pressed={activeTab === "history"}
+            className="hw-pill-btn text-xs"
+          >
+            <FileText className="w-4 h-4" />
+            <span>الوقائع المعتمدة بالسجل المدني ({displayedEvents.length})</span>
+          </button>
+        </div>
+      </div>
 
       <AnimatePresence mode="wait">
         {activeTab === "birth" && (
@@ -764,16 +782,14 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 md:p-7">
-              <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center">
-                  <Baby className="w-5 h-5" />
-                </div>
+            <BentoCard className="rounded-xl p-6 md:p-7">
+              <div className="flex items-center gap-3 pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 mb-6">
+                <ServiceIconTile icon={Baby} tone="teal" size="md" />
                 <div>
-                  <h3 className="text-[#163D42] dark:text-white font-extrabold text-base">
+                  <h3 className="text-[#163D42] dark:text-[#F4F7F7] font-extrabold text-base">
                     استمارة بلاغ ولادة إلكتروني
                   </h3>
-                  <p className="text-[#456A6D] dark:text-[#BFE5DF]/75 text-xs">
+                  <p className="text-[#456A6D] dark:text-[#8E9B9D] text-xs">
                     إرسال بلاغ الولادة إلى السجل المدني لإصدار قيد وشهادة الميلاد
                   </p>
                 </div>
@@ -782,7 +798,7 @@ export default function HospitalVitalEventsPage() {
               <form onSubmit={handleSubmitBirth} autoComplete="off" className="space-y-5 text-xs">
                 <div className="hw-glass-subtle grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-xl">
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       الرقم الوطني للأب * (11 رقماً)
                     </label>
                     <div className="relative">
@@ -795,26 +811,26 @@ export default function HospitalVitalEventsPage() {
                         placeholder="أدخل 11 رقماً"
                         value={birthForm.fatherNationalNumber}
                         onChange={(e) => handleLookupFather(e.target.value)}
-                        className={`${INPUT_CLS} font-mono`}
+                        className={`${INPUT_CLS} font-mono pl-9`}
                       />
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6D898A] w-4 h-4" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8E8F90] w-4 h-4 pointer-events-none" />
                     </div>
                     {isLookingUpFather && (
-                      <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-1 font-medium">
+                      <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                         <Clock className="w-3.5 h-3.5 animate-spin" />
                         <span>جارٍ الاستعلام عن بيانات الأب وقيد العائلة...</span>
                       </div>
                     )}
                     {fatherName && !isLookingUpFather && (
                       <div className="mt-2 space-y-1.5">
-                        <div className="text-xs text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center gap-1 font-bold">
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <div className="text-xs text-[#0C4A4E] dark:text-[#F4F7F7] flex items-center gap-1 font-bold">
+                          <UserCheck className="w-3.5 h-3.5 text-[#126B58] dark:text-[#20C373]" />
                           <span>اسم الأب المسجل: {fatherName}</span>
                         </div>
                         {fatherCitizen && <CitizenPreviewStrip citizen={fatherCitizen} />}
                         {fatherFamily ? (
                           <div className="space-y-1.5">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-[#A8E2C7] dark:border-[#20C373]/28 text-xs font-bold">
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               <span>
                                 قيد العائلة مرتبط تلقائياً: بطاقة العائلة رقم ({fatherFamily.familyNumber})
@@ -822,7 +838,7 @@ export default function HospitalVitalEventsPage() {
                             </div>
                             {fatherFamilyWives.length > 0 && (
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                                <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                                   الزوجات المسجلات بالقيد:
                                 </span>
                                 {fatherFamilyWives.map((wife) => (
@@ -830,7 +846,7 @@ export default function HospitalVitalEventsPage() {
                                     key={wife.id}
                                     type="button"
                                     onClick={() => handleLookupMother(wife.nationalNumber)}
-                                    className="px-2.5 py-0.5 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E]/20 dark:bg-[#BFE5DF]/15 dark:hover:bg-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold transition cursor-pointer"
+                                    className="px-2.5 py-0.5 rounded-full bg-[#F0F5F4] hover:bg-[#E6F1EE] dark:bg-[#212A2D] dark:hover:bg-[#283336] border border-[#E2EAE7] dark:border-white/[0.08] text-[#0C4A4E] dark:text-[#F4F7F7] text-[11px] font-bold transition cursor-pointer"
                                   >
                                     {wife.fullName} ({wife.nationalNumber})
                                   </button>
@@ -839,7 +855,7 @@ export default function HospitalVitalEventsPage() {
                             )}
                           </div>
                         ) : (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 text-xs font-medium">
+                          <div className="hw-gold-badge">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>تنبيه: لا يوجد قيد عائلي نشط مسجل لهذا الأب بالسجل المدني</span>
                           </div>
@@ -849,7 +865,7 @@ export default function HospitalVitalEventsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       الرقم الوطني للأم * (11 رقماً)
                     </label>
                     <div className="relative">
@@ -862,20 +878,20 @@ export default function HospitalVitalEventsPage() {
                         placeholder="أدخل 11 رقماً"
                         value={birthForm.motherNationalNumber}
                         onChange={(e) => handleLookupMother(e.target.value)}
-                        className={`${INPUT_CLS} font-mono`}
+                        className={`${INPUT_CLS} font-mono pl-9`}
                       />
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6D898A] w-4 h-4" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8E8F90] w-4 h-4 pointer-events-none" />
                     </div>
                     {isLookingUpMother && (
-                      <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-1 font-medium">
+                      <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                         <Clock className="w-3.5 h-3.5 animate-spin" />
                         <span>جارٍ الاستعلام عن بيانات الأم...</span>
                       </div>
                     )}
                     {motherName && !isLookingUpMother && (
                       <div className="mt-2 space-y-1.5">
-                        <div className="text-xs text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center gap-1 font-bold">
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <div className="text-xs text-[#0C4A4E] dark:text-[#F4F7F7] flex items-center gap-1 font-bold">
+                          <UserCheck className="w-3.5 h-3.5 text-[#126B58] dark:text-[#20C373]" />
                           <span>اسم الأم المسجل: {motherName}</span>
                         </div>
                         {motherCitizen && <CitizenPreviewStrip citizen={motherCitizen} />}
@@ -886,7 +902,7 @@ export default function HospitalVitalEventsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div className="md:col-span-2">
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       الاسم الأول للمولود *
                     </label>
                     <input
@@ -898,11 +914,11 @@ export default function HospitalVitalEventsPage() {
                       onChange={(e) => setBirthForm({ ...birthForm, firstName: e.target.value })}
                       className={INPUT_CLS}
                     />
-                    <p className="mt-1 text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                    <p className="mt-1 text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       يُكتب الاسم الأول فقط؛ يُضاف اسم الأب والجد واللقب تلقائياً من سجل الأب في السجل المدني.
                     </p>
                     {birthForm.firstName.trim() && fatherCitizen && (
-                      <p className="mt-1 text-[11px] font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                      <p className="mt-1 text-[11px] font-bold text-[#0C4A4E] dark:text-[#178A86]">
                         الاسم الكامل المتوقع:{" "}
                         {[
                           birthForm.firstName.trim(),
@@ -917,7 +933,7 @@ export default function HospitalVitalEventsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       الجنس *
                     </label>
                     <select
@@ -935,7 +951,7 @@ export default function HospitalVitalEventsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       تاريخ الولادة *
                     </label>
                     <DateInput
@@ -947,7 +963,7 @@ export default function HospitalVitalEventsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       مكان الولادة (المستشفى / مركز التوليد) *
                     </label>
                     <input
@@ -965,7 +981,7 @@ export default function HospitalVitalEventsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       فصيلة دم المولود *
                     </label>
                     <select
@@ -987,7 +1003,7 @@ export default function HospitalVitalEventsPage() {
                 <div className="space-y-3">
                   {(fatherCitizen || motherCitizen) && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                      <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                         تعبئة اختيارية للعنوان المسجل:
                       </span>
                       {fatherCitizen &&
@@ -997,7 +1013,7 @@ export default function HospitalVitalEventsPage() {
                           <button
                             type="button"
                             onClick={() => applyCitizenAddress(fatherCitizen)}
-                            className="px-2.5 py-1 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E]/20 dark:bg-[#BFE5DF]/15 dark:hover:bg-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold transition cursor-pointer"
+                            className="hw-pill-btn !py-1 !px-2.5 text-[11px]"
                           >
                             نسخ عنوان الأب
                           </button>
@@ -1009,7 +1025,7 @@ export default function HospitalVitalEventsPage() {
                           <button
                             type="button"
                             onClick={() => applyCitizenAddress(motherCitizen)}
-                            className="px-2.5 py-1 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E]/20 dark:bg-[#BFE5DF]/15 dark:hover:bg-[#BFE5DF]/25 text-[#0C4A4E] dark:text-[#BFE5DF] text-[11px] font-bold transition cursor-pointer"
+                            className="hw-pill-btn !py-1 !px-2.5 text-[11px]"
                           >
                             نسخ عنوان الأم
                           </button>
@@ -1019,7 +1035,7 @@ export default function HospitalVitalEventsPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
-                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                      <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                         محافظة السكن الحالي *
                       </label>
                       <input
@@ -1034,7 +1050,7 @@ export default function HospitalVitalEventsPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                      <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                         المديرية (السكن الحالي) *
                       </label>
                       <input
@@ -1049,7 +1065,7 @@ export default function HospitalVitalEventsPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                      <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                         تفاصيل العنوان الحالي (الحي / الشارع) *
                       </label>
                       <input
@@ -1067,8 +1083,8 @@ export default function HospitalVitalEventsPage() {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                  <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1.5">
+                <div className="p-4 rounded-xl bg-[#E5F7EE] dark:bg-[#20C373]/12 border border-[#A8E2C7] dark:border-[#20C373]/28">
+                  <label className="block text-[#126B58] dark:text-[#20C373] font-bold mb-1.5">
                     فرع الأحوال المدنية المستلم للطلب *
                   </label>
                   <select
@@ -1089,7 +1105,7 @@ export default function HospitalVitalEventsPage() {
                   </select>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="submit"
                     disabled={isSubmitting}
@@ -1112,31 +1128,29 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 md:p-7">
-              <div className="flex items-center gap-3 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/25 flex items-center justify-center">
-                  <FileText className="w-5 h-5" />
-                </div>
+            <BentoCard className="rounded-xl p-6 md:p-7">
+              <div className="flex items-center gap-3 pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 mb-6">
+                <ServiceIconTile icon={FileText} tone="danger" size="md" />
                 <div>
-                  <h3 className="text-[#163D42] dark:text-white font-extrabold text-base">
+                  <h3 className="text-[#163D42] dark:text-[#F4F7F7] font-extrabold text-base">
                     استمارة إخطار وإعلان وفاة رسمي
                   </h3>
-                  <p className="text-[#456A6D] dark:text-[#BFE5DF]/75 text-xs">
+                  <p className="text-[#456A6D] dark:text-[#8E9B9D] text-xs">
                     إرسال بلاغ الوفاة الطبي إلى السجل المدني لإصدار شهادة الوفاة.
                   </p>
                 </div>
               </div>
 
               <form onSubmit={handleSubmitDeath} autoComplete="off" className="space-y-5 text-xs">
-                <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 text-rose-900 dark:text-rose-200 leading-relaxed flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[#C8433E] dark:text-[#FF5A52] leading-relaxed flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     تنبيه رسمي: عند اعتماد بلاغ الوفاة وإصدار شهادة الوفاة من مصلحة الأحوال المدنية، يتم تلقائياً تحويل سجل المواطن إلى متوفى، وإيقاف البطاقة الشخصية وجواز السفر، وتعليق الحساب الرقمي وإلغاء جميع الجلسات والأجهزة الموثوقة، وإيقاف الحساب الوظيفي وسحب أي صلاحيات إدارية مرتبطة به.
                   </span>
                 </div>
 
                 <div className="hw-glass-subtle p-4 rounded-xl">
-                  <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                  <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                     الرقم الوطني للمتوفى * (11 رقماً)
                   </label>
                   <div className="relative max-w-md">
@@ -1149,19 +1163,19 @@ export default function HospitalVitalEventsPage() {
                       placeholder="أدخل الرقم الوطني للمتوفى (11 رقماً)..."
                       value={deathForm.nationalNumber}
                       onChange={(e) => handleLookupDeceased(e.target.value)}
-                      className={`${INPUT_CLS} font-mono`}
+                      className={`${INPUT_CLS} font-mono pl-9`}
                     />
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6D898A] w-4 h-4" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8E8F90] w-4 h-4 pointer-events-none" />
                   </div>
                   {isLookingUpDeceased && (
-                    <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-1 font-medium">
+                    <div className="mt-1.5 text-xs text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                       <Clock className="w-3.5 h-3.5 animate-spin" />
                       <span>جارٍ الاستعلام عن بيانات المتوفى من السجل المدني...</span>
                     </div>
                   )}
                   {deceasedName && !isLookingUpDeceased && (
                     <div className="mt-2 space-y-1.5">
-                      <div className="text-xs text-rose-700 dark:text-rose-300 flex items-center gap-1.5 font-bold">
+                      <div className="text-xs text-[#C8433E] dark:text-[#FF5A52] flex items-center gap-1.5 font-bold">
                         <UserCheck className="w-4 h-4" />
                         <span>اسم المتوفى المسجل: {deceasedName}</span>
                       </div>
@@ -1174,7 +1188,7 @@ export default function HospitalVitalEventsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       تاريخ الوفاة المعلن *
                     </label>
                     <DateInput
@@ -1186,7 +1200,7 @@ export default function HospitalVitalEventsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                    <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                       مكان الوفاة (المستشفى / القسم)
                     </label>
                     <input
@@ -1204,7 +1218,7 @@ export default function HospitalVitalEventsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[#163D42] dark:text-[#BFE5DF] font-bold mb-1">
+                  <label className="block text-[#163D42] dark:text-[#F4F7F7] font-bold mb-1.5">
                     السبب المباشر للوفاة
                   </label>
                   <input
@@ -1217,8 +1231,8 @@ export default function HospitalVitalEventsPage() {
                   />
                 </div>
 
-                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25">
-                  <label className="block text-rose-900 dark:text-rose-200 font-bold mb-1.5">
+                <div className="p-4 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28">
+                  <label className="block text-[#C8433E] dark:text-[#FF5A52] font-bold mb-1.5">
                     فرع الأحوال المدنية المستلم لإخطار الوفاة *
                   </label>
                   <select
@@ -1239,7 +1253,7 @@ export default function HospitalVitalEventsPage() {
                   </select>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="submit"
                     disabled={isSubmitting}
@@ -1262,19 +1276,22 @@ export default function HospitalVitalEventsPage() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 space-y-4">
+            <BentoCard className="rounded-xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-[#163D42] dark:text-white font-extrabold text-base flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                  سجل الوقائع الحيوية المعتمدة في السجل المدني
-                </h3>
+                <div className="flex items-center gap-3">
+                  <ServiceIconTile icon={Clock} tone="teal" size="sm" />
+                  <h3 className="text-[#163D42] dark:text-[#F4F7F7] font-extrabold text-base">
+                    سجل الوقائع الحيوية المعتمدة في السجل المدني
+                  </h3>
+                </div>
                 {user?.role !== "SUPER_ADMIN" && (
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className="hw-segmented">
                     <button
                       type="button"
                       onClick={() => setViewScope("branch")}
                       data-active={viewScope === "branch"}
-                      className="hw-pill-btn text-xs py-1.5 px-3.5"
+                      aria-pressed={viewScope === "branch"}
+                      className="hw-pill-btn text-xs !py-1.5 !px-3.5"
                     >
                       مستشفانا فقط
                     </button>
@@ -1282,7 +1299,8 @@ export default function HospitalVitalEventsPage() {
                       type="button"
                       onClick={() => setViewScope("all")}
                       data-active={viewScope === "all"}
-                      className="hw-pill-btn text-xs py-1.5 px-3.5"
+                      aria-pressed={viewScope === "all"}
+                      className="hw-pill-btn text-xs !py-1.5 !px-3.5"
                     >
                       كافة المستشفيات
                     </button>
@@ -1304,12 +1322,12 @@ export default function HospitalVitalEventsPage() {
                       <th className="p-3.5 text-center">إجراءات</th>
                     </tr>
                   </thead>
-                  <tbody className="text-[#163D42] dark:text-[#F1F6F4]">
+                  <tbody className="text-[#163D42] dark:text-[#F4F7F7]">
                     {displayedEvents.length === 0 ? (
                       <tr>
                         <td
                           colSpan={8}
-                          className="p-10 text-center text-[#6D898A] dark:text-[#93B4B1]"
+                          className="p-10 text-center text-[#6D898A] dark:text-[#8E9B9D]"
                         >
                           لا توجد وقائع حيوية معتمدة للعرض حالياً.
                         </td>
@@ -1317,22 +1335,22 @@ export default function HospitalVitalEventsPage() {
                     ) : (
                       displayedEvents.map((ev) => (
                         <tr key={ev.id}>
-                          <td className="p-3.5 font-mono tabular-nums text-[#0C4A4E] dark:text-[#BFE5DF] font-bold">
+                          <td className="p-3.5 font-mono tabular-nums text-[#0C4A4E] dark:text-[#F4F7F7] font-bold">
                             {ev.certificateNumber}
                           </td>
                           <td className="p-3.5">
                             <span
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                                 ev.eventType === "Birth"
-                                  ? "bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] border-[#0C4A4E]/20 dark:border-[#BFE5DF]/20"
+                                  ? "bg-[#F0F5F4] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] border-[#E2EAE7] dark:border-white/[0.08]"
                                   : ev.eventType === "Death"
-                                  ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25"
-                                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                                  ? "bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#F5C2BF] dark:border-[#FF5A52]/28"
+                                  : "bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#A8E2C7] dark:border-[#20C373]/28"
                               }`}
                             >
                               {ev.eventType === "Birth" ? (
                                 <>
-                                  <Baby className="w-3.5 h-3.5" />
+                                  <Baby className={`w-3.5 h-3.5 ${HW_ICON_ROW}`} />
                                   <span>ميلاد</span>
                                 </>
                               ) : ev.eventType === "Death" ? (
@@ -1345,25 +1363,25 @@ export default function HospitalVitalEventsPage() {
                               )}
                             </span>
                           </td>
-                          <td className="p-3.5 font-bold text-[#163D42] dark:text-white">
+                          <td className="p-3.5 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                             {ev.subjectName}
                           </td>
                           <td
-                            className="p-3.5 font-mono tabular-nums text-[#6D898A] dark:text-[#93B4B1]"
+                            className="p-3.5 font-mono tabular-nums text-[#8E8F90]"
                             dir="ltr"
                           >
                             {formatDate(ev.eventDate)}
                           </td>
-                          <td className="p-3.5 text-[#456A6D] dark:text-[#BFE5DF]/85">
+                          <td className="p-3.5 text-[#456A6D] dark:text-[#8E9B9D]">
                             {ev.placeOfEvent}
                           </td>
                           <td className="p-3.5">
-                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold text-[11px]">
+                            <span className="inline-flex items-center gap-1 text-[#126B58] dark:text-[#20C373] font-bold text-[11px]">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>موثق بالسجل المدني</span>
                             </span>
                           </td>
-                          <td className="p-3.5 text-[#6D898A] dark:text-[#93B4B1]">
+                          <td className="p-3.5 text-[#6D898A] dark:text-[#8E9B9D]">
                             {ev.approvedByOfficer || "النظام الآلي الموحد"}
                           </td>
                           <td className="p-3.5 text-center">
@@ -1375,7 +1393,7 @@ export default function HospitalVitalEventsPage() {
                                   className="hw-pill-btn text-[11px] py-1 px-2.5"
                                   title="فحص رمز QR والتحقق الرسمي"
                                 >
-                                  <QrCode className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
+                                  <QrCode className={`w-3 h-3 text-[#147A77] ${HW_ICON_ROW}`} />
                                   <span>QR</span>
                                 </button>
                               )}
@@ -1383,7 +1401,7 @@ export default function HospitalVitalEventsPage() {
                                 onClick={() => window.print()}
                                 className="hw-pill-btn text-[11px] py-1 px-3"
                               >
-                                <Printer className="w-3 h-3 text-[#147A77] dark:text-[#BFE5DF]" />
+                                <Printer className={`w-3 h-3 text-[#147A77] ${HW_ICON_ROW}`} />
                                 <span>طباعة إخطار</span>
                               </button>
                             </div>

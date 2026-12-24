@@ -1020,6 +1020,7 @@ function VitalEventsContent() {
                   type="button"
                   onClick={() => setViewScope("branch")}
                   data-active={viewScope === "branch"}
+                  aria-pressed={viewScope === "branch"}
                   className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
                 >
                   فرعنا فقط
@@ -1028,6 +1029,7 @@ function VitalEventsContent() {
                   type="button"
                   onClick={() => setViewScope("all")}
                   data-active={viewScope === "all"}
+                  aria-pressed={viewScope === "all"}
                   className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
                 >
                   كافة الفروع
@@ -1071,7 +1073,7 @@ function VitalEventsContent() {
 
       <StaggerGrid className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <StaggerItem className="md:col-span-4">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between shadow-none hw-gold-accent-line dark:border-white/[0.08]">
+          <BentoCard interactive className="hw-gold-accent-line p-6 rounded-xl h-full flex flex-col justify-between border-[#E2EAE7] dark:border-white/[0.08] shadow-none">
             <span className="text-sm font-bold text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-2">
               <span className="hw-gold-dot" />
               <span>إجمالي الوقائع الحيوية</span>
@@ -1086,10 +1088,10 @@ function VitalEventsContent() {
           <BentoCard
             interactive
             onClick={() => setActiveTab("requests")}
-            className={`p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer transition-colors dark:border-white/[0.08] ${
+            className={`p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer transition-colors ${
               actionableVitalRequests.length > 0
-                ? "border-[#C29B48]/35 dark:border-[#D9B462]/35 bg-[#C29B48]/[0.06] dark:bg-[#D9B462]/[0.08]"
-                : ""
+                ? "border-[#C29B48]/40 dark:border-[#D9B462]/35 bg-[#C29B48]/[0.06] dark:bg-[#D9B462]/[0.07]"
+                : "border-[#E2EAE7] dark:border-white/[0.08]"
             }`}
           >
             <span className="text-xs font-semibold text-[#8A6A24] dark:text-[#D9B462] flex items-center gap-1.5">
@@ -1106,7 +1108,7 @@ function VitalEventsContent() {
           <BentoCard
             interactive
             onClick={() => setActiveTab("birth")}
-            className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer dark:border-white/[0.08]"
+            className="p-5 rounded-xl h-full flex flex-col justify-between border-[#E2EAE7] dark:border-white/[0.08] shadow-none cursor-pointer"
           >
             <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               شهادات الميلاد المسجلة
@@ -1121,7 +1123,7 @@ function VitalEventsContent() {
           <BentoCard
             interactive
             onClick={() => setActiveTab("death")}
-            className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none cursor-pointer dark:border-white/[0.08]"
+            className="p-5 rounded-xl h-full flex flex-col justify-between border-[#E2EAE7] dark:border-white/[0.08] shadow-none cursor-pointer"
           >
             <span className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               شهادات الوفاة المقيدة
@@ -1134,12 +1136,16 @@ function VitalEventsContent() {
       </StaggerGrid>
 
       {activeTab !== "requests" && actionableVitalRequests.length > 0 && (
-        <div className="p-4 rounded-xl bg-[#C29B48]/11 dark:bg-[#D9B462]/13 border border-[#C29B48]/28 dark:border-[#D9B462]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs text-[#8A6A24] dark:text-[#D9B462]">
-            <Inbox className="w-5 h-5 shrink-0" />
+        <div className="p-4 rounded-xl bg-[#C29B48]/[0.08] dark:bg-[#D9B462]/[0.10] border border-[#C29B48]/30 dark:border-[#D9B462]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-[#163D42] dark:text-[#F4F7F7]">
+            <div className="w-8 h-8 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#C29B48]/30 dark:border-[#D9B462]/30 flex items-center justify-center shrink-0">
+              <Inbox className="w-4 h-4 text-[#C29B48] dark:text-[#D9B462]" />
+            </div>
             <span className="font-bold">
               يوجد{" "}
-              <span className="font-mono tabular-nums">{actionableVitalRequests.length}</span>{" "}
+              <span className="font-mono tabular-nums text-[#8A6A24] dark:text-[#D9B462]">
+                {actionableVitalRequests.length}
+              </span>{" "}
               طلب تسجيل ميلاد أو وفاة وارد من المستشفيات بانتظار المراجعة والاعتماد.
             </span>
           </div>
@@ -1154,12 +1160,13 @@ function VitalEventsContent() {
         </div>
       )}
 
-      <BentoCard className="hw-filter-bar p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none dark:border-white/[0.08]">
+      <BentoCard className="hw-filter-bar p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-none">
         <div className="hw-segmented flex-wrap w-full md:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("birth")}
             data-active={activeTab === "birth"}
+            aria-pressed={activeTab === "birth"}
             className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
           >
             <Baby className="w-4 h-4" />
@@ -1170,6 +1177,7 @@ function VitalEventsContent() {
             type="button"
             onClick={() => setActiveTab("death")}
             data-active={activeTab === "death"}
+            aria-pressed={activeTab === "death"}
             className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
           >
             <HeartCrack className="w-4 h-4" />
@@ -1180,12 +1188,14 @@ function VitalEventsContent() {
             type="button"
             onClick={() => setActiveTab("requests")}
             data-active={activeTab === "requests"}
+            aria-pressed={activeTab === "requests"}
             className="hw-pill-btn !px-4 !py-2 text-xs tabular-nums"
           >
             <Inbox className="w-4 h-4" />
             <span>طلبات التسجيل الواردة ({branchVitalRequests.length})</span>
             {actionableVitalRequests.length > 0 && (
-              <span className="hw-gold-badge font-mono tabular-nums">
+              <span className="hw-gold-badge !px-1.5 !py-0.5 text-[10px] font-mono tabular-nums">
+                <span className="hw-gold-dot" />
                 {actionableVitalRequests.length}
               </span>
             )}
@@ -1213,12 +1223,12 @@ function VitalEventsContent() {
       {activeTab === "birth" && (
         <div className="hw-table-wrap">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#8E9B9D]">
-              <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#8E9B9D]">
+              <Loader2 className="w-8 h-8 animate-spin text-[#147A77] dark:text-[#178A86]" />
               <p className="text-xs">جاري تحميل شهادات الميلاد...</p>
             </div>
           ) : filteredBirths.length === 0 ? (
-            <div className="py-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+            <div className="py-16 text-center text-[#456A6D] dark:text-[#8E9B9D]">
               <Baby className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77] dark:text-[#8E8F90]" />
               <p className="font-semibold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                 لا توجد شهادات ميلاد مسجلة مطابقة للبحث
@@ -1241,17 +1251,17 @@ function VitalEventsContent() {
                 <tbody>
                   {filteredBirths.map((b) => (
                     <tr key={b.id}>
-                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#7FD8D1]">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#F4F7F7]">
                         {b.certificateNumber}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         <div className="flex items-center gap-2">
-                          <Baby className="w-4 h-4 text-sky-600 dark:text-white" />
+                          <Baby className="w-4 h-4 text-[#147A77] dark:text-white shrink-0" />
                           <span>{b.childFullName}</span>
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
                               b.gender === "Female"
-                                ? "bg-rose-500/10 text-rose-700 border-rose-500/20 dark:bg-rose-400/12 dark:text-rose-300 dark:border-rose-400/25"
+                                ? "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25"
                                 : "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:bg-sky-400/12 dark:text-sky-300 dark:border-sky-400/25"
                             }`}
                           >
@@ -1264,7 +1274,7 @@ function VitalEventsContent() {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">{b.fatherFullName}</div>
-                        <div className="font-mono tabular-nums text-[10px] text-[#6D898A] dark:text-[#8E8F90]">
+                        <div className="font-mono tabular-nums text-[10px] text-[#456A6D] dark:text-[#8E8F90]">
                           {b.fatherNationalNumber}
                         </div>
                       </td>
@@ -1325,13 +1335,13 @@ function VitalEventsContent() {
       {activeTab === "death" && (
         <div className="hw-table-wrap">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#8E9B9D]">
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#8E9B9D]">
               <Loader2 className="w-8 h-8 animate-spin text-[#C8433E] dark:text-[#FF5A52]" />
               <p className="text-xs">جاري تحميل شهادات الوفاة...</p>
             </div>
           ) : filteredDeaths.length === 0 ? (
-            <div className="py-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
-              <HeartCrack className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#C8433E] dark:text-[#FF5A52]" />
+            <div className="py-16 text-center text-[#456A6D] dark:text-[#8E9B9D]">
+              <HeartCrack className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#C8433E] dark:text-[#8E8F90]" />
               <p className="font-semibold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                 لا توجد وقائع وفاة مسجلة مطابقة للبحث
               </p>
@@ -1353,12 +1363,12 @@ function VitalEventsContent() {
                 <tbody>
                   {filteredDeaths.map((d) => (
                     <tr key={d.id}>
-                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#163D42] dark:text-[#7FD8D1]">
+                      <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         {d.certificateNumber}
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                         <div className="flex items-center gap-2">
-                          <HeartCrack className="w-4 h-4 text-[#C8433E] dark:text-white" />
+                          <HeartCrack className="w-4 h-4 text-[#C8433E] dark:text-white shrink-0" />
                           <span>{d.fullName}</span>
                         </div>
                       </td>
@@ -1372,7 +1382,9 @@ function VitalEventsContent() {
                       </td>
                       <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                         <div>{d.placeOfDeath || "غير محدد"}</div>
-                        <div className="text-[10px] opacity-75">{d.causeOfDeath || "غير محدد"}</div>
+                        <div className="text-[10px] text-[#456A6D] dark:text-[#8E8F90]">
+                          {d.causeOfDeath || "غير محدد"}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                         {d.issuingBranchName || "فرع الأحوال المدنية"}
@@ -1425,7 +1437,7 @@ function VitalEventsContent() {
 
       {activeTab === "requests" && (
         <div className="space-y-4">
-          <div className="hw-segmented flex-wrap w-fit">
+          <div className="hw-segmented flex-wrap">
             {[
               { key: "all" as const, label: `الكل (${branchVitalRequests.length})` },
               {
@@ -1450,6 +1462,7 @@ function VitalEventsContent() {
                 type="button"
                 onClick={() => setRequestStatusFilter(pill.key)}
                 data-active={requestStatusFilter === pill.key}
+                aria-pressed={requestStatusFilter === pill.key}
                 className="hw-pill-btn !px-3.5 !py-1.5 text-xs tabular-nums"
               >
                 {pill.label}
@@ -1459,12 +1472,12 @@ function VitalEventsContent() {
 
           <div className="hw-table-wrap">
             {loading ? (
-              <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#6D898A] dark:text-[#8E9B9D]">
-                <Loader2 className="w-8 h-8 animate-spin text-[#147A77]" />
+              <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#8E9B9D]">
+                <Loader2 className="w-8 h-8 animate-spin text-[#147A77] dark:text-[#178A86]" />
                 <p className="text-xs">جاري تحميل طلبات المواليد والوفيات الواردة...</p>
               </div>
             ) : filteredVitalRequests.length === 0 ? (
-              <div className="py-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+              <div className="py-16 text-center text-[#456A6D] dark:text-[#8E9B9D]">
                 <Inbox className="w-12 h-12 mx-auto opacity-40 mb-2 text-[#147A77] dark:text-[#8E8F90]" />
                 <p className="font-semibold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                   لا توجد طلبات تسجيل ميلاد أو وفاة واردة مطابقة للبحث
@@ -1514,9 +1527,9 @@ function VitalEventsContent() {
                         <tr
                           key={req.id}
                           onClick={() => handleOpenVitalRequest(req)}
-                          className="cursor-pointer transition-colors"
+                          className="cursor-pointer hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors"
                         >
-                          <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#7FD8D1]">
+                          <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#F4F7F7]">
                             {req.requestNumber}
                           </td>
                           <td className="py-3.5 px-4">
@@ -1529,12 +1542,12 @@ function VitalEventsContent() {
                             >
                               {isBirthReq ? (
                                 <>
-                                  <Baby className="w-3.5 h-3.5 dark:text-white" />
+                                  <Baby className="w-3.5 h-3.5" />
                                   <span>تسجيل ميلاد</span>
                                 </>
                               ) : (
                                 <>
-                                  <HeartCrack className="w-3.5 h-3.5 dark:text-white" />
+                                  <HeartCrack className="w-3.5 h-3.5" />
                                   <span>تسجيل وفاة</span>
                                 </>
                               )}
@@ -1546,12 +1559,12 @@ function VitalEventsContent() {
                                 <div className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
                                   <span>{childFirstName || "مولود جديد"}</span>
                                   {childGenderLabel && (
-                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#147A77]/10 dark:bg-[#178A86]/15 text-[#0C4A4E] dark:text-[#7FD8D1] font-bold">
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#163D42]/[0.06] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] border border-[#163D42]/12 dark:border-white/[0.08] font-bold">
                                       {childGenderLabel}
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
+                                <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                                   الأب: {req.personFullName || "—"} (
                                   <span className="font-mono tabular-nums">
                                     {req.nationalNumber ||
@@ -1565,7 +1578,7 @@ function VitalEventsContent() {
                                 <div className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                                   {req.personFullName || "مواطن"}
                                 </div>
-                                <div className="font-mono tabular-nums text-[11px] text-[#6D898A] dark:text-[#8E8F90]">
+                                <div className="font-mono tabular-nums text-[11px] text-[#456A6D] dark:text-[#8E8F90]">
                                   {req.nationalNumber || String(payload.nationalNumber || "—")}
                                 </div>
                               </div>
@@ -1635,12 +1648,12 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-dialog-surface max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
-                    <Baby className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+                    <Baby className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                     إصدار شهادة ميلاد رسمية جديدة
@@ -1658,7 +1671,7 @@ function VitalEventsContent() {
               <form onSubmit={handleBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       اسم المولود الأول *
                     </label>
                     <input
@@ -1672,7 +1685,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       الجنس *
                     </label>
                     <select
@@ -1688,7 +1701,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       الرقم الوطني للأب (11 خانة) *
                     </label>
                     <input
@@ -1701,33 +1714,33 @@ function VitalEventsContent() {
                       className={`${inputCls} font-mono`}
                     />
                     {isLookingUpFather && (
-                      <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
+                      <div className="mt-1 text-[11px] text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                         <Clock className="w-3 h-3 animate-spin" />
                         <span>جارٍ التحقق من قيد العائلة...</span>
                       </div>
                     )}
                     {fatherCitizen && !isLookingUpFather && (
-                      <div className="mt-1 text-[11px] text-[#0C4A4E] dark:text-[#7FD8D1] font-semibold">
+                      <div className="mt-1 text-[11px] text-[#0C4A4E] dark:text-[#F4F7F7] font-semibold">
                         الأب: {fatherCitizen.fullName}
                         {fatherCitizen.governorate ? ` • ${fatherCitizen.governorate}` : ""}
                       </div>
                     )}
                     {fatherFamily && !isLookingUpFather && (
                       <div className="mt-1 text-[11px] text-[#126B58] dark:text-[#20C373] font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" />
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
                         <span>قيد العائلة مرتبط: بطاقة العائلة رقم ({fatherFamily.familyNumber})</span>
                       </div>
                     )}
                     {!fatherFamily && !isLookingUpFather && birthForm.fatherNationalNumber.trim().length === 11 && (
                       <div className="mt-1 text-[11px] text-[#8A6A24] dark:text-[#D9B462] font-medium flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />
+                        <AlertCircle className="w-3 h-3 shrink-0" />
                         <span>تنبيه: لا يوجد قيد عائلي نشط مسجل لهذا الأب</span>
                       </div>
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       الرقم الوطني للأم (11 خانة) *
                     </label>
                     <input
@@ -1740,21 +1753,21 @@ function VitalEventsContent() {
                       className={`${inputCls} font-mono`}
                     />
                     {isLookingUpMother && (
-                      <div className="mt-1 text-[11px] text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
+                      <div className="mt-1 text-[11px] text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                         <Clock className="w-3 h-3 animate-spin" />
                         <span>جارٍ التحقق من بيانات الأم...</span>
                       </div>
                     )}
                     {motherCitizen && !isLookingUpMother && (
                       <div className="mt-1 text-[11px] text-[#126B58] dark:text-[#20C373] font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" />
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
                         <span>الأم: {motherCitizen.fullName}</span>
                       </div>
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       تاريخ الميلاد *
                     </label>
                     <DateInput
@@ -1765,7 +1778,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       محل الميلاد
                     </label>
                     <input
@@ -1778,7 +1791,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       فصيلة الدم *
                     </label>
                     <select
@@ -1800,7 +1813,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       محافظة السكن الحالي
                     </label>
                     <input
@@ -1813,7 +1826,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       المديرية (السكن الحالي)
                     </label>
                     <input
@@ -1826,7 +1839,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       تفاصيل العنوان الحالي (الحي / الشارع) *
                     </label>
                     <input
@@ -1851,7 +1864,7 @@ function VitalEventsContent() {
                   <button
                     type="button"
                     onClick={closeBirthModal}
-                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إلغاء
                   </button>
@@ -1886,12 +1899,12 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-dialog-surface max-w-md w-full p-6"
+              className="hw-dialog-surface rounded-2xl max-w-md w-full p-6"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
-                    <HeartCrack className="w-4 h-4 text-[#C8433E] dark:text-[#FF5A52]" />
+                    <HeartCrack className="w-5 h-5 text-[#C8433E] dark:text-[#FF5A52]" />
                   </div>
                   <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                     قيد واقعة وفاة رسمية
@@ -1912,7 +1925,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     الرقم الوطني للمتوفى (11 خانة) *
                   </label>
                   <input
@@ -1925,7 +1938,7 @@ function VitalEventsContent() {
                     className={`${inputCls} font-mono`}
                   />
                   {lookingUpDeceased && (
-                    <div className="mt-1.5 text-[11px] text-[#6D898A] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
+                    <div className="mt-1.5 text-[11px] text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-1 font-medium">
                       <Clock className="w-3 h-3 animate-spin" />
                       <span>جارٍ استرجاع بيانات المواطن...</span>
                     </div>
@@ -1960,7 +1973,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     تاريخ الوفاة *
                   </label>
                   <DateInput
@@ -1971,7 +1984,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     مكان الوفاة
                   </label>
                   <input
@@ -1984,7 +1997,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#8E9B9D] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     سبب الوفاة
                   </label>
                   <input
@@ -2007,14 +2020,14 @@ function VitalEventsContent() {
                   <button
                     type="button"
                     onClick={closeDeathModal}
-                    className="hw-dialog-cancel-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إلغاء
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2 bg-[#C8433E] hover:bg-[#A63530] dark:bg-[#FF5A52] dark:hover:bg-[#E04840] text-white dark:text-[#121718] rounded-full font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="px-5 py-2 bg-[#C8433E] hover:bg-[#B03530] dark:bg-[#FF5A52] dark:hover:bg-[#E84D46] text-white dark:text-[#121718] rounded-full font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
                   >
                     {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>تأكيد وقيد الوفاة</span>
@@ -2042,15 +2055,17 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-dialog-surface max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
-                <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
-                    <FileText className="w-4 h-4 text-[#C29B48] dark:text-[#D9B462]" />
+                    <FileText className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
-                  <span>شهادة ميلاد رسمية</span>
-                </h3>
+                  <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
+                    شهادة ميلاد رسمية
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedBirth(null)}
@@ -2060,57 +2075,57 @@ function VitalEventsContent() {
                 </button>
               </div>
 
-              <div className="p-6 my-4 border-2 border-dashed border-[#C29B48]/40 dark:border-[#D9B462]/30 rounded-xl bg-[#C29B48]/[0.05] dark:bg-[#212A2D] space-y-5">
+              <div className="p-6 my-4 border-2 border-dashed border-[#C29B48]/45 dark:border-[#D9B462]/35 rounded-xl bg-[#F0F5F4]/80 dark:bg-[#212A2D]/70 space-y-5">
                 <div className="text-center space-y-1">
                   <p className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
                     الجمهورية اليمنية • وزارة الداخلية
                   </p>
-                  <p className="text-xs font-extrabold text-[#0C4A4E] dark:text-[#7FD8D1]">
+                  <p className="text-xs font-extrabold text-[#0C4A4E] dark:text-[#F4F7F7]">
                     مصلحة الأحوال المدنية والسجل المدني
                   </p>
                   <h2 className="text-xl font-black text-[#163D42] dark:text-[#F4F7F7] pt-1">
                     شـهـادة مـيـلاد
                   </h2>
-                  <p className="font-mono text-xs font-bold text-[#6D898A] dark:text-[#8E8F90]">
+                  <p className="font-mono text-xs font-bold text-[#456A6D] dark:text-[#8E8F90]">
                     رقم القيد: {selectedBirth.certificateNumber}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-2">
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       اسم المولود بالكامل:
                     </span>
                     <span className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedBirth.childFullName}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       الرقم الوطني الدائم:
                     </span>
                     <span className="font-mono font-bold text-sm text-[#126B58] dark:text-[#20C373]">
                       {selectedBirth.childNationalNumber}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       اسم الأب ورقم هويته:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedBirth.fatherFullName} ({selectedBirth.fatherNationalNumber})
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       اسم الأم ورقم هويتها:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedBirth.motherFullName} ({selectedBirth.motherNationalNumber})
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       تاريخ ومكان الميلاد:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
@@ -2120,8 +2135,8 @@ function VitalEventsContent() {
                       - {selectedBirth.placeOfBirth}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       المستشفى المُبلغ:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
@@ -2130,7 +2145,7 @@ function VitalEventsContent() {
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center text-[10px] text-[#6D898A] dark:text-[#8E8F90] pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                <div className="flex justify-between items-center text-[10px] text-[#456A6D] dark:text-[#8E8F90] pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <span>
                     تاريخ التحرير:{" "}
                     <span dir="ltr" className="font-mono inline-block">
@@ -2175,7 +2190,7 @@ function VitalEventsContent() {
                     }}
                     className="hw-pill-btn !px-4 !py-2.5 text-xs"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
+                    <Edit2 className="w-3.5 h-3.5 text-[#126B58] dark:text-[#20C373]" />
                     <span>تعديل البيانات</span>
                   </button>
                   <button
@@ -2189,7 +2204,7 @@ function VitalEventsContent() {
                   <button
                     type="button"
                     onClick={() => setSelectedBirth(null)}
-                    className="hw-dialog-cancel-btn !px-4 !py-2.5 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إغلاق
                   </button>
@@ -2216,15 +2231,17 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-dialog-surface max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
-                <h3 className="font-extrabold text-[#C8433E] dark:text-[#FF5A52] text-base flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
-                    <FileText className="w-4 h-4 text-[#C8433E] dark:text-[#FF5A52]" />
+                    <FileText className="w-5 h-5 text-[#C8433E] dark:text-[#FF5A52]" />
                   </div>
-                  <span>شهادة وفاة رسمية</span>
-                </h3>
+                  <h3 className="font-extrabold text-[#C8433E] dark:text-[#FF5A52] text-base">
+                    شهادة وفاة رسمية
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedDeath(null)}
@@ -2234,57 +2251,57 @@ function VitalEventsContent() {
                 </button>
               </div>
 
-              <div className="p-6 my-4 border-2 border-dashed border-rose-500/35 dark:border-[#FF5A52]/35 rounded-xl bg-rose-500/[0.05] dark:bg-[#FF5A52]/[0.06] space-y-5">
+              <div className="p-6 my-4 border-2 border-dashed border-rose-500/35 dark:border-[#FF5A52]/30 rounded-xl bg-rose-500/[0.04] dark:bg-[#FF5A52]/[0.06] space-y-5">
                 <div className="text-center space-y-1">
                   <p className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
                     الجمهورية اليمنية • وزارة الداخلية
                   </p>
-                  <p className="text-xs font-extrabold text-[#0C4A4E] dark:text-[#7FD8D1]">
+                  <p className="text-xs font-extrabold text-[#0C4A4E] dark:text-[#F4F7F7]">
                     مصلحة الأحوال المدنية والسجل المدني
                   </p>
                   <h2 className="text-xl font-black text-[#C8433E] dark:text-[#FF5A52] pt-1">
                     شـهـادة وفـاة
                   </h2>
-                  <p className="font-mono text-xs font-bold text-[#6D898A] dark:text-[#8E8F90]">
+                  <p className="font-mono text-xs font-bold text-[#456A6D] dark:text-[#8E8F90]">
                     رقم القيد: {selectedDeath.certificateNumber}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-2">
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       اسم المتوفى بالكامل:
                     </span>
                     <span className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedDeath.fullName}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       الرقم الوطني:
                     </span>
-                    <span className="font-mono font-bold text-sm text-[#163D42] dark:text-[#7FD8D1]">
+                    <span className="font-mono font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedDeath.nationalNumber}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       تاريخ الوفاة:
                     </span>
                     <span dir="ltr" className="font-semibold font-mono text-[#C8433E] dark:text-[#FF5A52] inline-block">
                       {formatDate(selectedDeath.deathDate)}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08]">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       مكان الوفاة:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       {selectedDeath.placeOfDeath || "غير محدد"}
                     </span>
                   </div>
-                  <div className="hw-glass-subtle p-3 sm:col-span-2">
-                    <span className="text-[#6D898A] dark:text-[#8E9B9D] block text-[10px]">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] sm:col-span-2">
+                    <span className="text-[#456A6D] dark:text-[#8E9B9D] block text-[10px]">
                       سبب الوفاة:
                     </span>
                     <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
@@ -2293,7 +2310,7 @@ function VitalEventsContent() {
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center text-[10px] text-[#6D898A] dark:text-[#8E8F90] pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                <div className="flex justify-between items-center text-[10px] text-[#456A6D] dark:text-[#8E8F90] pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <span>
                     تاريخ التحرير:{" "}
                     <span dir="ltr" className="font-mono inline-block">
@@ -2338,7 +2355,7 @@ function VitalEventsContent() {
                     }}
                     className="hw-pill-btn !px-4 !py-2.5 text-xs"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
+                    <Edit2 className="w-3.5 h-3.5 text-[#126B58] dark:text-[#20C373]" />
                     <span>تعديل البيانات</span>
                   </button>
                   <button
@@ -2352,7 +2369,7 @@ function VitalEventsContent() {
                   <button
                     type="button"
                     onClick={() => setSelectedDeath(null)}
-                    className="hw-dialog-cancel-btn !px-4 !py-2.5 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إغلاق
                   </button>
@@ -2474,7 +2491,7 @@ function VitalEventsContent() {
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
               onClick={() => setSelectedRequest(null)}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
             >
               <motion.div
                 initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2482,20 +2499,20 @@ function VitalEventsContent() {
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
                 transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
                 onClick={(e) => e.stopPropagation()}
-                className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-2xl w-full shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] flex flex-col overflow-hidden"
+                className="hw-dialog-surface rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden"
               >
-                <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-4">
+                <div className="px-6 py-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#0C4A4E] text-white flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-5 h-5" />
+                    <div className="w-10 h-10 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                        <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                           {isBirthReq
                             ? "مراجعة واعتماد طلب تسجيل ميلاد"
                             : "مراجعة واعتماد إخطار وفاة"}{" "}
-                          <span className="font-mono tabular-nums text-[#147A77] dark:text-[#BFE5DF]">
+                          <span className="font-mono tabular-nums text-[#147A77] dark:text-[#178A86]">
                             #{selectedRequest.requestNumber}
                           </span>
                         </h3>
@@ -2505,7 +2522,7 @@ function VitalEventsContent() {
                           {statusLabel}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 mt-0.5">
+                      <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                         الفرع المستلم: {selectedRequest.branchName || "فرع الأحوال المدنية"} • تاريخ
                         الإرسال:{" "}
                         {formatDateTime(selectedRequest.submissionDate || selectedRequest.createdAt)}
@@ -2515,7 +2532,7 @@ function VitalEventsContent() {
                   <button
                     type="button"
                     onClick={() => setSelectedRequest(null)}
-                    className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                    className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2526,12 +2543,12 @@ function VitalEventsContent() {
                     {detailRows.map((row) => (
                       <div
                         key={row.label}
-                        className="p-3 rounded-xl bg-[#F1F6F4]/80 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] flex items-center justify-between gap-2"
                       >
-                        <span className="text-[#456A6D] dark:text-[#BFE5DF]/75 font-semibold">
+                        <span className="text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                           {row.label}:
                         </span>
-                        <span className="font-bold text-[#163D42] dark:text-white font-mono tabular-nums text-left">
+                        <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] font-mono tabular-nums text-left">
                           {row.value}
                         </span>
                       </div>
@@ -2539,9 +2556,9 @@ function VitalEventsContent() {
                   </div>
 
                   {docUrl && (
-                    <div className="p-3.5 rounded-xl bg-[#F1F6F4]/80 dark:bg-[#07383B]/80 border border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 font-bold text-[#163D42] dark:text-white">
-                        <FileText className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+                    <div className="p-3.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                        <FileText className="w-4 h-4 text-[#147A77] dark:text-white" />
                         <span>المستند المرفق مع البلاغ</span>
                       </div>
                       <a
@@ -2550,7 +2567,7 @@ function VitalEventsContent() {
                         rel="noopener noreferrer"
                         className="hw-pill-btn !px-3 !py-1.5 text-[11px]"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                         <span>فتح المرفق</span>
                       </a>
                     </div>
@@ -2559,11 +2576,11 @@ function VitalEventsContent() {
                   {selectedRequest.rejectionReason &&
                     (selectedRequest.status === "Rejected" ||
                       selectedRequest.status === "Cancelled") && (
-                      <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-1">
-                        <div className="font-bold text-rose-800 dark:text-rose-200">
+                      <div className="p-3.5 rounded-xl bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 space-y-1">
+                        <div className="font-bold text-[#C8433E] dark:text-[#FF5A52]">
                           {selectedRequest.status === "Cancelled" ? "سبب الإلغاء:" : "سبب الرفض:"}
                         </div>
-                        <p className="text-rose-900 dark:text-rose-100">
+                        <p className="text-[#163D42] dark:text-[#F4F7F7]">
                           {selectedRequest.rejectionReason}
                         </p>
                       </div>
@@ -2575,7 +2592,7 @@ function VitalEventsContent() {
                     !isRejectingRequest &&
                     !isCancellingRequest && (
                       <div className="space-y-1.5">
-                        <label className="block font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                        <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7]">
                           ملاحظة المراجع (اختياري):
                         </label>
                         <textarea
@@ -2589,8 +2606,8 @@ function VitalEventsContent() {
                     )}
 
                   {isRejectingRequest && (
-                    <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-2">
-                      <label className="block font-bold text-rose-800 dark:text-rose-200">
+                    <div className="p-4 rounded-xl bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 space-y-2">
+                      <label className="block font-bold text-[#C8433E] dark:text-[#FF5A52]">
                         سبب رفض الطلب (مطلوب):
                       </label>
                       <textarea
@@ -2598,14 +2615,14 @@ function VitalEventsContent() {
                         value={requestRejectionReason}
                         onChange={(e) => setRequestRejectionReason(e.target.value)}
                         placeholder="أدخل سبب الرفض..."
-                        className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-rose-300 dark:border-rose-700/50 p-2.5 text-xs text-rose-950 dark:text-rose-100 focus:outline-none focus:border-rose-500"
+                        className="hw-filter-input w-full text-xs !border-rose-500/35 dark:!border-[#FF5A52]/35"
                       />
                     </div>
                   )}
 
                   {isCancellingRequest && (
-                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 space-y-2">
-                      <label className="block font-bold text-amber-900 dark:text-amber-200">
+                    <div className="p-4 rounded-xl bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border border-[#C29B48]/28 dark:border-[#D9B462]/30 space-y-2">
+                      <label className="block font-bold text-[#8A6A24] dark:text-[#D9B462]">
                         سبب إلغاء الطلب (اختياري):
                       </label>
                       <textarea
@@ -2613,24 +2630,24 @@ function VitalEventsContent() {
                         value={requestCancelReason}
                         onChange={(e) => setRequestCancelReason(e.target.value)}
                         placeholder="اكتب سبب إلغاء الطلب..."
-                        className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-amber-300 dark:border-amber-700/50 p-2.5 text-xs text-amber-950 dark:text-amber-100 focus:outline-none focus:border-amber-500"
+                        className="hw-filter-input w-full text-xs !border-[#C29B48]/35 dark:!border-[#D9B462]/35"
                       />
                     </div>
                   )}
 
                   {requestModalError && (
-                    <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                      <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
                       <span className="font-medium">{requestModalError}</span>
                     </div>
                   )}
                 </div>
 
-                <div className="px-6 py-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-6 py-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedRequest(null)}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إغلاق
                   </button>
@@ -2644,7 +2661,7 @@ function VitalEventsContent() {
                             setIsRejectingRequest(false);
                             setRequestModalError(null);
                           }}
-                          className="hw-pill-btn !px-4 !py-2 text-xs"
+                          className="hw-dialog-cancel-btn"
                         >
                           تراجع
                         </button>
@@ -2652,7 +2669,7 @@ function VitalEventsContent() {
                           type="button"
                           onClick={() => handleVitalRequestStatusChange("Rejected")}
                           disabled={requestActionLoading}
-                          className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          className="px-5 py-2 rounded-full bg-[#C8433E] hover:bg-[#B03530] dark:bg-[#FF5A52] dark:hover:bg-[#E84D46] text-white dark:text-[#121718] font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
                         >
                           {requestActionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                           <span>تأكيد الرفض</span>
@@ -2666,7 +2683,7 @@ function VitalEventsContent() {
                             setIsCancellingRequest(false);
                             setRequestModalError(null);
                           }}
-                          className="hw-pill-btn !px-4 !py-2 text-xs"
+                          className="hw-dialog-cancel-btn"
                         >
                           تراجع
                         </button>
@@ -2674,7 +2691,7 @@ function VitalEventsContent() {
                           type="button"
                           onClick={handleCancelVitalRequest}
                           disabled={requestActionLoading}
-                          className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#147A77] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
                         >
                           {requestActionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                           <span>تأكيد الإلغاء</span>
@@ -2689,7 +2706,7 @@ function VitalEventsContent() {
                               <button
                                 type="button"
                                 onClick={() => setIsCancellingRequest(true)}
-                                className="px-4 py-2 rounded-full border border-amber-300 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-2 rounded-full bg-[#C29B48]/10 hover:bg-[#C29B48]/18 dark:bg-[#D9B462]/12 dark:hover:bg-[#D9B462]/20 border border-[#C29B48]/28 dark:border-[#D9B462]/30 text-[#8A6A24] dark:text-[#D9B462] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
                                 <Ban className="w-3.5 h-3.5" />
                                 <span>إلغاء</span>
@@ -2698,7 +2715,7 @@ function VitalEventsContent() {
                               <button
                                 type="button"
                                 onClick={() => setIsRejectingRequest(true)}
-                                className="px-4 py-2 rounded-full border border-rose-300 dark:border-rose-700/50 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs cursor-pointer"
+                                className="px-4 py-2 rounded-full bg-rose-500/10 hover:bg-rose-500/15 dark:bg-[#FF5A52]/12 dark:hover:bg-[#FF5A52]/20 border border-rose-500/20 dark:border-[#FF5A52]/25 text-[#C8433E] dark:text-[#FF5A52] font-bold text-xs cursor-pointer transition-colors"
                               >
                                 رفض
                               </button>
@@ -2728,7 +2745,7 @@ function VitalEventsContent() {
                             type="button"
                             onClick={() => handleVitalRequestStatusChange("Issued")}
                             disabled={requestActionLoading}
-                            className="px-5 py-2 rounded-full bg-[#126B58] hover:bg-[#0C4A4E] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                            className="px-5 py-2 rounded-full bg-[#126B58] hover:bg-[#0C4A4E] dark:bg-[#20C373] dark:hover:bg-[#19AE64] text-white dark:text-[#121718] font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
                           >
                             {requestActionLoading ? (
                               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -2756,7 +2773,7 @@ function VitalEventsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={closeEditBirthModal}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2764,18 +2781,18 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20 max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface rounded-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-                    <Edit2 className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <Edit2 className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[#052F31] dark:text-white text-base">
+                    <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       تعديل بيانات شهادة الميلاد والمولود
                     </h3>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono">
+                    <p className="text-[11px] text-[#456A6D] dark:text-[#8E8F90] font-mono">
                       {editingBirth.certificateNumber} • {editingBirth.childFullName}
                     </p>
                   </div>
@@ -2783,7 +2800,7 @@ function VitalEventsContent() {
                 <button
                   type="button"
                   onClick={closeEditBirthModal}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2791,7 +2808,7 @@ function VitalEventsContent() {
 
               <form onSubmit={handleEditBirthSubmit} autoComplete="off" className="space-y-4 pt-4">
                 {loadingEditBirth && (
-                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#8E9B9D]">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>جاري جلب البيانات السابقة للشهادة...</span>
                   </div>
@@ -2799,7 +2816,7 @@ function VitalEventsContent() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       الاسم الأول للمولود *
                     </label>
                     <input
@@ -2812,7 +2829,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       فصيلة الدم
                     </label>
                     <select
@@ -2830,7 +2847,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       محل الميلاد
                     </label>
                     <input
@@ -2842,7 +2859,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       محافظة السكن
                     </label>
                     <input
@@ -2854,7 +2871,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       المديرية
                     </label>
                     <input
@@ -2866,7 +2883,7 @@ function VitalEventsContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                    <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                       تفاصيل العنوان
                     </label>
                     <input
@@ -2879,17 +2896,17 @@ function VitalEventsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     onClick={closeEditBirthModal}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إلغاء
                   </button>
@@ -2916,7 +2933,7 @@ function VitalEventsContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
             onClick={closeEditDeathModal}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F21]/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 14 }}
@@ -2924,18 +2941,18 @@ function VitalEventsContent() {
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
               transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE_SMOOTH }}
               onClick={(e) => e.stopPropagation()}
-              className="hw-glass-card !bg-white/95 dark:!bg-[#052F31]/95 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E7EEEB] dark:border-[#BFE5DF]/20"
+              className="hw-dialog-surface rounded-2xl max-w-md w-full p-6"
             >
-              <div className="flex justify-between items-center pb-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+              <div className="flex justify-between items-center pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
-                    <Edit2 className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                    <Edit2 className="w-5 h-5 text-[#C8433E] dark:text-[#FF5A52]" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[#163D42] dark:text-white text-base">
+                    <h3 className="font-extrabold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       تعديل بيانات شهادة الوفاة
                     </h3>
-                    <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 font-mono">
+                    <p className="text-[11px] text-[#456A6D] dark:text-[#8E8F90] font-mono">
                       {editingDeath.certificateNumber} • {editingDeath.fullName}
                     </p>
                   </div>
@@ -2943,7 +2960,7 @@ function VitalEventsContent() {
                 <button
                   type="button"
                   onClick={closeEditDeathModal}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  className="p-1.5 rounded-full text-[#2C2C2E] dark:text-white hover:bg-[#F0F5F4] dark:hover:bg-[#283336] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2951,14 +2968,14 @@ function VitalEventsContent() {
 
               <form onSubmit={handleEditDeathSubmit} autoComplete="off" className="space-y-4 pt-4">
                 {loadingEditDeath && (
-                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#BFE5DF]">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#147A77] dark:text-[#8E9B9D]">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>جاري جلب البيانات السابقة للشهادة...</span>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     تاريخ الوفاة *
                   </label>
                   <DateInput
@@ -2969,7 +2986,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     مكان الوفاة
                   </label>
                   <input
@@ -2981,7 +2998,7 @@ function VitalEventsContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#BFE5DF] mb-1">
+                  <label className="block text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-1">
                     سبب الوفاة
                   </label>
                   <input
@@ -2993,17 +3010,17 @@ function VitalEventsContent() {
                 </div>
 
                 {modalError && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 rounded-xl flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 bg-rose-500/10 dark:bg-[#FF5A52]/12 border border-rose-500/20 dark:border-[#FF5A52]/25 rounded-xl flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15">
+                <div className="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                   <button
                     type="button"
                     onClick={closeEditDeathModal}
-                    className="hw-pill-btn !px-4 !py-2 text-xs"
+                    className="hw-dialog-cancel-btn"
                   >
                     إلغاء
                   </button>
@@ -3041,7 +3058,7 @@ export default function VitalEventsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <div className="p-8 text-center text-xs text-[#456A6D] dark:text-[#8E9B9D]">
           جاري تحميل الوقائع الحيوية...
         </div>
       }

@@ -19,7 +19,7 @@ import {
   Plus,
   MapPin,
 } from "lucide-react";
-import { DateInput } from "@/components/ui";
+import { DateInput, ServiceIconTile, HW_ICON_CONTROL, HW_ICON_ROW } from "@/components/ui";
 import { passportsService } from "@/lib/api/passportsService";
 import { filesService } from "@/lib/api/filesService";
 import { GENDER_LABELS } from "@/types/civilRegistry";
@@ -369,16 +369,16 @@ export default function TravelRecordsAndPortsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <BentoCard className="p-6 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <BentoCard className="p-6 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/25 text-xs font-bold text-amber-800 dark:text-amber-300 mb-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+          <div className="hw-gold-badge mb-2">
+            <span className="hw-gold-dot" />
             <span>نظام الرقابة بالمنافذ الحدودية والجوازات</span>
           </div>
-          <h1 className="text-2xl font-black text-[#163D42] dark:text-white">
+          <h1 className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7]">
             سجلات السفر والمنافذ البرية والجوية
           </h1>
-          <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
+          <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
             متابعة حركات الدخول والمغادرة عبر المنافذ والتحقق من صلاحية الجوازات والتنبيهات الأمنية
           </p>
         </div>
@@ -393,7 +393,7 @@ export default function TravelRecordsAndPortsPage() {
           >
             <RefreshCw
               className={`w-4 h-4 ${
-                loading ? "animate-spin text-[#147A77] dark:text-[#BFE5DF]" : ""
+                loading ? "animate-spin text-[#147A77] dark:text-[#178A86]" : HW_ICON_CONTROL
               }`}
             />
             <span>تحديث</span>
@@ -414,12 +414,21 @@ export default function TravelRecordsAndPortsPage() {
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
           <BentoCard
             interactive
-            className="p-5 rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none h-full flex flex-col justify-between"
+            className="p-5 rounded-xl h-full flex flex-col justify-between overflow-hidden"
           >
-            <span className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
-              إجمالي حركات العبور
-            </span>
-            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white mt-1.5 tabular-nums">
+            <div>
+              <span className="hw-gold-accent-line mb-3" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
+                  إجمالي حركات العبور
+                </span>
+                <span className="hw-gold-badge">
+                  <span className="hw-gold-dot" />
+                  <span>سجل المنافذ</span>
+                </span>
+              </div>
+            </div>
+            <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-1.5 tabular-nums">
               <AnimatedCounter value={records.length} />
             </div>
           </BentoCard>
@@ -428,12 +437,12 @@ export default function TravelRecordsAndPortsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               حركات القدوم (دخول)
             </span>
-            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-300 mt-1.5 tabular-nums">
+            <div className="text-2xl font-bold text-[#126B58] dark:text-[#20C373] mt-1.5 tabular-nums">
               <AnimatedCounter value={entryCount} />
             </div>
           </BentoCard>
@@ -442,12 +451,12 @@ export default function TravelRecordsAndPortsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               حركات المغادرة (خروج)
             </span>
-            <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#BFE5DF] mt-1.5 tabular-nums">
+            <div className="text-2xl font-bold text-[#0C4A4E] dark:text-[#F4F7F7] mt-1.5 tabular-nums">
               <AnimatedCounter value={exitCount} />
             </div>
           </BentoCard>
@@ -456,12 +465,12 @@ export default function TravelRecordsAndPortsPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="p-4 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none h-full flex flex-col justify-between"
+            className="p-4 rounded-xl h-full flex flex-col justify-between"
           >
-            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/75">
+            <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
               تنبيهات أمنية مرصودة
             </span>
-            <div className="text-2xl font-bold text-rose-600 dark:text-rose-300 mt-1.5 tabular-nums">
+            <div className="text-2xl font-bold text-[#C8433E] dark:text-[#FF5A52] mt-1.5 tabular-nums">
               <AnimatedCounter value={flaggedCount} />
             </div>
           </BentoCard>
@@ -475,24 +484,25 @@ export default function TravelRecordsAndPortsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
-            className={`p-4 rounded-xl border shadow-lg text-xs flex items-center justify-between backdrop-blur-md ${
+            className={`p-4 rounded-xl border text-xs flex items-center justify-between ${
               movementAlert.type === "success"
-                ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
-                : "bg-rose-500/15 border-rose-500/35 text-rose-950 dark:text-rose-200 font-bold"
+                ? "bg-[#E5F7EE] dark:bg-[#20C373]/12 border-[#A8E2C7] dark:border-[#20C373]/28 text-[#126B58] dark:text-[#20C373]"
+                : "bg-[#FCECEB] dark:bg-[#FF5A52]/12 border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[#C8433E] dark:text-[#FF5A52] font-bold"
             }`}
           >
             <div className="flex items-center gap-3">
               {movementAlert.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
               ) : (
-                <ShieldAlert className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" />
+                <ShieldAlert className="w-6 h-6 shrink-0" />
               )}
               <span>{movementAlert.text}</span>
             </div>
             <button
               type="button"
               onClick={() => setMovementAlert(null)}
-              className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold cursor-pointer"
+              aria-label="إغلاق"
+              className={`p-1.5 rounded-lg hover:bg-[#F0F5F4] dark:hover:bg-[#283336] text-xs font-semibold cursor-pointer ${HW_ICON_CONTROL}`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -500,18 +510,20 @@ export default function TravelRecordsAndPortsPage() {
         )}
       </AnimatePresence>
 
-      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none">
-        <div className="p-5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 space-y-4">
+      <BentoCard className="rounded-xl">
+        <div className="p-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                <span>سجل العبور عبر المنافذ</span>
-              </h2>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-0.5 tabular-nums">
-                عرض <span className="font-mono font-bold">{filteredRecords.length}</span> من أصل{" "}
-                <span className="font-mono font-bold">{records.length}</span> حركة عبور مسجلة
-              </p>
+            <div className="flex items-center gap-3">
+              <ServiceIconTile icon={Compass} tone="teal" size="sm" />
+              <div>
+                <h2 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
+                  سجل العبور عبر المنافذ
+                </h2>
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5 tabular-nums">
+                  عرض <span className="font-mono font-bold">{filteredRecords.length}</span> من أصل{" "}
+                  <span className="font-mono font-bold">{records.length}</span> حركة عبور مسجلة
+                </p>
+              </div>
             </div>
 
             {hasActiveFilters && (
@@ -520,7 +532,7 @@ export default function TravelRecordsAndPortsPage() {
                 onClick={clearFilters}
                 className="hw-pill-btn !py-1.5 !px-3 text-xs self-start sm:self-auto"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className={`w-3.5 h-3.5 ${HW_ICON_CONTROL}`} />
                 <span>مسح الفلاتر</span>
               </button>
             )}
@@ -528,23 +540,23 @@ export default function TravelRecordsAndPortsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="relative md:col-span-6 lg:col-span-4">
-              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6D898A]" />
+              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8E8F90] pointer-events-none" />
               <input
                 type="text"
                 placeholder="بحث بالاسم، رقم الجواز، الرقم الوطني، أو البلد..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-4 pr-10 py-2 rounded-full border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs focus:outline-none focus:border-[#147A77] bg-white/80 dark:bg-[#07383B]/80 text-[#163D42] dark:text-white"
+                className="hw-filter-input pr-10 pl-4"
               />
             </div>
 
             <div className="relative md:col-span-6 lg:col-span-2">
-              <MapPin className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[#6D898A] pointer-events-none" />
+              <MapPin className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8F90] pointer-events-none" />
               <select
                 value={portFilter}
                 onChange={(e) => setPortFilter(e.target.value)}
                 aria-label="تصفية حسب المنفذ الحدودي"
-                className="w-full pr-8 pl-3 py-2 rounded-full border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-medium focus:outline-none focus:border-[#147A77] bg-white/80 dark:bg-[#07383B]/80 text-[#163D42] dark:text-white"
+                className="hw-filter-input pr-8 pl-3 font-medium"
               >
                 <option value="all">جميع المنافذ الحدودية</option>
                 {uniquePorts.map((port) => (
@@ -560,12 +572,12 @@ export default function TravelRecordsAndPortsPage() {
                 value={dateFilter}
                 onChange={setDateFilter}
                 aria-label="تصفية حسب التاريخ"
-                inputClassName="rounded-full py-1 text-xs"
+                inputClassName="rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] py-1.5 text-xs"
               />
             </div>
 
             <div className="md:col-span-7 lg:col-span-3 flex flex-wrap items-center justify-start md:justify-end gap-2">
-              <div className="flex items-center gap-1 bg-white/60 dark:bg-[#052F31]/70 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1 rounded-full">
+              <div className="hw-segmented">
                 {(
                   [
                     { label: "الكل", value: "all" },
@@ -577,22 +589,21 @@ export default function TravelRecordsAndPortsPage() {
                     key={tab.value}
                     type="button"
                     onClick={() => setMovementFilter(tab.value)}
+                    data-active={movementFilter === tab.value}
                     aria-pressed={movementFilter === tab.value}
-                    className={`hw-pill-btn !border-0 !py-1 !px-2.5 text-[11px] ${
-                      movementFilter === tab.value ? "is-active" : "!bg-transparent"
-                    }`}
+                    className="hw-pill-btn !py-1 !px-2.5 text-[11px]"
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
 
-              <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-[11px] text-rose-700 dark:text-rose-300 font-semibold cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[11px] text-[#C8433E] dark:text-[#FF5A52] font-semibold cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={flaggedOnly}
                   onChange={(e) => setFlaggedOnly(e.target.checked)}
-                  className="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                  className="rounded border-[#F5C2BF] text-[#C8433E] focus:ring-[#FF5A52]"
                 />
                 <span>تنبيهات فقط</span>
               </label>
@@ -617,13 +628,13 @@ export default function TravelRecordsAndPortsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  <td colSpan={8} className="py-12 text-center text-[#6D898A] dark:text-[#8E9B9D]">
                     جاري تحميل سجلات السفر...
                   </td>
                 </tr>
               ) : filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  <td colSpan={8} className="py-12 text-center text-[#6D898A] dark:text-[#8E9B9D]">
                     {hasActiveFilters
                       ? "لا توجد سجلات مطابقة لمعايير البحث والتصفية المحددة."
                       : "لا توجد حركات عبور مسجلة حالياً."}
@@ -633,71 +644,71 @@ export default function TravelRecordsAndPortsPage() {
                 filteredRecords.map((r) => (
                   <tr
                     key={r.id}
-                    className={r.isFlagged ? "bg-rose-500/8 dark:bg-rose-500/12" : ""}
+                    className={r.isFlagged ? "bg-[#FCECEB]/60 dark:bg-[#FF5A52]/10" : ""}
                   >
-                    <td className="py-3.5 px-5 font-semibold text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-5 font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                       <div>{r.fullName}</div>
                       {r.nationalNumber && (
-                        <div className="text-[10px] font-mono tabular-nums text-[#6D898A] dark:text-[#BFE5DF]/65" dir="ltr">
+                        <div className="text-[10px] font-mono tabular-nums text-[#8E8F90]" dir="ltr">
                           {r.nationalNumber}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-5 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#F4F7F7]">
                       <span dir="ltr">{r.passportNumber}</span>
                     </td>
                     <td className="py-3.5 px-5">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                           !r.exitDate
-                            ? "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25"
-                            : "bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/25"
+                            ? "bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#A8E2C7] dark:border-[#20C373]/28"
+                            : "bg-[#EAF4FB] dark:bg-[#5BA8D6]/12 text-[#437CA4] dark:text-[#5BA8D6] border-[#C5DFEF] dark:border-[#5BA8D6]/28"
                         }`}
                       >
                         {!r.exitDate ? (
-                          <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                          <ArrowDownLeft className="w-3 h-3" />
                         ) : (
-                          <ArrowUpRight className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                          <ArrowUpRight className="w-3 h-3" />
                         )}
                         <span>{!r.exitDate ? "قدوم (رحلة مفتوحة)" : "مغادرة (مكتملة)"}</span>
                       </span>
                     </td>
-                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#8E9B9D]">
                       {r.portName}
                     </td>
-                    <td className="py-3.5 px-5 text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-5 text-[#163D42] dark:text-[#F4F7F7]">
                       <div>{r.destinationOrOriginCountry}</div>
                       {r.flightOrVehicleNumber && (
-                        <div className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65 font-mono">
+                        <div className="text-[10px] text-[#8E8F90] font-mono">
                           {r.flightOrVehicleNumber}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-5 text-[#6D898A] dark:text-[#BFE5DF]/75 tabular-nums font-mono">
+                    <td className="py-3.5 px-5 text-[#8E8F90] tabular-nums font-mono">
                       <div dir="ltr">دخول: {formatDate(r.entryDate || r.timestamp)}</div>
                       <div
                         dir="ltr"
                         className={`text-[10px] mt-0.5 ${
                           r.exitDate
-                            ? "text-[#456A6D] dark:text-[#BFE5DF]/70"
-                            : "text-emerald-700 dark:text-emerald-300 font-semibold"
+                            ? "text-[#8E8F90]"
+                            : "text-[#126B58] dark:text-[#20C373] font-semibold"
                         }`}
                       >
                         {r.exitDate ? `مغادرة: ${formatDate(r.exitDate)}` : "مغادرة: مفتوحة"}
                       </div>
                     </td>
-                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-5 text-[#456A6D] dark:text-[#8E9B9D]">
                       {r.officerName}
                     </td>
                     <td className="py-3.5 px-5 text-center">
                       {r.isFlagged ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/30">
-                          <ShieldAlert className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-[#F5C2BF] dark:border-[#FF5A52]/28">
+                          <ShieldAlert className="w-3 h-3" />
                           <span>حظر أمني</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-[#A8E2C7] dark:border-[#20C373]/28">
+                          <CheckCircle2 className="w-3 h-3" />
                           <span>نظامي</span>
                         </span>
                       )}
@@ -717,25 +728,23 @@ export default function TravelRecordsAndPortsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#031F21]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 hw-dialog-scrim z-50 flex items-center justify-center p-4 overflow-y-auto"
           >
             <motion.div
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.24, ease: EASE_SMOOTH }}
-              className="bg-white/95 dark:bg-[#052F31]/95 backdrop-blur-xl rounded-xl p-6 max-w-2xl w-full space-y-5 shadow-2xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 my-auto max-h-[90vh] overflow-y-auto"
+              className="hw-dialog-surface p-6 max-w-2xl w-full space-y-5 my-auto max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-3.5">
+              <div className="flex items-center justify-between border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-[#0C4A4E]/10 dark:bg-[#178A86]/25 text-[#0C4A4E] dark:text-[#BFE5DF]">
-                    <Plane className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={Plane} tone="teal" size="md" />
                   <div>
-                    <h3 className="font-bold text-[#163D42] dark:text-white text-base">
+                    <h3 className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-base">
                       تسجيل حركة سفر جديدة
                     </h3>
-                    <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                       فحص جواز السفر والتحقق الأمني وتوثيق حركة الدخول أو المغادرة
                     </p>
                   </div>
@@ -743,7 +752,8 @@ export default function TravelRecordsAndPortsPage() {
                 <button
                   type="button"
                   onClick={closeMovementModal}
-                  className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-xl text-[#6D898A] cursor-pointer"
+                  aria-label="إغلاق"
+                  className={`p-1.5 hover:bg-[#F0F5F4] dark:hover:bg-[#283336] rounded-xl cursor-pointer transition ${HW_ICON_CONTROL}`}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -752,8 +762,8 @@ export default function TravelRecordsAndPortsPage() {
               {!activePassport ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#163D42] dark:text-white flex items-center gap-2">
-                      <QrCode className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
+                    <span className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-2">
+                      <QrCode className={`w-4 h-4 text-[#147A77] ${HW_ICON_ROW}`} />
                       <span>1. فحص وثيقة السفر</span>
                     </span>
                   </div>
@@ -771,27 +781,28 @@ export default function TravelRecordsAndPortsPage() {
                         }
                       }}
                       placeholder="أدخل رقم الجواز أو الرقم الوطني"
-                      className="w-full px-4 py-2.5 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-full text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input flex-1 font-mono font-bold"
                     />
                     <button
                       type="button"
                       disabled={isScanning || !scannedPassportNumber.trim()}
                       onClick={() => handleScanPassport(scannedPassportNumber)}
-                      className="hw-pill-btn is-active !px-5 text-xs shrink-0 disabled:opacity-50"
+                      data-active="true"
+                      className="hw-pill-btn !px-5 text-xs shrink-0 disabled:opacity-50"
                     >
                       {isScanning ? "جاري الفحص..." : "فحص"}
                     </button>
                   </div>
 
                   {scanMessage && (
-                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2">
+                    <p className="text-[11px] font-semibold text-[var(--gold-ink)] bg-[var(--gold-soft)] border border-[var(--gold-border)] rounded-xl px-3.5 py-2">
                       {scanMessage}
                     </p>
                   )}
 
                   {availablePassports.length > 0 && (
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80 block">
+                      <label className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D] block">
                         أو اختيار سريع من الجوازات النشطة المسجلة بالنظام:
                       </label>
                       <select
@@ -803,7 +814,7 @@ export default function TravelRecordsAndPortsPage() {
                             handleScanPassport(num);
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-medium focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                        className="hw-filter-input font-medium"
                       >
                         <option value="" disabled>
                           اختر جواز سفر للفحص...
@@ -818,17 +829,17 @@ export default function TravelRecordsAndPortsPage() {
                   )}
                 </div>
               ) : (
-                <div className="hw-glass-subtle rounded-xl p-4 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 pb-2.5">
+                <div className="hw-glass-subtle rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-2.5">
                     <div className="flex items-center gap-2">
                       {activePassport.isWatchlistBanned ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/35 text-[11px] font-black">
-                          <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[11px] font-black">
+                          <ShieldAlert className="w-3.5 h-3.5" />
                           <span>ممنوع من السفر - مطلوب قضائياً</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-800 dark:text-emerald-200 border border-emerald-500/25 text-[11px] font-bold">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-[#A8E2C7] dark:border-[#20C373]/28 text-[11px] font-bold">
+                          <ShieldCheck className="w-3.5 h-3.5" />
                           <span>آمن للسفر (سجل سليم)</span>
                         </span>
                       )}
@@ -837,21 +848,21 @@ export default function TravelRecordsAndPortsPage() {
                     <button
                       type="button"
                       onClick={handleClearSelectedPassport}
-                      className="text-[11px] font-bold text-[#147A77] dark:text-[#BFE5DF] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-[#147A77] dark:text-[#178A86] hover:underline cursor-pointer"
                     >
                       تغيير الجواز
                     </button>
                   </div>
 
                   {activePassport.isWatchlistBanned && activePassport.watchlistReason && (
-                    <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-900 dark:text-rose-200 text-xs flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <div className="p-3 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[#C8433E] dark:text-[#FF5A52] text-xs flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{activePassport.watchlistReason}</span>
                     </div>
                   )}
 
                   <div className="flex items-start gap-4">
-                    <div className="w-16 h-20 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 overflow-hidden bg-[#F1F6F4] dark:bg-[#07383B] shrink-0 flex items-center justify-center">
+                    <div className="w-16 h-20 rounded-xl border border-[#E2EAE7] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#192022] shrink-0 flex items-center justify-center">
                       {activePassport.photoUrl ? (
                         <img
                           src={filesService.getFullUrl(activePassport.photoUrl)}
@@ -859,60 +870,60 @@ export default function TravelRecordsAndPortsPage() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <User className="w-6 h-6 text-[#6D898A] dark:text-[#BFE5DF]/60" />
+                        <User className="w-6 h-6 text-[#8E8F90]" />
                       )}
                     </div>
 
                     <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
                       <div className="col-span-2 sm:col-span-3">
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           الاسم الكامل:
                         </span>
-                        <p className="font-bold text-[#163D42] dark:text-white text-sm">
+                        <p className="font-bold text-[#163D42] dark:text-[#F4F7F7] text-sm">
                           {activePassport.fullName}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           رقم الجواز:
                         </span>
-                        <p className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#F4F7F7]" dir="ltr">
                           {activePassport.passportNumber}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           الرقم الوطني:
                         </span>
-                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {activePassport.nationalNumber}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           تاريخ الإصدار:
                         </span>
-                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {formatDate(activePassport.issueDate)}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           تاريخ الانتهاء:
                         </span>
-                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {formatDate(activePassport.expiryDate)}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           حالة الجواز:
                         </span>
                         <p
                           className={`font-bold ${
                             activePassport.status === "Active"
-                              ? "text-emerald-700 dark:text-emerald-300"
-                              : "text-rose-700 dark:text-rose-300"
+                              ? "text-[#126B58] dark:text-[#20C373]"
+                              : "text-[#C8433E] dark:text-[#FF5A52]"
                           }`}
                         >
                           {activePassport.status === "Active"
@@ -923,50 +934,50 @@ export default function TravelRecordsAndPortsPage() {
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           تاريخ الميلاد:
                         </span>
-                        <p className="font-mono font-semibold text-[#163D42] dark:text-white" dir="ltr">
+                        <p className="font-mono font-semibold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                           {formatDate(activePassport.dateOfBirth)}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           محل الميلاد:
                         </span>
-                        <p className="font-semibold text-[#163D42] dark:text-white">
+                        <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {activePassport.placeOfBirth || "—"}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           الجنس:
                         </span>
-                        <p className="font-semibold text-[#163D42] dark:text-white">
+                        <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {activePassport.gender ? GENDER_LABELS[activePassport.gender] : "—"}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           اسم الأم:
                         </span>
-                        <p className="font-semibold text-[#163D42] dark:text-white">
+                        <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {activePassport.motherName || "—"}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           نوع الجواز وفرع الإصدار:
                         </span>
-                        <p className="font-semibold text-[#163D42] dark:text-white">
+                        <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {activePassport.passportTypeLabel} • {activePassport.issuingBranchName}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/65">
+                        <span className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                           محل السكن:
                         </span>
-                        <p className="font-semibold text-[#163D42] dark:text-white">
+                        <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {[activePassport.governorate, activePassport.district].filter(Boolean).join(" - ") || "—"}
                         </p>
                       </div>
@@ -976,9 +987,9 @@ export default function TravelRecordsAndPortsPage() {
               )}
 
               {activePassport && travelRuleViolations.length > 0 && (
-                <div className="p-3.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-950 dark:text-amber-200 text-xs space-y-1.5">
-                  <div className="font-bold flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <div className="p-3.5 rounded-xl bg-[var(--gold-soft)] border border-[var(--gold-border)] text-[#163D42] dark:text-[#F4F7F7] text-xs space-y-1.5">
+                  <div className="font-bold flex items-center gap-2 text-[var(--gold-ink)]">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>تنبيهات التحقق من قواعد السفر:</span>
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
@@ -992,22 +1003,19 @@ export default function TravelRecordsAndPortsPage() {
               <form onSubmit={handleRecordMovement} autoComplete="off" className="space-y-4 pt-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       نوع الحركة *
                     </label>
-                    <div className="grid grid-cols-2 gap-1.5 bg-white/60 dark:bg-[#052F31]/70 border border-[#0C4A4E]/12 dark:border-[#BFE5DF]/18 p-1 rounded-full">
+                    <div className="hw-segmented grid grid-cols-2 w-full">
                       <button
                         type="button"
                         onClick={() => {
                           setMovementType("Entry");
                           setExitDate("");
                         }}
+                        data-active={movementType === "Entry"}
                         aria-pressed={movementType === "Entry"}
-                        className={`py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                          movementType === "Entry"
-                            ? "bg-emerald-600 text-white"
-                            : "text-[#456A6D] dark:text-[#BFE5DF]/80 hover:text-[#163D42] dark:hover:text-white"
-                        }`}
+                        className="hw-pill-btn !py-2 !px-2 text-xs font-bold"
                       >
                         <ArrowDownLeft className="w-3.5 h-3.5" />
                         <span>قدوم (مفتوحة)</span>
@@ -1021,10 +1029,9 @@ export default function TravelRecordsAndPortsPage() {
                             setExitDate(entryDate || formatDate(new Date()));
                           }
                         }}
+                        data-active={movementType === "Exit"}
                         aria-pressed={movementType === "Exit"}
-                        className={`hw-pill-btn !border-0 !py-2 !px-2 text-xs font-bold ${
-                          movementType === "Exit" ? "is-active" : "!bg-transparent"
-                        }`}
+                        className="hw-pill-btn !py-2 !px-2 text-xs font-bold"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" />
                         <span>مغادرة (مكتملة)</span>
@@ -1033,14 +1040,14 @@ export default function TravelRecordsAndPortsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       المنفذ الحدودي *
                     </label>
                     <select
                       required
                       value={selectedPort}
                       onChange={(e) => setSelectedPort(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-medium focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input font-medium"
                     >
                       <option value="" disabled>
                         اختر المنفذ الحدودي...
@@ -1054,12 +1061,10 @@ export default function TravelRecordsAndPortsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       تاريخ الدخول *
                     </label>
-                    <input
-                      type="date"
-                      dir="ltr"
+                    <DateInput
                       required
                       value={entryDate}
                       min={
@@ -1072,14 +1077,15 @@ export default function TravelRecordsAndPortsPage() {
                           ? formatDate(activePassport.expiryDate)
                           : undefined
                       }
-                      onChange={(e) => {
-                        setEntryDate(e.target.value);
+                      onChange={(val) => {
+                        setEntryDate(val);
                         setModalError(null);
                       }}
-                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      aria-label="تاريخ الدخول"
+                      inputClassName="rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] py-1.5 text-xs"
                     />
                     {activePassport && (
-                      <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                      <p className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                         يجب أن يكون ضمن صلاحية الجواز ({formatDate(activePassport.issueDate)} إلى{" "}
                         {formatDate(activePassport.expiryDate)})
                       </p>
@@ -1088,7 +1094,7 @@ export default function TravelRecordsAndPortsPage() {
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                      <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         تاريخ المغادرة (اختياري)
                       </label>
                       {exitDate && (
@@ -1099,39 +1105,37 @@ export default function TravelRecordsAndPortsPage() {
                             setMovementType("Entry");
                             setModalError(null);
                           }}
-                          className="text-[10px] font-bold text-[#147A77] dark:text-[#BFE5DF] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-[#147A77] dark:text-[#178A86] hover:underline cursor-pointer"
                         >
                           مسح (رحلة مفتوحة)
                         </button>
                       )}
                     </div>
-                    <input
-                      type="date"
-                      dir="ltr"
+                    <DateInput
                       value={exitDate}
                       min={entryDate || undefined}
-                      onChange={(e) => {
-                        const val = e.target.value;
+                      onChange={(val) => {
                         setExitDate(val);
                         setMovementType(val ? "Exit" : "Entry");
                         setModalError(null);
                       }}
-                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      aria-label="تاريخ المغادرة"
+                      inputClassName="rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] py-1.5 text-xs"
                     />
-                    <p className="text-[10px] text-[#6D898A] dark:text-[#BFE5DF]/70">
+                    <p className="text-[10px] text-[#6D898A] dark:text-[#8E9B9D]">
                       اتركه فارغاً لتسجيل رحلة مفتوحة (بدون تاريخ مغادرة).
                     </p>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       {movementType === "Entry" ? "بلد القدوم *" : "وجهة السفر (المقصد) *"}
                     </label>
                     <select
                       required
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-medium focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input font-medium"
                     >
                       <option value="" disabled>
                         اختر الدولة...
@@ -1145,7 +1149,7 @@ export default function TravelRecordsAndPortsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#163D42] dark:text-[#BFE5DF]">
+                    <label className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       رقم الرحلة / المركبة (اختياري)
                     </label>
                     <input
@@ -1153,22 +1157,22 @@ export default function TravelRecordsAndPortsPage() {
                       value={flightNumber}
                       onChange={(e) => setFlightNumber(e.target.value)}
                       placeholder="مثال: IY-601 أو لوحة رقم 12345"
-                      className="w-full p-2.5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 text-xs font-mono font-bold focus:outline-none focus:border-[#147A77] bg-white dark:bg-[#07383B] text-[#163D42] dark:text-white"
+                      className="hw-filter-input font-mono font-bold"
                     />
                   </div>
                 </div>
 
                 {modalError && (
-                  <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div className="p-3 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 text-[#C8433E] dark:text-[#FF5A52] text-xs flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span className="font-medium">{modalError}</span>
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <span className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75">
+                <div className="pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
                     ضابط المنفذ:{" "}
-                    <strong className="text-[#163D42] dark:text-white">
+                    <strong className="text-[#163D42] dark:text-[#F4F7F7]">
                       {user?.fullName || "ضابط الجوازات المناوب"}
                     </strong>
                   </span>
@@ -1177,7 +1181,7 @@ export default function TravelRecordsAndPortsPage() {
                     <button
                       type="button"
                       onClick={closeMovementModal}
-                      className="hw-pill-btn text-xs"
+                      className="hw-dialog-cancel-btn text-xs"
                     >
                       إلغاء
                     </button>
@@ -1187,7 +1191,7 @@ export default function TravelRecordsAndPortsPage() {
                       disabled={submitting || !activePassport || !movementType || !selectedPort || !country || !entryDate.trim()}
                       className={
                         activePassport?.isWatchlistBanned
-                          ? "px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50 cursor-pointer"
+                          ? "px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-[#C8433E] hover:bg-[#a93430] dark:bg-[#FF5A52] dark:hover:bg-[#e14b44] text-white disabled:opacity-50 cursor-pointer"
                           : "hw-coral-btn text-xs disabled:opacity-50"
                       }
                     >

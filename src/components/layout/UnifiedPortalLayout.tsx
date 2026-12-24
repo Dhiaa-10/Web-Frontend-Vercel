@@ -27,6 +27,7 @@ import {
   PanelRightOpen,
 } from "lucide-react";
 import { HwyatiLogo } from "@/components/ui/hwyati-logo";
+import { ServiceIconTile } from "@/components/ui/duotone-icon";
 import { IntroSplash, PageTransition } from "@/components/motion";
 import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -279,7 +280,7 @@ export function UnifiedPortalLayout({
       title: "تسجيل الخروج",
       message: "هل تريد إنهاء الجلسة وتسجيل الخروج؟",
       type: "danger",
-      icon: <LogOut className="w-6 h-6 text-rose-600 dark:text-rose-400" />,
+      icon: <LogOut className="w-6 h-6 text-[#C8433E] dark:text-[#FF5A52]" />,
       confirmText: "تسجيل الخروج",
       cancelText: "إلغاء",
     });
@@ -681,21 +682,21 @@ export function UnifiedPortalLayout({
         )}
       </AnimatePresence>
 
-      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-40 bg-[#052F31] text-white border-b border-[#BFE5DF]/15">
+      <header className="md:hidden flex justify-between items-center w-full px-4 h-16 sticky top-0 z-40 bg-[#0B282A] dark:bg-[#151B1D] text-white border-b border-white/[0.08]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 rounded-lg text-white/85 hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="فتح القائمة"
           >
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2.5 min-w-0">
-            <HwyatiLogo size={38} showText={false} iconClassName="text-[#BFE5DF]" />
+            <HwyatiLogo size={38} showText={false} iconClassName="text-[#E6F1EE]" />
             <div className="min-w-0">
               <span className="font-bold text-sm text-white block truncate">{portalTitle}</span>
-              <span className="text-[10px] text-[#BFE5DF]/80 block truncate">{user.fullName}</span>
+              <span className="text-[10px] text-[#8E9B9D] block truncate">{user.fullName}</span>
             </div>
           </div>
         </div>
@@ -704,7 +705,7 @@ export function UnifiedPortalLayout({
           <button
             type="button"
             onClick={openSettings}
-            className="p-2 rounded-lg text-[#BFE5DF] hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="الإعدادات"
             title="الإعدادات والتفضيلات"
           >
@@ -713,7 +714,7 @@ export function UnifiedPortalLayout({
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-lg text-rose-300 hover:text-rose-100 hover:bg-rose-500/15 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-[#FF5A52] hover:text-white hover:bg-[#FF5A52]/15 transition-colors cursor-pointer"
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
           >
@@ -730,32 +731,32 @@ export function UnifiedPortalLayout({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden fixed inset-0 z-[55] bg-[#031F21]/65 backdrop-blur-sm"
+            className="md:hidden fixed inset-0 z-[55] hw-dialog-scrim"
           />
         )}
       </AnimatePresence>
 
       <aside
-        className={`hw-sidebar fixed z-[60] text-white flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+        className={`hw-sidebar fixed z-[60] bg-[#0B282A] dark:bg-[#151B1D] border border-white/[0.08] shadow-none text-white flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
           top-0 bottom-0 w-72 right-0
-          md:top-4 md:bottom-4 md:rounded-xl md:right-4
+          md:top-4 md:bottom-4 md:rounded-2xl md:right-4
           ${sidebarCollapsed ? "md:w-[82px]" : "md:w-[272px]"}
           ${mobileMenuOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}`}
       >
         <div
-          className={`relative flex items-center border-b border-[#BFE5DF]/12 transition-all duration-300 ${
+          className={`relative flex items-center border-b border-[#8E8F90]/15 transition-all duration-300 ${
             sidebarCollapsed ? "md:flex-col md:gap-3 md:px-3 md:py-5 p-5" : "justify-between gap-3 p-5"
           }`}
         >
           <div className={`flex items-center gap-3 min-w-0 ${sidebarCollapsed ? "md:justify-center" : ""}`}>
             <div className="flex items-center justify-center shrink-0">
-              <HwyatiLogo size={40} showText={false} iconClassName="text-[#BFE5DF]" />
+              <HwyatiLogo size={40} showText={false} iconClassName="text-[#E6F1EE]" />
             </div>
             <div className={`min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
               <h1 className="text-sm font-extrabold text-white tracking-tight truncate">
                 {portalTitle}
               </h1>
-              <p className="text-[11px] text-[#BFE5DF]/80 font-medium truncate mt-0.5">
+              <p className="text-[11px] text-[#8E9B9D] font-medium truncate mt-0.5">
                 {portalSubtitle}
               </p>
             </div>
@@ -764,7 +765,7 @@ export function UnifiedPortalLayout({
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="md:hidden p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors cursor-pointer"
             aria-label="إغلاق القائمة"
           >
             <X className="w-5 h-5" />
@@ -775,7 +776,7 @@ export function UnifiedPortalLayout({
             onClick={toggleSidebarCollapsed}
             title={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة إلى شريط أيقونات"}
             aria-label={sidebarCollapsed ? "توسيع القائمة الجانبية" : "طيّ القائمة"}
-            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 border border-[#BFE5DF]/15 text-[#BFE5DF] hover:text-white transition-all cursor-pointer shrink-0"
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white transition-all cursor-pointer shrink-0"
           >
             {sidebarCollapsed ? (
               <PanelRightOpen className="w-4 h-4" />
@@ -791,7 +792,7 @@ export function UnifiedPortalLayout({
           }`}
         >
           {!sidebarCollapsed && (
-            <div className="px-3 pb-1 text-[10px] font-bold text-[#BFE5DF]/45 uppercase tracking-wider">
+            <div className="px-3 pb-1 text-[10px] font-bold text-[#8E8F90]/80 uppercase tracking-wider">
               القائمة
             </div>
           )}
@@ -811,14 +812,14 @@ export function UnifiedPortalLayout({
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label={item.label}
-                  className={`relative flex items-center rounded-lg text-sm font-medium transition-colors duration-200 ${
+                  className={`relative flex items-center rounded-xl text-sm font-medium transition-colors duration-200 ${
                     sidebarCollapsed
                       ? "md:justify-center md:px-0 md:py-3 px-3.5 py-2.5 gap-3"
                       : "gap-3 px-3.5 py-2.5"
                   } ${
                     item.active
                       ? "text-white font-bold"
-                      : "text-white/72 hover:text-white hover:bg-white/8"
+                      : "text-[#8E9B9D] hover:text-white hover:bg-white/[0.06]"
                   }`}
                 >
                   {item.active && (
@@ -829,13 +830,13 @@ export function UnifiedPortalLayout({
                           ? { duration: 0.01 }
                           : { type: "spring", stiffness: 380, damping: 30 }
                       }
-                      className="absolute inset-0 rounded-lg bg-[#147A77] border border-[#BFE5DF]/25"
+                      className="absolute inset-0 rounded-xl bg-[#147A77] dark:bg-[#178A86] border border-white/12"
                     />
                   )}
 
                   <Icon
                     className={`relative z-10 w-5 h-5 shrink-0 transition-colors ${
-                      item.active ? "text-[#BFE5DF]" : "text-white/65"
+                      item.active ? "text-white" : "text-[#8E8F90]"
                     }`}
                   />
                   <span
@@ -845,6 +846,14 @@ export function UnifiedPortalLayout({
                   >
                     {item.label}
                   </span>
+                  {item.active && (
+                    <span
+                      className={`relative z-10 hw-gold-dot shrink-0 ${
+                        sidebarCollapsed ? "md:absolute md:top-2 md:end-2 ms-auto" : "ms-auto"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
                 </Link>
 
                 <AnimatePresence>
@@ -854,7 +863,7 @@ export function UnifiedPortalLayout({
                       animate={{ opacity: 1, x: 0, scale: 1 }}
                       exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 6, scale: 0.96 }}
                       transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                      className="hidden md:flex items-center gap-2 pointer-events-none absolute top-1/2 -translate-y-1/2 z-[80] whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold shadow-xl border border-[#BFE5DF]/25 bg-[#052F31] text-white right-[calc(100%+14px)]"
+                      className="hidden md:flex items-center gap-2 pointer-events-none absolute top-1/2 -translate-y-1/2 z-[80] whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold shadow-none border border-white/[0.08] bg-[#192022] text-[#F4F7F7] right-[calc(100%+14px)]"
                     >
                       <span>{item.label}</span>
                     </motion.div>
@@ -870,21 +879,19 @@ export function UnifiedPortalLayout({
         className={`flex-1 min-h-screen flex flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${desktopPaddingClass}`}
       >
         <div className="sticky top-16 md:top-0 z-30 px-4 md:px-8 pt-3 md:pt-4">
-          <header className="hw-glass-card rounded-xl px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <header className="hw-glass-card rounded-2xl px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-[#E6F1EE] dark:bg-[#0C4A4E] text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#BFE5DF]/60 dark:border-[#BFE5DF]/20 flex items-center justify-center shrink-0">
-                <Layers className="w-4 h-4" />
-              </div>
+              <ServiceIconTile icon={Layers} size="sm" tone="teal" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-extrabold text-[#163D42] dark:text-[#F1F6F4] truncate">
+                  <h2 className="text-sm font-extrabold text-[#163D42] dark:text-[#F4F7F7] truncate">
                     {portalTitle}
                   </h2>
-                  <span className="hidden sm:inline-block text-[11px] font-medium text-[#6D898A] dark:text-[#BFE5DF]/70 tabular-nums shrink-0">
+                  <span className="hidden sm:inline-block text-[11px] font-medium text-[#6D898A] dark:text-[#8E9B9D] tabular-nums shrink-0">
                     {currentPeriod}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 truncate">
+                <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] truncate">
                   {portalSubtitle}
                 </p>
               </div>
@@ -894,37 +901,37 @@ export function UnifiedPortalLayout({
               {branchDisplay && (
                 <div
                   title={branchDisplay}
-                  className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F1F6F4] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/15 text-xs max-w-[260px]"
+                  className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-xs max-w-[260px]"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
-                  <span className="font-semibold text-[#163D42] dark:text-[#E6F1EE] truncate">
+                  <Building2 className="w-3.5 h-3.5 text-[#147A77] dark:text-[#8E9B9D] shrink-0" />
+                  <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7] truncate">
                     {branchDisplay}
                   </span>
                 </div>
               )}
 
-              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-xl bg-[#F7FAF9] dark:bg-[#07383B] border border-[#E2EAE7] dark:border-[#BFE5DF]/15">
-                <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#178A86] border border-[#BFE5DF]/35 flex items-center justify-center font-bold text-white text-xs shrink-0">
+              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08]">
+                <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#178A86] border border-white/15 flex items-center justify-center font-bold text-white text-xs shrink-0">
                   {userInitials}
                 </div>
                 <div className="hidden sm:block min-w-0 max-w-[180px]">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-bold text-[#163D42] dark:text-white truncate">
+                    <p className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] truncate">
                       {user.fullName}
                     </p>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 ${
                         user.role === "SUPER_ADMIN"
-                          ? "bg-[#052F31] text-[#BFE5DF] border border-[#BFE5DF]/25"
+                          ? "hw-gold-badge"
                           : user.role === "ADMIN"
-                          ? "bg-[#E6F1EE] text-[#0C4A4E] border border-[#BFE5DF] dark:bg-[#0C4A4E] dark:text-[#BFE5DF] dark:border-[#BFE5DF]/25"
-                          : "bg-[#FBFBF8] text-[#147A77] border border-[#147A77]/25 dark:bg-[#147A77]/20 dark:text-[#BFE5DF] dark:border-[#BFE5DF]/20"
+                          ? "bg-white dark:bg-[#283336] text-[#0C4A4E] dark:text-[#F4F7F7] border border-[#E2EAE7] dark:border-white/[0.08]"
+                          : "bg-white dark:bg-[#283336] text-[#456A6D] dark:text-[#8E9B9D] border border-[#E2EAE7] dark:border-white/[0.08]"
                       }`}
                     >
                       {roleLabel}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#456A6D] dark:text-[#BFE5DF]/75 truncate">
+                  <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] truncate">
                     {user.jobTitle || branchDisplay}
                   </p>
                 </div>
@@ -937,7 +944,7 @@ export function UnifiedPortalLayout({
                 aria-label="الإعدادات والتفضيلات"
                 className="hw-pill-btn !px-3 !py-2 text-xs"
               >
-                <Settings className="w-4 h-4 text-[#0C4A4E] dark:text-[#BFE5DF]" />
+                <Settings className="w-4 h-4 text-[#2C2C2E] dark:text-white" />
                 <span className="hidden xl:inline">الإعدادات</span>
               </button>
 
@@ -946,7 +953,7 @@ export function UnifiedPortalLayout({
                 onClick={handleLogout}
                 title="تسجيل الخروج"
                 aria-label="تسجيل الخروج"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/50 transition-colors active:scale-[0.98] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#C8433E] dark:text-[#FF5A52] bg-[#FFF0E7]/70 dark:bg-[#FF5A52]/10 hover:bg-[#FFF0E7] dark:hover:bg-[#FF5A52]/18 border border-[#C8433E]/20 dark:border-[#FF5A52]/25 transition-colors active:scale-[0.98] cursor-pointer"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span className="hidden xl:inline">خروج</span>
@@ -959,18 +966,25 @@ export function UnifiedPortalLayout({
           <div className="px-4 md:px-8 pt-3">
             <div
               role="alert"
-              className="rounded-xl bg-[#FBFBF8] dark:bg-[#052F31] border border-[#C29B48]/45 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#163D42] dark:text-[#F1F6F4]"
+              className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#192022] border border-[#C29B48]/35 dark:border-[#D9B462]/30 shadow-none px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#163D42] dark:text-[#F4F7F7]"
             >
-              <div className="flex items-center gap-2 font-semibold">
-                <Clock className="w-4 h-4 text-[#C29B48] shrink-0" />
+              <span
+                className="hw-gold-accent-line absolute top-0 inset-x-0 rounded-none"
+                aria-hidden="true"
+              />
+              <div className="flex items-center gap-2.5 font-semibold">
+                <span className="hw-gold-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-[#C29B48] dark:text-[#D9B462]" />
+                  <span>تنبيه الجلسة</span>
+                </span>
                 <span>
-                  تنبيه أمني: سيتم تسجيل خروجك تلقائياً خلال دقيقتين بسبب عدم النشاط.
+                  سيتم تسجيل خروجك تلقائياً خلال دقيقتين بسبب عدم النشاط.
                 </span>
               </div>
               <button
                 type="button"
                 onClick={extendSession}
-                className="px-3.5 py-1.5 rounded-lg bg-[#0C4A4E] hover:bg-[#147A77] text-white font-bold transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#0C4A4E] hover:bg-[#093A3D] dark:bg-[#178A86] dark:hover:bg-[#147A77] text-white font-bold transition-colors cursor-pointer"
               >
                 الاستمرار في الجلسة
               </button>

@@ -30,6 +30,7 @@ import {
   CapsuleBarChart,
   type CapsuleBarItem,
 } from "@/components/motion";
+import { ServiceIconTile, HW_ICON_ROW } from "@/components/ui";
 
 export default function HospitalsDashboardPage() {
   const { user } = useAuth();
@@ -115,8 +116,8 @@ export default function HospitalsDashboardPage() {
       <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/20 text-[11px] font-bold text-[#BFE5DF] tabular-nums">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-[#E6F1EE] dark:text-[#F4F7F7] tabular-nums">
+              <span className="hw-gold-dot" />
               <span>السجلات الطبية والوقائع الحيوية • فترة التقرير: {reportingPeriod}</span>
             </div>
 
@@ -124,7 +125,7 @@ export default function HospitalsDashboardPage() {
               {user.branchName || "بوابة هيئة المستشفيات والمنشآت الصحية"}
             </h1>
 
-            <p className="text-xs md:text-sm text-[#BFE5DF]/85 leading-relaxed">
+            <p className="text-xs md:text-sm text-[#BFE5DF]/85 dark:text-[#8E9B9D] leading-relaxed">
               إدارة السجلات الطبية الإلكترونية، فرز الطوارئ، وتوثيق المواليد والوفيات.
             </p>
           </div>
@@ -137,15 +138,15 @@ export default function HospitalsDashboardPage() {
 
             <Link
               href="/hospitals/emergency"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-white text-xs font-bold backdrop-blur-md transition-all active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C8433E]/25 hover:bg-[#C8433E]/35 border border-[#FF5A52]/35 text-white text-xs font-bold transition-all active:scale-95"
             >
-              <AlertOctagon className="w-4 h-4 text-rose-300" />
+              <AlertOctagon className="w-4 h-4 text-[#FF5A52]" />
               <span>فرز طوارئ</span>
             </Link>
 
             <Link
               href="/hospitals/records"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold backdrop-blur-md transition-all active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-all active:scale-95"
             >
               <Search className="w-4 h-4 text-[#BFE5DF]" />
               <span>السجل الطبي</span>
@@ -154,7 +155,7 @@ export default function HospitalsDashboardPage() {
         </div>
 
         <div className="mt-6 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="flex items-center gap-2.5 text-[#BFE5DF] font-bold text-xs shrink-0">
+          <div className="flex items-center gap-2.5 text-[#E6F1EE] dark:text-[#F4F7F7] font-bold text-xs shrink-0">
             <div className="p-2 rounded-xl bg-white/10 border border-white/15">
               <Stethoscope className="w-4 h-4 text-[#BFE5DF]" />
             </div>
@@ -176,24 +177,24 @@ export default function HospitalsDashboardPage() {
                 }
               }}
               placeholder="أدخل الرقم الوطني للمريض (مثال: 01010000001)..."
-              className="w-full bg-white/10 border border-white/20 rounded-full pr-10 pl-4 py-2.5 text-xs text-white placeholder:text-[#BFE5DF]/65 focus:outline-none focus:ring-2 focus:ring-[#BFE5DF]/50 focus:bg-white/15 font-mono transition"
+              className="w-full bg-white/10 border border-white/20 rounded-xl pr-10 pl-4 py-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-[#178A86]/50 focus:bg-white/15 font-mono transition"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href={recordsHref}
-              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 backdrop-blur-md"
+              className="px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
             >
               <span>فتح السجل الطبي</span>
               <Eye className="w-3.5 h-3.5 text-[#BFE5DF]" />
             </Link>
             <Link
               href={emergencyHref}
-              className="px-4 py-2.5 bg-rose-500/25 hover:bg-rose-500/35 border border-rose-300/30 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 backdrop-blur-md"
+              className="px-4 py-2.5 bg-[#C8433E]/30 hover:bg-[#C8433E]/40 border border-[#FF5A52]/35 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
             >
               <span>إسعاف عاجل</span>
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-300" />
+              <AlertTriangle className="w-3.5 h-3.5 text-[#FF5A52]" />
             </Link>
           </div>
         </div>
@@ -203,16 +204,20 @@ export default function HospitalsDashboardPage() {
         <StaggerItem className="sm:col-span-3 lg:col-span-2">
           <BentoCard
             interactive
-            className="rounded-xl border border-[#147A77]/30 dark:border-[#BFE5DF]/25 shadow-none p-5 md:p-6 h-full flex flex-col justify-between"
+            className="rounded-xl p-5 md:p-6 h-full flex flex-col justify-between overflow-hidden"
           >
             <div>
+              <span className="hw-gold-accent-line mb-3" />
               <div className="flex items-center justify-between gap-2 mb-2">
-                <h3 className="text-xs font-bold text-[#456A6D] dark:text-[#BFE5DF]/85">
+                <h3 className="text-xs font-bold text-[#456A6D] dark:text-[#8E9B9D]">
                   الأحداث الحيوية المسجلة
                 </h3>
-                <span className="hw-coral-chip">الوقائع الحيوية</span>
+                <span className="hw-gold-badge">
+                  <span className="hw-gold-dot" />
+                  <span>الوقائع الحيوية</span>
+                </span>
               </div>
-              <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-white font-numbers tabular-nums">
+              <div className="text-3xl md:text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] font-numbers tabular-nums">
                 {loading ? (
                   <Loader2 className="w-6 h-6 animate-spin text-[#147A77]" />
                 ) : metricsUnavailable ? (
@@ -222,16 +227,16 @@ export default function HospitalsDashboardPage() {
                 )}
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 flex justify-between text-xs text-[#6D898A] dark:text-[#93B4B1]">
+            <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex justify-between text-xs text-[#6D898A] dark:text-[#8E8F90]">
               <span>
                 مواليد:{" "}
-                <strong className="text-[#0C4A4E] dark:text-[#BFE5DF] font-mono tabular-nums">
+                <strong className="text-[#0C4A4E] dark:text-[#F4F7F7] font-mono tabular-nums">
                   {metrics?.monthlyBirthsCount ?? "—"}
                 </strong>
               </span>
               <span>
                 وفيات:{" "}
-                <strong className="text-rose-600 dark:text-rose-400 font-mono tabular-nums">
+                <strong className="text-[#C8433E] dark:text-[#FF5A52] font-mono tabular-nums">
                   {metrics?.monthlyDeathsCount ?? "—"}
                 </strong>
               </span>
@@ -242,13 +247,13 @@ export default function HospitalsDashboardPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 md:p-5 h-full flex flex-col justify-between"
           >
             <div>
-              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2">
+              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D] mb-2">
                 الكادر الطبي النشط
               </h3>
-              <div className="text-2xl font-bold text-[#163D42] dark:text-white font-numbers tabular-nums">
+              <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] font-numbers tabular-nums">
                 {loading ? (
                   <Loader2 className="w-5 h-5 animate-spin text-[#147A77]" />
                 ) : metricsUnavailable ? (
@@ -258,10 +263,10 @@ export default function HospitalsDashboardPage() {
                 )}
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 text-xs text-[#6D898A] dark:text-[#93B4B1]">
+            <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 text-xs text-[#6D898A] dark:text-[#8E8F90]">
               <span>
                 الإجمالي:{" "}
-                <strong className="text-[#0C4A4E] dark:text-[#BFE5DF] font-mono tabular-nums">
+                <strong className="text-[#0C4A4E] dark:text-[#F4F7F7] font-mono tabular-nums">
                   {metrics?.totalAuthorizedStaff ?? (staffLoading ? "—" : staffList.length)}
                 </strong>
               </span>
@@ -272,13 +277,13 @@ export default function HospitalsDashboardPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 md:p-5 h-full flex flex-col justify-between"
           >
             <div>
-              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2">
+              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D] mb-2">
                 سجلات الوصول
               </h3>
-              <div className="text-2xl font-bold text-[#163D42] dark:text-white font-numbers tabular-nums">
+              <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] font-numbers tabular-nums">
                 {loading ? (
                   <Loader2 className="w-5 h-5 animate-spin text-[#147A77]" />
                 ) : metricsUnavailable ? (
@@ -288,7 +293,7 @@ export default function HospitalsDashboardPage() {
                 )}
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 text-xs text-[#6D898A] dark:text-[#93B4B1]">
+            <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 text-xs text-[#6D898A] dark:text-[#8E8F90]">
               <span>عمليات الوصول المسجلة</span>
             </div>
           </BentoCard>
@@ -297,13 +302,13 @@ export default function HospitalsDashboardPage() {
         <StaggerItem>
           <BentoCard
             interactive
-            className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 md:p-5 h-full flex flex-col justify-between"
+            className="rounded-xl p-4 md:p-5 h-full flex flex-col justify-between"
           >
             <div>
-              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#BFE5DF]/80 mb-2">
+              <h3 className="text-xs font-semibold text-[#456A6D] dark:text-[#8E9B9D] mb-2">
                 المرضى المنومون
               </h3>
-              <div className="text-2xl font-bold text-[#163D42] dark:text-white font-numbers tabular-nums">
+              <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] font-numbers tabular-nums">
                 {loading ? (
                   <Loader2 className="w-5 h-5 animate-spin text-[#147A77]" />
                 ) : metricsUnavailable ? (
@@ -313,7 +318,7 @@ export default function HospitalsDashboardPage() {
                 )}
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 text-xs text-[#6D898A] dark:text-[#93B4B1] tabular-nums">
+            <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 text-xs text-[#6D898A] dark:text-[#8E8F90] tabular-nums">
               <span>
                 {metrics
                   ? `العناية المركزة: ${metrics.icuOccupancyPercentage ?? "—"}%`
@@ -325,20 +330,19 @@ export default function HospitalsDashboardPage() {
       </StaggerGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <BentoCard className="lg:col-span-5 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 flex flex-col justify-between">
+        <BentoCard className="lg:col-span-5 rounded-xl p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-start justify-between gap-3 mb-2">
-              <div>
-                <span className="hw-coral-chip mb-2">
-                  <Activity className="w-3 h-3" />
-                  مؤشرات الأداء الحيوي
-                </span>
-                <h2 className="text-base font-extrabold text-[#163D42] dark:text-white">
-                  تحليل النشاط السريري والوقائع
-                </h2>
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5">
-                  توزيع الأحداث الحيوية، الكوادر، والتدقيق الطبي
-                </p>
+              <div className="flex items-start gap-3">
+                <ServiceIconTile icon={Activity} tone="teal" size="sm" />
+                <div>
+                  <h2 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
+                    تحليل النشاط السريري والوقائع
+                  </h2>
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                    توزيع الأحداث الحيوية، الكوادر، والتدقيق الطبي
+                  </p>
+                </div>
               </div>
               <Link
                 href="/hospitals/reports"
@@ -360,7 +364,7 @@ export default function HospitalsDashboardPage() {
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 flex items-center justify-between text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+          <div className="mt-4 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between text-[11px] text-[#6D898A] dark:text-[#8E8F90]">
             <span>
               {metricsUnavailable
                 ? "تُعرض بيانات الكادر النشط المتوفرة حالياً"
@@ -369,22 +373,24 @@ export default function HospitalsDashboardPage() {
           </div>
         </BentoCard>
 
-        <BentoCard className="lg:col-span-7 rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 flex flex-col justify-between">
+        <BentoCard className="lg:col-span-7 rounded-xl p-6 flex flex-col justify-between">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div>
-                <h2 className="text-base font-extrabold text-[#163D42] dark:text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  سجل رقابة وتدقيق الوصول الطبي الموحد
-                </h2>
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5">
-                  توثيق عمليات الاطلاع على سجلات المرضى والوصول الإسعافي
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+              <div className="flex items-center gap-3">
+                <ServiceIconTile icon={ShieldCheck} tone="success" size="sm" />
+                <div>
+                  <h2 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
+                    سجل رقابة وتدقيق الوصول الطبي الموحد
+                  </h2>
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                    توثيق عمليات الاطلاع على سجلات المرضى والوصول الإسعافي
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[11px] font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-[#A8E2C7] dark:border-[#20C373]/28 text-[11px] font-bold">
+                  <span className="w-2 h-2 rounded-full bg-[#126B58] dark:bg-[#20C373] animate-ping" />
                   <span>مراقبة نشطة</span>
                 </span>
               </div>
@@ -393,42 +399,38 @@ export default function HospitalsDashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
               <Link
                 href="/hospitals/emergency"
-                className="hw-glass-subtle hw-interactive p-3.5 rounded-lg flex items-center justify-between gap-3 group"
+                className="hw-glass-subtle hw-interactive p-3.5 rounded-xl flex items-center justify-between gap-3 group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/20 flex items-center justify-center shrink-0">
-                    <AlertOctagon className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={AlertOctagon} tone="danger" size="sm" />
                   <div>
-                    <div className="text-xs font-extrabold text-[#163D42] dark:text-white">
+                    <div className="text-xs font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                       وحدة الفرز الإسعافي
                     </div>
-                    <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                    <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       فصائل الدم والحساسيات المنقذة للحياة
                     </div>
                   </div>
                 </div>
-                <ArrowUpLeft className="w-4 h-4 text-[#6D898A] group-hover:text-[#0C4A4E] dark:group-hover:text-[#BFE5DF] transition-colors" />
+                <ArrowUpLeft className="w-4 h-4 text-[#8E8F90] group-hover:text-[#0C4A4E] dark:group-hover:text-white transition-colors" />
               </Link>
 
               <Link
                 href="/hospitals/records"
-                className="hw-glass-subtle hw-interactive p-3.5 rounded-lg flex items-center justify-between gap-3 group"
+                className="hw-glass-subtle hw-interactive p-3.5 rounded-xl flex items-center justify-between gap-3 group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#0C4A4E]/10 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 flex items-center justify-center shrink-0">
-                    <Activity className="w-5 h-5" />
-                  </div>
+                  <ServiceIconTile icon={Activity} tone="teal" size="sm" />
                   <div>
-                    <div className="text-xs font-extrabold text-[#163D42] dark:text-white">
+                    <div className="text-xs font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                       السجلات الصحية الإلكترونية
                     </div>
-                    <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                    <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                       التشخيصات، العمليات، والأمراض المزمنة
                     </div>
                   </div>
                 </div>
-                <ArrowUpLeft className="w-4 h-4 text-[#6D898A] group-hover:text-[#0C4A4E] dark:group-hover:text-[#BFE5DF] transition-colors" />
+                <ArrowUpLeft className="w-4 h-4 text-[#8E8F90] group-hover:text-[#0C4A4E] dark:group-hover:text-white transition-colors" />
               </Link>
             </div>
 
@@ -437,27 +439,27 @@ export default function HospitalsDashboardPage() {
                 metrics!.recentAccessLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="hw-glass-subtle p-3.5 rounded-lg hover:border-[#147A77]/35 dark:hover:border-[#BFE5DF]/30 transition-all text-xs"
+                    className="hw-glass-subtle p-3.5 rounded-xl hover:border-[#147A77]/35 dark:hover:border-white/[0.16] transition-all text-xs"
                   >
                     <div className="flex justify-between items-start mb-1">
-                      <span className="font-bold text-[#163D42] dark:text-white">
+                      <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         {log.doctorName}
                       </span>
                       <span
-                        className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] font-mono tabular-nums"
+                        className="text-[11px] text-[#8E8F90] font-mono tabular-nums"
                         dir="ltr"
                       >
                         {formatDateTime(log.timestamp)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <div className="flex items-center justify-between text-[#456A6D] dark:text-[#8E9B9D]">
                       <span>
                         الإجراء:{" "}
-                        <strong className="text-[#163D42] dark:text-white">{log.action}</strong>
+                        <strong className="text-[#163D42] dark:text-[#F4F7F7]">{log.action}</strong>
                       </span>
                       <Link
                         href={`/hospitals/records?nid=${log.patientId}`}
-                        className="text-[11px] font-mono font-bold text-[#0C4A4E] dark:text-[#BFE5DF] hover:underline"
+                        className="text-[11px] font-mono font-bold text-[#0C4A4E] dark:text-[#178A86] hover:underline"
                       >
                         {log.patientName} &larr;
                       </Link>
@@ -465,9 +467,9 @@ export default function HospitalsDashboardPage() {
                   </div>
                 ))
               ) : (
-                <div className="hw-glass-subtle p-6 rounded-lg text-center text-xs text-[#6D898A] dark:text-[#93B4B1]">
-                  <ShieldCheck className="w-7 h-7 mx-auto mb-2 text-[#147A77] dark:text-[#BFE5DF]/70" />
-                  <p className="font-semibold text-[#163D42] dark:text-white/90">
+                <div className="hw-glass-subtle p-6 rounded-xl text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
+                  <ShieldCheck className="w-7 h-7 mx-auto mb-2 text-[#8E8F90]" />
+                  <p className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                     {metricsUnavailable
                       ? "سجلات تدقيق الوصول غير متاحة حالياً"
                       : "لا توجد عمليات وصول مسجلة حالياً"}
@@ -479,16 +481,18 @@ export default function HospitalsDashboardPage() {
         </BentoCard>
       </div>
 
-      <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none overflow-hidden">
-        <div className="p-5 md:p-6 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12 flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <h2 className="font-extrabold text-base text-[#163D42] dark:text-white flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-              دليل موظفي وأطباء المستشفى
-            </h2>
-            <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 mt-0.5">
-              الصلاحيات والوصول للسجل الطبي للمرضى
-            </p>
+      <BentoCard className="rounded-xl overflow-hidden">
+        <div className="p-5 md:p-6 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex flex-wrap justify-between items-center gap-3">
+          <div className="flex items-center gap-3">
+            <ServiceIconTile icon={UserCheck} tone="teal" size="sm" />
+            <div>
+              <h2 className="font-extrabold text-base text-[#163D42] dark:text-[#F4F7F7]">
+                دليل موظفي وأطباء المستشفى
+              </h2>
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
+                الصلاحيات والوصول للسجل الطبي للمرضى
+              </p>
+            </div>
           </div>
           <Link href="/hospitals/employees" className="hw-pill-btn text-xs">
             <span>إدارة الكادر الكامل</span>
@@ -500,13 +504,13 @@ export default function HospitalsDashboardPage() {
           {staffLoading ? (
             <div className="flex justify-center items-center py-12">
               <Loader2 className="w-6 h-6 animate-spin text-[#147A77]" />
-              <span className="mr-2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/75">
+              <span className="mr-2 text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                 جاري تحميل كادر المستشفى...
               </span>
             </div>
           ) : staffList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-[#6D898A] dark:text-[#93B4B1] text-xs gap-2.5">
-              <UserCheck className="w-8 h-8 opacity-50" />
+            <div className="flex flex-col items-center justify-center py-12 text-[#6D898A] dark:text-[#8E9B9D] text-xs gap-2.5">
+              <UserCheck className="w-8 h-8 text-[#8E8F90]" />
               <p>لا يوجد موظفون نشطون في الفرع حالياً</p>
               <Link href="/hospitals/employees" className="hw-coral-btn text-xs py-2 px-4">
                 إضافة موظف جديد
@@ -524,47 +528,47 @@ export default function HospitalsDashboardPage() {
                     <th className="py-3.5 px-5">الحالة</th>
                   </tr>
                 </thead>
-                <tbody className="text-[#163D42] dark:text-[#F1F6F4]">
+                <tbody className="text-[#163D42] dark:text-[#F4F7F7]">
                   {staffList.map((emp) => (
                     <tr key={emp.id}>
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-[#0C4A4E] text-white flex items-center justify-center font-bold text-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#0C4A4E] dark:bg-[#212A2D] border border-transparent dark:border-white/[0.08] text-white flex items-center justify-center font-bold text-xs">
                             {emp.fullName.slice(0, 1)}
                           </div>
                           <div>
-                            <div className="font-bold text-[#163D42] dark:text-white">
+                            <div className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                               {emp.fullName}
                             </div>
-                            <div className="text-[10px] text-[#6D898A] dark:text-[#93B4B1] font-mono">
+                            <div className="text-[10px] text-[#8E8F90] font-mono">
                               {emp.email || "—"}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-5 font-mono tabular-nums font-semibold text-[#456A6D] dark:text-[#BFE5DF]">
+                      <td className="py-3.5 px-5 font-mono tabular-nums font-semibold text-[#456A6D] dark:text-[#F4F7F7]">
                         {emp.employeeNumber || "—"}
                       </td>
                       <td className="py-3.5 px-5">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0C4A4E]/8 dark:bg-[#BFE5DF]/10 text-[#0C4A4E] dark:text-[#BFE5DF] border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 font-semibold text-[11px]">
-                          <Stethoscope className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] text-[#0C4A4E] dark:text-[#F4F7F7] border border-[#E2EAE7] dark:border-white/[0.08] font-semibold text-[11px]">
+                          <Stethoscope className={`w-3 h-3 text-[#147A77] ${HW_ICON_ROW}`} />
                           {emp.roleLabel || "موظف"}
                         </span>
                       </td>
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/85 text-[11px]">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-[#456A6D] dark:text-[#8E9B9D] text-[11px]">
                         {emp.nationalNumber}
                       </td>
                       <td className="py-3.5 px-5">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold text-[11px] border ${
                             emp.isActive
-                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
-                              : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25"
+                              ? "bg-[#E5F7EE] dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border-[#A8E2C7] dark:border-[#20C373]/28"
+                              : "bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border-[#F5C2BF] dark:border-[#FF5A52]/28"
                           }`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
-                              emp.isActive ? "bg-emerald-500" : "bg-rose-500"
+                              emp.isActive ? "bg-[#126B58] dark:bg-[#20C373]" : "bg-[#C8433E] dark:bg-[#FF5A52]"
                             }`}
                           />
                           {emp.isActive ? "نشط بالخدمة" : "معطّل"}

@@ -46,6 +46,7 @@ import {
 } from "@/types/civilRegistry";
 import { CreateRequestModal } from "@/components/shared/CreateRequestModal";
 import { DateInput } from "@/components/ui/date-input";
+import { ServiceIconTile } from "@/components/ui";
 import { useNotification } from "@/context/NotificationContext";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import {
@@ -719,23 +720,29 @@ export function UnifiedServiceRequestsView({
     selectedParsed.attachments.length === 0 ||
     selectedParsed.attachments.every((a) => verifiedAttachmentIds[a.id]);
 
+  const isAdvancedActive =
+    showAdvancedFilters || branchFilter !== "all" || Boolean(dateFrom) || Boolean(dateTo);
+
   return (
     <div className="space-y-6 pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-[#0F2F33] dark:text-white tracking-tight flex items-center gap-2.5">
-            <FileCheck2 className="w-6 h-6 text-[#0C4A4E] dark:text-teal-300 shrink-0" />
+          <h1 className="text-2xl md:text-3xl font-black text-[#163D42] dark:text-[#F4F7F7] tracking-tight flex items-center gap-3">
+            <span className="relative shrink-0">
+              <ServiceIconTile icon={FileCheck2} tone="teal" size="md" />
+              <span className="hw-gold-dot absolute -top-0.5 -right-0.5" />
+            </span>
             <span>{title || defaultTitle}</span>
           </h1>
-          <p className="text-xs md:text-sm text-[#4A6B6F] dark:text-[#8FB0AA] mt-1.5">
+          <p className="text-xs md:text-sm text-[#456A6D] dark:text-[#8E9B9D] mt-1.5">
             {subtitle || defaultSubtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {autoRefresh.enabled && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40 tabular-nums">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 dark:bg-[#20C373]/12 text-[#126B58] dark:text-[#20C373] border border-emerald-200/80 dark:border-[#20C373]/25 tabular-nums">
+              <span className="w-2 h-2 rounded-full bg-[#126B58] dark:bg-[#20C373] animate-pulse" />
               <span>تحديث تلقائي ({autoRefresh.intervalSec}ث)</span>
             </span>
           )}
@@ -746,7 +753,7 @@ export function UnifiedServiceRequestsView({
             disabled={refreshing || loading}
             className="hw-pill-btn !px-4 !py-2.5 text-xs font-bold flex items-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 text-[#2C2C2E] dark:text-white ${refreshing ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </button>
 
@@ -766,12 +773,14 @@ export function UnifiedServiceRequestsView({
           <BentoCard
             variant="hero"
             onClick={() => setStatusFilter("all")}
-            className={`h-full p-5 cursor-pointer flex flex-col justify-between transition-colors ${
-              statusFilter === "all" ? "ring-2 ring-[#147A77] dark:ring-[#BFE5DF]" : ""
+            className={`relative overflow-hidden h-full p-5 cursor-pointer flex flex-col justify-between transition-colors ${
+              statusFilter === "all" ? "ring-1 ring-[#C29B48]/70 dark:ring-[#D9B462]/70" : ""
             }`}
           >
-            <div className="text-xs font-bold text-[#BFE5DF]">
-              إجمالي الطلبات
+            <span className="hw-gold-accent-line absolute top-0 inset-x-0 rounded-none" />
+            <div className="text-xs font-bold text-[#BFE5DF] flex items-center justify-between gap-2">
+              <span>إجمالي الطلبات</span>
+              <span className="hw-gold-dot shrink-0" />
             </div>
             <div className="text-4xl font-black text-white mt-2 font-mono tabular-nums tracking-tight">
               <AnimatedCounter value={statusCounts.all} />
@@ -782,14 +791,17 @@ export function UnifiedServiceRequestsView({
         <StaggerItem>
           <BentoCard
             onClick={() => setStatusFilter("Pending")}
-            className={`h-full p-4 cursor-pointer transition-colors ${
-              statusFilter === "Pending" ? "ring-2 ring-amber-500" : ""
+            className={`relative overflow-hidden h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "Pending"
+                ? "ring-1 ring-[#C29B48]/70 dark:ring-[#D9B462]/70 border-[#C29B48]/50 dark:border-[#D9B462]/50"
+                : ""
             }`}
           >
-            <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-              قيد الانتظار
+            <div className="text-[11px] font-bold text-[#9A762D] dark:text-[#D9B462] flex items-center justify-between gap-1.5">
+              <span>قيد الانتظار</span>
+              <span className="hw-gold-dot shrink-0" />
             </div>
-            <div className="text-2xl font-black text-amber-800 dark:text-amber-200 mt-1.5 font-mono tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-1.5 font-mono tabular-nums">
               <AnimatedCounter value={statusCounts.Pending} />
             </div>
           </BentoCard>
@@ -798,14 +810,17 @@ export function UnifiedServiceRequestsView({
         <StaggerItem>
           <BentoCard
             onClick={() => setStatusFilter("UnderReview")}
-            className={`h-full p-4 cursor-pointer transition-colors ${
-              statusFilter === "UnderReview" ? "ring-2 ring-sky-500" : ""
+            className={`relative overflow-hidden h-full p-4 cursor-pointer transition-colors ${
+              statusFilter === "UnderReview"
+                ? "ring-1 ring-[#C29B48]/65 dark:ring-[#D9B462]/65 border-[#C29B48]/50 dark:border-[#D9B462]/50"
+                : ""
             }`}
           >
-            <div className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-              قيد المراجعة
+            <div className="text-[11px] font-bold text-[#437CA4] dark:text-[#60A5FA] flex items-center justify-between gap-1.5">
+              <span>قيد المراجعة</span>
+              {statusFilter === "UnderReview" && <span className="hw-gold-dot shrink-0" />}
             </div>
-            <div className="text-2xl font-black text-sky-800 dark:text-sky-200 mt-1.5 font-mono tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-1.5 font-mono tabular-nums">
               <AnimatedCounter value={statusCounts.UnderReview} />
             </div>
           </BentoCard>
@@ -815,13 +830,15 @@ export function UnifiedServiceRequestsView({
           <BentoCard
             onClick={() => setStatusFilter("Approved")}
             className={`h-full p-4 cursor-pointer transition-colors ${
-              statusFilter === "Approved" ? "ring-2 ring-blue-500" : ""
+              statusFilter === "Approved"
+                ? "ring-1 ring-[#147A77]/70 dark:ring-[#178A86]/70 border-[#147A77]/50 dark:border-[#178A86]/50"
+                : ""
             }`}
           >
-            <div className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+            <div className="text-[11px] font-bold text-[#147A77] dark:text-[#4DB6AC]">
               تم الاعتماد
             </div>
-            <div className="text-2xl font-black text-blue-800 dark:text-blue-200 mt-1.5 font-mono tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-1.5 font-mono tabular-nums">
               <AnimatedCounter value={statusCounts.Approved} />
             </div>
           </BentoCard>
@@ -831,13 +848,15 @@ export function UnifiedServiceRequestsView({
           <BentoCard
             onClick={() => setStatusFilter("Issued")}
             className={`h-full p-4 cursor-pointer transition-colors ${
-              statusFilter === "Issued" ? "ring-2 ring-emerald-500" : ""
+              statusFilter === "Issued"
+                ? "ring-1 ring-[#126B58]/70 dark:ring-[#20C373]/70 border-[#126B58]/50 dark:border-[#20C373]/50"
+                : ""
             }`}
           >
-            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="text-[11px] font-bold text-[#126B58] dark:text-[#20C373]">
               تم الإصدار
             </div>
-            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1.5 font-mono tabular-nums">
+            <div className="text-2xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-1.5 font-mono tabular-nums">
               <AnimatedCounter value={statusCounts.Issued} />
             </div>
           </BentoCard>
@@ -845,7 +864,7 @@ export function UnifiedServiceRequestsView({
       </StaggerGrid>
 
       <BentoCard className="relative z-20 p-4 md:p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/10 pb-3.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 pb-3.5">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.key;
             const count = statusCounts[tab.key];
@@ -853,19 +872,16 @@ export function UnifiedServiceRequestsView({
               <button
                 key={tab.key}
                 type="button"
+                data-active={active}
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
-                  active
-                    ? "bg-[#0C4A4E] text-white"
-                    : "bg-[#F3F7F6] dark:bg-[#05292B] text-[#355A5E] dark:text-[#A9C9C4] hover:bg-[#E7EEEB] dark:hover:bg-[#0B3B3E]"
-                }`}
+                className="hw-pill-btn !px-3.5 !py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{tab.label}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
                     active
                       ? "bg-white/20 text-white"
-                      : "bg-white dark:bg-[#031F21] text-[#0F2F33] dark:text-teal-200"
+                      : "bg-[#F0F5F4] dark:bg-[#212A2D] text-[#163D42] dark:text-[#F4F7F7]"
                   }`}
                 >
                   {count}
@@ -877,23 +893,23 @@ export function UnifiedServiceRequestsView({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-[#6B8C90] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#2C2C2E] dark:text-white absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="بحث برقم الطلب أو الاسم أو الرقم الوطني..."
-              className="w-full pr-10 pl-4 py-2.5 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+              className="w-full hw-filter-input pr-10 pl-4 py-2.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-xs text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#147A77]"
             />
           </div>
 
           <div className="md:col-span-3">
             <div className="relative">
-              <Layers className="w-3.5 h-3.5 text-[#6B8C90] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Layers className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={serviceTypeFilter}
                 onChange={(e) => setServiceTypeFilter(e.target.value)}
-                className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+                className="w-full hw-filter-input pr-9 pl-3 py-2.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-xs text-[#163D42] dark:text-[#F4F7F7] focus:outline-none focus:border-[#147A77]"
               >
                 <option value="all">جميع أنواع الخدمات</option>
                 {serviceTypeOptions.map((st) => (
@@ -907,11 +923,11 @@ export function UnifiedServiceRequestsView({
 
           <div className="md:col-span-2">
             <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#6B8C90] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as "newest" | "oldest")}
-                className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+                className="w-full hw-filter-input pr-9 pl-3 py-2.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-xs text-[#163D42] dark:text-[#F4F7F7] focus:outline-none focus:border-[#147A77]"
               >
                 <option value="newest">الأحدث أولاً</option>
                 <option value="oldest">الأقدم أولاً</option>
@@ -922,14 +938,11 @@ export function UnifiedServiceRequestsView({
           <div className="md:col-span-2 flex items-center justify-end gap-2">
             <button
               type="button"
+              data-active={isAdvancedActive}
               onClick={() => setShowAdvancedFilters((prev) => !prev)}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                showAdvancedFilters || branchFilter !== "all" || dateFrom || dateTo
-                  ? "bg-[#0C4A4E]/10 dark:bg-teal-500/15 border-[#0C4A4E]/30 text-[#0C4A4E] dark:text-teal-300"
-                  : "bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-[#355A5E] dark:text-[#A9C9C4]"
-              }`}
+              className="hw-pill-btn w-full !py-2.5 !px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Filter className="w-3.5 h-3.5" />
+              <Filter className={`w-3.5 h-3.5 ${isAdvancedActive ? "text-white" : "text-[#2C2C2E] dark:text-white"}`} />
               <span>فلاتر متقدمة</span>
             </button>
           </div>
@@ -944,17 +957,17 @@ export function UnifiedServiceRequestsView({
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
               className="overflow-visible"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1">
+                  <label className="block text-[11px] font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-1">
                     الفرع / الموقع
                   </label>
                   <div className="relative">
-                    <Building2 className="w-3.5 h-3.5 text-[#6B8C90] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Building2 className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       value={branchFilter}
                       onChange={(e) => setBranchFilter(e.target.value)}
-                      className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+                      className="w-full hw-filter-input pr-9 pl-3 py-2 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-xs text-[#163D42] dark:text-[#F4F7F7] focus:outline-none focus:border-[#147A77]"
                     >
                       <option value="all">جميع الفروع</option>
                       {branchOptions.map((b) => (
@@ -969,7 +982,7 @@ export function UnifiedServiceRequestsView({
                 <div>
                   <label
                     htmlFor="requests-date-from-day"
-                    className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1"
+                    className="block text-[11px] font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-1"
                   >
                     من تاريخ
                   </label>
@@ -978,14 +991,14 @@ export function UnifiedServiceRequestsView({
                     value={dateFrom}
                     onChange={setDateFrom}
                     aria-label="من تاريخ"
-                    inputClassName="rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 py-1 text-xs"
+                    inputClassName="hw-filter-input rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] py-1 text-xs"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="requests-date-to-day"
-                    className="block text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA] mb-1"
+                    className="block text-[11px] font-bold text-[#456A6D] dark:text-[#8E9B9D] mb-1"
                   >
                     إلى تاريخ
                   </label>
@@ -994,7 +1007,7 @@ export function UnifiedServiceRequestsView({
                     value={dateTo}
                     onChange={setDateTo}
                     aria-label="إلى تاريخ"
-                    inputClassName="rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15 py-1 text-xs"
+                    inputClassName="hw-filter-input rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08] py-1 text-xs"
                   />
                 </div>
 
@@ -1004,9 +1017,9 @@ export function UnifiedServiceRequestsView({
                       type="button"
                       onClick={resetFilters}
                       title="إعادة ضبط الفلاتر"
-                      className="py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+                      className="hw-pill-btn !px-3.5 !py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                       <span>مسح الفلاتر</span>
                     </button>
                   </div>
@@ -1016,18 +1029,18 @@ export function UnifiedServiceRequestsView({
           )}
         </AnimatePresence>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#456A6D] dark:text-[#8E9B9D]">
           <span>
-            عرض <strong className="font-mono tabular-nums text-[#0F2F33] dark:text-white">{filteredRequests.length}</strong>{" "}
-            من أصل <strong className="font-mono tabular-nums text-[#0F2F33] dark:text-white">{requests.length}</strong> طلب
+            عرض <strong className="font-mono tabular-nums text-[#163D42] dark:text-[#F4F7F7]">{filteredRequests.length}</strong>{" "}
+            من أصل <strong className="font-mono tabular-nums text-[#163D42] dark:text-[#F4F7F7]">{requests.length}</strong> طلب
           </span>
           {activeFiltersCount > 0 && !showAdvancedFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+              className="hw-pill-btn !px-3 !py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
               <span>إعادة ضبط الفلاتر ({activeFiltersCount})</span>
             </button>
           )}
@@ -1036,25 +1049,26 @@ export function UnifiedServiceRequestsView({
 
       <BentoCard className="overflow-hidden">
         {loading ? (
-          <div className="p-16 flex flex-col items-center justify-center gap-3 text-[#4A6B6F] dark:text-[#8FB0AA]">
-            <RefreshCw className="w-7 h-7 animate-spin text-[#0C4A4E] dark:text-teal-400" />
+          <div className="p-16 flex flex-col items-center justify-center gap-3 text-[#456A6D] dark:text-[#8E9B9D]">
+            <RefreshCw className="w-7 h-7 animate-spin text-[#147A77] dark:text-[#178A86]" />
             <p className="text-sm font-bold">جاري تحميل طلبات الخدمة...</p>
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="w-14 h-14 rounded-xl bg-[#F3F7F6] dark:bg-[#05292B] flex items-center justify-center text-[#6B8C90]">
+            <div className="w-14 h-14 rounded-2xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] flex items-center justify-center text-[#2C2C2E] dark:text-[#8E8F90]">
               <FileText className="w-7 h-7" />
             </div>
-            <h3 className="text-base font-bold text-[#0F2F33] dark:text-white">
+            <h3 className="text-base font-bold text-[#163D42] dark:text-[#F4F7F7]">
               لا توجد طلبات مطابقة للبحث
             </h3>
             {activeFiltersCount > 0 && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="hw-pill-btn !px-4 !py-2 text-xs font-bold mt-2 cursor-pointer"
+                className="hw-pill-btn !px-4 !py-2 text-xs font-bold mt-2 flex items-center gap-1.5 cursor-pointer"
               >
-                إعادة ضبط الفلاتر
+                <RotateCcw className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
+                <span>إعادة ضبط الفلاتر</span>
               </button>
             )}
           </div>
@@ -1062,7 +1076,7 @@ export function UnifiedServiceRequestsView({
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse">
               <thead>
-                <tr className="bg-[#F7FAFA] dark:bg-[#031F21] border-b border-[#E7EEEB] dark:border-[#BFE5DF]/10 text-[11px] font-bold text-[#4A6B6F] dark:text-[#8FB0AA]">
+                <tr className="bg-[#F0F5F4] dark:bg-[#212A2D] border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 text-[11px] font-bold text-[#456A6D] dark:text-[#8E9B9D]">
                   <th className="py-3.5 px-4">رقم الطلب</th>
                   <th className="py-3.5 px-4">المواطن</th>
                   <th className="py-3.5 px-4">نوع الخدمة</th>
@@ -1072,7 +1086,7 @@ export function UnifiedServiceRequestsView({
                   <th className="py-3.5 px-4 text-center">الإجراء</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EEEB] dark:divide-[#BFE5DF]/10 text-xs">
+              <tbody className="divide-y divide-[#EAEAEA]/70 dark:divide-[#8E8F90]/12 text-xs">
                 {filteredRequests.map((req) => {
                   const parsed = parsedById.get(req.id);
                   const statusStyle =
@@ -1083,10 +1097,10 @@ export function UnifiedServiceRequestsView({
                     <tr
                       key={req.id}
                       onClick={() => handleOpenReview(req)}
-                      className="hover:bg-[#F7FAFA]/80 dark:hover:bg-[#05292B]/60 transition-colors cursor-pointer"
+                      className="hover:bg-[#F0F5F4]/80 dark:hover:bg-[#283336]/60 transition-colors cursor-pointer"
                     >
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono tabular-nums font-bold text-[#0F2F33] dark:text-white">
+                        <span className="font-mono tabular-nums font-bold text-[#163D42] dark:text-[#F4F7F7]">
                           {req.requestNumber}
                         </span>
                       </td>
@@ -1097,26 +1111,26 @@ export function UnifiedServiceRequestsView({
                             <img
                               src={parsed.photoUrl}
                               alt={req.personFullName}
-                              className="w-8 h-8 rounded-full object-cover border border-[#DCE7E5] shrink-0"
+                              className="w-8 h-8 rounded-full object-cover border border-[#E2EAE7] dark:border-white/[0.08] shrink-0"
                             />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-[#0C4A4E]/10 dark:bg-teal-500/15 text-[#0C4A4E] dark:text-teal-300 flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] text-[#147A77] dark:text-white flex items-center justify-center shrink-0">
                               <User className="w-4 h-4" />
                             </div>
                           )}
                           <div>
-                            <div className="font-bold text-[#0F2F33] dark:text-white flex items-center gap-1.5">
+                            <div className="font-bold text-[#163D42] dark:text-[#F4F7F7] flex items-center gap-1.5">
                               <span>{req.personFullName}</span>
                               {parsed?.citizenNote && (
                                 <span
                                   title="يحتوي على ملاحظة من المواطن"
-                                  className="inline-flex items-center text-amber-600 dark:text-amber-400"
+                                  className="inline-flex items-center text-[#C29B48] dark:text-white"
                                 >
                                   <MessageSquare className="w-3.5 h-3.5" />
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#6B8C90] font-mono tabular-nums">
+                            <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] font-mono tabular-nums">
                               {req.nationalNumber}
                             </div>
                           </div>
@@ -1124,16 +1138,16 @@ export function UnifiedServiceRequestsView({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="font-semibold text-[#163D42] dark:text-[#D5ECE8]">
+                        <span className="font-semibold text-[#163D42] dark:text-[#F4F7F7]">
                           {req.serviceTypeName}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#4A6B6F] dark:text-[#8FB0AA]">
+                      <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                         {req.branchName}
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#4A6B6F] dark:text-[#8FB0AA] whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#6D898A] dark:text-[#8E8F90] whitespace-nowrap">
                         {formatDate(req.submissionDate || req.createdAt)}
                       </td>
 
@@ -1152,9 +1166,9 @@ export function UnifiedServiceRequestsView({
                             e.stopPropagation();
                             handleOpenReview(req);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0C4A4E]/10 hover:bg-[#0C4A4E] text-[#0C4A4E] hover:text-white dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500 dark:hover:text-[#031F21] font-bold text-[11px] transition-all cursor-pointer"
+                          className="hw-pill-btn !px-3.5 !py-1.5 !rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                           <span>مراجعة</span>
                         </button>
                       </td>
@@ -1169,24 +1183,25 @@ export function UnifiedServiceRequestsView({
 
       <AnimatePresence>
         {selectedRequest && selectedParsed && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 hw-dialog-scrim">
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, scale: 0.97, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 12 }}
               transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-              className="bg-white dark:bg-[#042426] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+              className="hw-dialog-surface rounded-2xl shadow-none dark:border-white/[0.08] w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
             >
-              <div className="px-6 py-4 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between gap-4 bg-[#F7FAFA] dark:bg-[#031F21]">
+              <div className="px-6 py-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between gap-4 bg-white dark:bg-[#192022]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#0C4A4E] text-white flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-5 h-5" />
+                  <div className="relative shrink-0">
+                    <ServiceIconTile icon={ShieldCheck} tone="teal" size="md" />
+                    <span className="hw-gold-dot absolute -top-0.5 -right-0.5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base font-black text-[#0F2F33] dark:text-white">
+                      <h2 className="text-base font-black text-[#163D42] dark:text-[#F4F7F7]">
                         مراجعة الطلب{" "}
-                        <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-teal-300">
+                        <span className="font-mono tabular-nums text-[#0C4A4E] dark:text-[#D9B462]">
                           #{selectedRequest.requestNumber}
                         </span>
                       </h2>
@@ -1202,7 +1217,7 @@ export function UnifiedServiceRequestsView({
                           selectedRequest.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA] mt-0.5">
+                    <p className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] mt-0.5">
                       {selectedRequest.serviceTypeName} • {selectedRequest.branchName}
                     </p>
                   </div>
@@ -1211,34 +1226,35 @@ export function UnifiedServiceRequestsView({
                 <button
                   type="button"
                   onClick={() => setSelectedRequest(null)}
-                  className="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+                  aria-label="إغلاق"
+                  className="p-2 rounded-xl hover:bg-[#F0F5F4] dark:hover:bg-[#283336] text-[#2C2C2E] dark:text-white cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="p-6 overflow-y-auto space-y-5 text-xs">
-                <div className="p-4 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#E7EEEB] dark:border-[#BFE5DF]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     {selectedParsed.photoUrl ? (
                       <img
                         src={selectedParsed.photoUrl}
                         alt={selectedRequest.personFullName}
-                        className="w-14 h-14 rounded-xl object-cover border border-[#DCE7E5]"
+                        className="w-14 h-14 rounded-xl object-cover border border-[#E2EAE7] dark:border-white/[0.08]"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-xl bg-[#0C4A4E]/10 dark:bg-teal-500/15 text-[#0C4A4E] dark:text-teal-300 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] text-[#147A77] dark:text-white flex items-center justify-center">
                         <User className="w-6 h-6" />
                       </div>
                     )}
                     <div>
-                      <div className="text-sm font-black text-[#0F2F33] dark:text-white">
+                      <div className="text-sm font-black text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedRequest.personFullName}
                       </div>
-                      <div className="text-[11px] text-[#4A6B6F] dark:text-[#8FB0AA] font-mono tabular-nums mt-0.5">
+                      <div className="text-[11px] text-[#456A6D] dark:text-[#8E9B9D] font-mono tabular-nums mt-0.5">
                         الرقم الوطني: {selectedRequest.nationalNumber}
                       </div>
-                      <div className="text-[11px] text-[#6B8C90] font-mono tabular-nums mt-0.5">
+                      <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] font-mono tabular-nums mt-0.5">
                         تاريخ التقديم:{" "}
                         {formatDateTime(
                           selectedRequest.submissionDate || selectedRequest.createdAt
@@ -1249,12 +1265,12 @@ export function UnifiedServiceRequestsView({
                 </div>
 
                 {selectedParsed.citizenNote && (
-                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 space-y-1.5">
-                    <div className="flex items-center gap-2 font-black text-amber-900 dark:text-amber-200 text-xs">
-                      <MessageSquare className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <div className="p-4 rounded-xl bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border border-[#C29B48]/30 dark:border-[#D9B462]/25 space-y-1.5">
+                    <div className="flex items-center gap-2 font-black text-[#7D5E1F] dark:text-[#D9B462] text-xs">
+                      <MessageSquare className="w-4 h-4 text-[#C29B48] dark:text-white" />
                       <span>ملاحظة المواطن المرفقة من التطبيق</span>
                     </div>
-                    <p className="text-xs text-amber-950 dark:text-amber-100 leading-relaxed whitespace-pre-wrap">
+                    <p className="text-xs text-[#163D42] dark:text-[#F4F7F7] leading-relaxed whitespace-pre-wrap">
                       {selectedParsed.citizenNote}
                     </p>
                   </div>
@@ -1262,19 +1278,19 @@ export function UnifiedServiceRequestsView({
 
                 {selectedParsed.details.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="font-black text-[#0F2F33] dark:text-white text-xs">
+                    <h3 className="font-black text-[#163D42] dark:text-[#F4F7F7] text-xs">
                       بيانات الطلب المسجلة
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {selectedParsed.details.map((field) => (
                         <div
                           key={field.key}
-                          className="p-3 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#E7EEEB] dark:border-[#BFE5DF]/10 flex items-center justify-between gap-2"
+                          className="p-3 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.06] flex items-center justify-between gap-2"
                         >
-                          <span className="text-[#4A6B6F] dark:text-[#8FB0AA] font-semibold">
+                          <span className="text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                             {field.label}:
                           </span>
-                          <span className="font-bold text-[#0F2F33] dark:text-white font-mono tabular-nums">
+                          <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] font-mono tabular-nums">
                             {field.value}
                           </span>
                         </div>
@@ -1285,16 +1301,16 @@ export function UnifiedServiceRequestsView({
 
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-black text-[#0F2F33] dark:text-white text-xs flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-[#0C4A4E] dark:text-teal-300" />
+                    <h3 className="font-black text-[#163D42] dark:text-[#F4F7F7] text-xs flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-[#147A77] dark:text-white" />
                       <span>المرفقات والوثائق ({selectedParsed.attachments.length})</span>
                     </h3>
                     {selectedParsed.attachments.length > 0 && (
                       <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                           allAttachmentsVerified
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                            ? "bg-emerald-50 text-[#126B58] border-emerald-200/80 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
+                            : "bg-[#C29B48]/10 text-[#9A762D] border-[#C29B48]/30 dark:bg-[#D9B462]/12 dark:text-[#D9B462] dark:border-[#D9B462]/25"
                         }`}
                       >
                         {allAttachmentsVerified
@@ -1305,7 +1321,7 @@ export function UnifiedServiceRequestsView({
                   </div>
 
                   {selectedParsed.attachments.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-dashed border-[#DCE7E5] dark:border-[#BFE5DF]/20 text-center text-[#6B8C90]">
+                    <div className="p-4 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-dashed border-[#E2EAE7] dark:border-white/[0.08] text-center text-[#6D898A] dark:text-[#8E9B9D]">
                       لا توجد مستندات مرفقة مع هذا الطلب.
                     </div>
                   ) : (
@@ -1317,18 +1333,18 @@ export function UnifiedServiceRequestsView({
                             key={att.id}
                             className={`p-3 rounded-xl border transition-all flex flex-col gap-2.5 ${
                               isVerified
-                                ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700/50"
-                                : "bg-[#F7FAFA] dark:bg-[#031F21] border-[#DCE7E5] dark:border-[#BFE5DF]/15"
+                                ? "bg-emerald-50/50 dark:bg-[#20C373]/8 border-emerald-300/80 dark:border-[#20C373]/30"
+                                : "bg-[#F0F5F4] dark:bg-[#212A2D] border-[#E2EAE7] dark:border-white/[0.08]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
                                 {att.kind === "image" ? (
-                                  <ImageIcon className="w-4 h-4 text-[#0C4A4E] dark:text-teal-300 shrink-0" />
+                                  <ImageIcon className="w-4 h-4 text-[#147A77] dark:text-white shrink-0" />
                                 ) : (
-                                  <FileText className="w-4 h-4 text-[#0C4A4E] dark:text-teal-300 shrink-0" />
+                                  <FileText className="w-4 h-4 text-[#147A77] dark:text-white shrink-0" />
                                 )}
-                                <span className="font-bold text-[#0F2F33] dark:text-white truncate">
+                                <span className="font-bold text-[#163D42] dark:text-[#F4F7F7] truncate">
                                   {att.label}
                                 </span>
                               </div>
@@ -1336,9 +1352,9 @@ export function UnifiedServiceRequestsView({
                                 <button
                                   type="button"
                                   onClick={() => handleViewAttachment(att)}
-                                  className="px-2.5 py-1 rounded-lg bg-[#0C4A4E] text-white text-[11px] font-bold hover:bg-[#09383B] flex items-center gap-1 cursor-pointer"
+                                  className="hw-coral-btn !px-2.5 !py-1 !rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                                 >
-                                  <Eye className="w-3 h-3" />
+                                  <Eye className="w-3 h-3 text-white" />
                                   <span>معاينة</span>
                                 </button>
                                 <a
@@ -1350,10 +1366,10 @@ export function UnifiedServiceRequestsView({
                                       transitionPendingToUnderReview(selectedRequest);
                                     }
                                   }}
-                                  className="p-1.5 rounded-lg border border-[#DCE7E5] dark:border-[#BFE5DF]/20 text-[#4A6B6F] dark:text-[#8FB0AA] hover:bg-white dark:hover:bg-[#05292B]"
+                                  className="p-1.5 rounded-lg border border-[#E2EAE7] dark:border-white/[0.08] bg-white dark:bg-[#192022] text-[#2C2C2E] dark:text-white hover:bg-[#E6F1EE] dark:hover:bg-[#283336] transition-colors"
                                   title="فتح في نافذة جديدة"
                                 >
-                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <ExternalLink className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                                 </a>
                               </div>
                             </div>
@@ -1362,7 +1378,7 @@ export function UnifiedServiceRequestsView({
                               <button
                                 type="button"
                                 onClick={() => handleViewAttachment(att)}
-                                className="w-full h-28 rounded-xl overflow-hidden border border-[#E7EEEB] dark:border-[#BFE5DF]/10 bg-white dark:bg-[#021718] cursor-pointer"
+                                className="w-full h-28 rounded-xl overflow-hidden border border-[#E2EAE7] dark:border-white/[0.08] bg-white dark:bg-[#192022] cursor-pointer"
                               >
                                 <img
                                   src={att.url}
@@ -1377,8 +1393,8 @@ export function UnifiedServiceRequestsView({
                               onClick={() => toggleAttachmentVerified(att.id)}
                               className={`w-full py-1.5 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                 isVerified
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-white dark:bg-[#042426] border border-[#DCE7E5] dark:border-[#BFE5DF]/20 text-[#355A5E] dark:text-[#A9C9C4] hover:border-emerald-500"
+                                  ? "bg-[#126B58] dark:bg-[#20C373] text-white dark:text-[#121718]"
+                                  : "bg-white dark:bg-[#192022] border border-[#E2EAE7] dark:border-white/[0.08] text-[#163D42] dark:text-[#F4F7F7] hover:border-[#126B58] dark:hover:border-[#20C373]"
                               }`}
                             >
                               {isVerified ? (
@@ -1403,11 +1419,11 @@ export function UnifiedServiceRequestsView({
                 {selectedRequest.rejectionReason &&
                   (selectedRequest.status === "Rejected" ||
                     selectedRequest.status === "Cancelled") && (
-                    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-1">
-                      <div className="font-bold text-rose-800 dark:text-rose-200">
+                    <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-[#FF5A52]/12 border border-rose-200/80 dark:border-[#FF5A52]/25 space-y-1">
+                      <div className="font-bold text-[#C8433E] dark:text-[#FF5A52]">
                         {selectedRequest.status === "Cancelled" ? "سبب الإلغاء:" : "سبب الرفض:"}
                       </div>
-                      <p className="text-rose-900 dark:text-rose-100">
+                      <p className="text-[#163D42] dark:text-[#F4F7F7]">
                         {selectedRequest.rejectionReason}
                       </p>
                     </div>
@@ -1419,7 +1435,7 @@ export function UnifiedServiceRequestsView({
                   !isRejecting &&
                   !isCancelling && (
                     <div className="space-y-1.5">
-                      <label className="block font-bold text-[#355A5E] dark:text-[#A9C9C4]">
+                      <label className="block font-bold text-[#163D42] dark:text-[#F4F7F7]">
                         ملاحظة إضافية (اختياري):
                       </label>
                       <textarea
@@ -1427,14 +1443,14 @@ export function UnifiedServiceRequestsView({
                         value={optionalNote}
                         onChange={(e) => setOptionalNote(e.target.value)}
                         placeholder="ملاحظة إضافية..."
-                        className="w-full rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#DCE7E5] dark:border-[#BFE5DF]/15 p-3 text-xs text-[#0F2F33] dark:text-white focus:outline-none focus:border-[#0C4A4E]"
+                        className="w-full hw-filter-input rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.08] p-3 text-xs text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#147A77]"
                       />
                     </div>
                   )}
 
                 {isRejecting && (
-                  <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 space-y-2.5">
-                    <label className="block font-bold text-rose-800 dark:text-rose-200">
+                  <div className="p-4 rounded-xl bg-rose-50/90 dark:bg-[#FF5A52]/12 border border-rose-200/80 dark:border-[#FF5A52]/25 space-y-2.5">
+                    <label className="block font-bold text-[#C8433E] dark:text-[#FF5A52]">
                       سبب رفض الطلب (مطلوب):
                     </label>
                     <textarea
@@ -1442,26 +1458,26 @@ export function UnifiedServiceRequestsView({
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
                       placeholder="أدخل سبب الرفض..."
-                      className="w-full rounded-lg bg-white dark:bg-[#031F21] border border-rose-300 dark:border-rose-700/50 p-2.5 text-xs text-rose-950 dark:text-rose-100 focus:outline-none focus:border-rose-500"
+                      className="w-full rounded-xl bg-white dark:bg-[#192022] border border-rose-300 dark:border-[#FF5A52]/35 p-2.5 text-xs text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#C8433E] dark:focus:border-[#FF5A52]"
                     />
                   </div>
                 )}
 
                 {isCancelling && (
-                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 space-y-3">
+                  <div className="p-4 rounded-xl bg-[#C29B48]/10 dark:bg-[#D9B462]/12 border border-[#C29B48]/30 dark:border-[#D9B462]/25 space-y-3">
                     {selectedParsed.citizenNote && (
-                      <div className="p-3 rounded-xl bg-white/80 dark:bg-[#031F21] border border-amber-300 dark:border-amber-700/50 space-y-1">
-                        <div className="text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                          <MessageSquare className="w-3.5 h-3.5" />
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#192022] border border-[#C29B48]/30 dark:border-[#D9B462]/25 space-y-1">
+                        <div className="text-[11px] font-bold text-[#9A762D] dark:text-[#D9B462] flex items-center gap-1.5">
+                          <MessageSquare className="w-3.5 h-3.5 text-[#C29B48] dark:text-white" />
                           <span>ملاحظة المواطن من التطبيق:</span>
                         </div>
-                        <p className="text-xs text-[#0F2F33] dark:text-white">
+                        <p className="text-xs text-[#163D42] dark:text-[#F4F7F7]">
                           {selectedParsed.citizenNote}
                         </p>
                       </div>
                     )}
                     <div className="space-y-1.5">
-                      <label className="block font-bold text-amber-900 dark:text-amber-200">
+                      <label className="block font-bold text-[#9A762D] dark:text-[#D9B462]">
                         سبب إلغاء الطلب (اختياري):
                       </label>
                       <textarea
@@ -1469,35 +1485,35 @@ export function UnifiedServiceRequestsView({
                         value={cancellationReason}
                         onChange={(e) => setCancellationReason(e.target.value)}
                         placeholder="اكتب سبب إلغاء الطلب..."
-                        className="w-full rounded-xl bg-white dark:bg-[#031F21] border border-amber-300 dark:border-amber-700/50 p-2.5 text-xs text-amber-950 dark:text-amber-100 focus:outline-none focus:border-amber-500"
+                        className="w-full rounded-xl bg-white dark:bg-[#192022] border border-[#C29B48]/40 dark:border-[#D9B462]/30 p-2.5 text-xs text-[#163D42] dark:text-[#F4F7F7] placeholder:text-[#6D898A] dark:placeholder:text-[#8E8F90] focus:outline-none focus:border-[#C29B48] dark:focus:border-[#D9B462]"
                       />
                     </div>
                   </div>
                 )}
 
                 {selectedRequest.statusHistory && selectedRequest.statusHistory.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/10">
-                    <h3 className="font-black text-[#0F2F33] dark:text-white text-xs flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#6B8C90]" />
+                  <div className="space-y-2 pt-2 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                    <h3 className="font-black text-[#163D42] dark:text-[#F4F7F7] text-xs flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#6D898A] dark:text-white" />
                       <span>سجل تغييرات الحالة</span>
                     </h3>
                     <div className="space-y-1.5">
                       {selectedRequest.statusHistory.map((h) => (
                         <div
                           key={h.id}
-                          className="p-2.5 rounded-xl bg-[#F7FAFA] dark:bg-[#031F21] border border-[#E7EEEB] dark:border-[#BFE5DF]/10 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                          className="p-2.5 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#E2EAE7] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px]"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-[#0F2F33] dark:text-white">
+                            <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                               {REQUEST_STATUS_LABELS[h.status] || h.status}
                             </span>
                             {h.note && (
-                              <span className="text-[#4A6B6F] dark:text-[#8FB0AA]">
+                              <span className="text-[#456A6D] dark:text-[#8E9B9D]">
                                 - {h.note}
                               </span>
                             )}
                           </div>
-                          <span className="font-mono tabular-nums text-[#6B8C90]">
+                          <span className="font-mono tabular-nums text-[#6D898A] dark:text-[#8E8F90]">
                             {formatDateTime(h.createdAt)}
                           </span>
                         </div>
@@ -1507,18 +1523,18 @@ export function UnifiedServiceRequestsView({
                 )}
 
                 {modalError && (
-                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/40 flex items-center gap-2 text-xs text-rose-800 dark:text-rose-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <div className="p-3 rounded-xl bg-rose-50/90 dark:bg-[#FF5A52]/12 border border-rose-200/80 dark:border-[#FF5A52]/25 flex items-center gap-2 text-xs text-[#C8433E] dark:text-[#FF5A52]">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="font-semibold">{modalError}</span>
                   </div>
                 )}
               </div>
 
-              <div className="px-6 py-4 border-t border-[#E7EEEB] dark:border-[#BFE5DF]/15 bg-[#F7FAFA] dark:bg-[#031F21] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-4 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 bg-white dark:bg-[#192022] flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setSelectedRequest(null)}
-                  className="hw-pill-btn !px-4 !py-2 text-xs font-bold cursor-pointer"
+                  className="hw-dialog-cancel-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   إغلاق
                 </button>
@@ -1532,7 +1548,7 @@ export function UnifiedServiceRequestsView({
                           setIsRejecting(false);
                           setModalError(null);
                         }}
-                        className="hw-pill-btn !px-4 !py-2 text-xs font-bold cursor-pointer"
+                        className="hw-dialog-cancel-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
                       >
                         تراجع
                       </button>
@@ -1540,7 +1556,7 @@ export function UnifiedServiceRequestsView({
                         type="button"
                         onClick={() => handleStatusChange("Rejected")}
                         disabled={actionLoading}
-                        className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="px-5 py-2 rounded-xl bg-[#C8433E] hover:bg-[#AE3530] dark:bg-[#D9433C] dark:hover:bg-[#E6514A] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                       >
                         {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                         <span>تأكيد الرفض</span>
@@ -1554,7 +1570,7 @@ export function UnifiedServiceRequestsView({
                           setIsCancelling(false);
                           setModalError(null);
                         }}
-                        className="hw-pill-btn !px-4 !py-2 text-xs font-bold cursor-pointer"
+                        className="hw-dialog-cancel-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
                       >
                         تراجع
                       </button>
@@ -1562,7 +1578,7 @@ export function UnifiedServiceRequestsView({
                         type="button"
                         onClick={handleCancelRequest}
                         disabled={actionLoading}
-                        className="px-5 py-2 rounded-full bg-[#0C4A4E] hover:bg-[#052F31] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="hw-coral-btn !px-5 !py-2 !rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                       >
                         {actionLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                         <span>تأكيد الإلغاء</span>
@@ -1577,7 +1593,7 @@ export function UnifiedServiceRequestsView({
                             <button
                               type="button"
                               onClick={() => setIsCancelling(true)}
-                              className="px-4 py-2 rounded-full border border-amber-300 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                              className="px-4 py-2 rounded-xl border border-[#C29B48]/40 dark:border-[#D9B462]/35 text-[#9A762D] dark:text-[#D9B462] hover:bg-[#C29B48]/10 dark:hover:bg-[#D9B462]/12 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                             >
                               <Ban className="w-3.5 h-3.5" />
                               <span>إلغاء</span>
@@ -1586,7 +1602,7 @@ export function UnifiedServiceRequestsView({
                             <button
                               type="button"
                               onClick={() => setIsRejecting(true)}
-                              className="px-4 py-2 rounded-full border border-rose-300 dark:border-rose-700/50 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold text-xs cursor-pointer"
+                              className="px-4 py-2 rounded-xl border border-rose-300 dark:border-[#FF5A52]/35 text-[#C8433E] dark:text-[#FF5A52] hover:bg-rose-50 dark:hover:bg-[#FF5A52]/12 font-bold text-xs cursor-pointer"
                             >
                               رفض
                             </button>
@@ -1599,7 +1615,7 @@ export function UnifiedServiceRequestsView({
                           type="button"
                           onClick={() => handleStatusChange("Approved")}
                           disabled={actionLoading}
-                          className="hw-coral-btn !px-5 !py-2 text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          className="hw-coral-btn !px-5 !py-2 !rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                         >
                           {actionLoading ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1616,7 +1632,7 @@ export function UnifiedServiceRequestsView({
                           type="button"
                           onClick={() => handleStatusChange("Issued")}
                           disabled={actionLoading}
-                          className="px-5 py-2 rounded-lg bg-[#126B58] hover:bg-[#0C4A4E] text-white font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          className="px-5 py-2 rounded-xl bg-[#126B58] hover:bg-[#0C4A4E] dark:bg-[#20C373] dark:hover:bg-[#19A962] text-white dark:text-[#121718] font-bold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                         >
                           {actionLoading ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1638,7 +1654,7 @@ export function UnifiedServiceRequestsView({
       <AnimatePresence>
         {previewAttachment && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 hw-dialog-scrim"
             onClick={() => setPreviewAttachment(null)}
           >
             <motion.div
@@ -1646,10 +1662,10 @@ export function UnifiedServiceRequestsView({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#042426] rounded-xl shadow-2xl border border-[#DCE7E5] dark:border-[#BFE5DF]/15 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+              className="hw-dialog-surface rounded-2xl shadow-none dark:border-white/[0.08] w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
             >
-              <div className="px-5 py-3.5 border-b border-[#E7EEEB] dark:border-[#BFE5DF]/15 flex items-center justify-between">
-                <span className="font-bold text-sm text-[#0F2F33] dark:text-white">
+              <div className="px-5 py-3.5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12 flex items-center justify-between">
+                <span className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                   {previewAttachment.label}
                 </span>
                 <div className="flex items-center gap-2">
@@ -1659,19 +1675,20 @@ export function UnifiedServiceRequestsView({
                     rel="noopener noreferrer"
                     className="hw-pill-btn !px-3 !py-1.5 text-xs font-bold flex items-center gap-1"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                     <span>فتح في تبويب جديد</span>
                   </a>
                   <button
                     type="button"
                     onClick={() => setPreviewAttachment(null)}
-                    className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    aria-label="إغلاق"
+                    className="p-1.5 rounded-xl hover:bg-[#F0F5F4] dark:hover:bg-[#283336] text-[#2C2C2E] dark:text-white cursor-pointer transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
-              <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-slate-100 dark:bg-[#021718]">
+              <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-[#F0F5F4] dark:bg-[#121718]">
                 {previewAttachment.kind === "image" ? (
                   <img
                     src={previewAttachment.url}

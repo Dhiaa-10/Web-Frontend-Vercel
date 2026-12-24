@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   RefreshCw,
   Users,
+  CreditCard,
+  Baby,
+  HeartCrack,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { civilRegistryService } from "@/lib/api/civilRegistryService";
@@ -73,25 +76,33 @@ export default function CivilRegistryReportsPage() {
       service: "البطاقات الشخصية المعتمدة",
       count: cards.length,
       percentage: totalDocuments > 0 ? Math.round((cards.length / totalDocuments) * 100) : 0,
-      color: "bg-[#0C4A4E] dark:bg-[#147A77]",
+      color: "bg-[#0C4A4E] dark:bg-[#178A86]",
+      icon: CreditCard,
+      iconCls: "text-[#0C4A4E] dark:text-white",
     },
     {
       service: "القيود والسجلات العائلية",
       count: families.length,
       percentage: totalDocuments > 0 ? Math.round((families.length / totalDocuments) * 100) : 0,
-      color: "bg-[#147A77] dark:bg-[#178A86]",
+      color: "bg-[#147A77] dark:bg-[#20C373]",
+      icon: Users,
+      iconCls: "text-[#147A77] dark:text-white",
     },
     {
       service: "شهادات الميلاد المسجلة",
       count: births.length,
       percentage: totalDocuments > 0 ? Math.round((births.length / totalDocuments) * 100) : 0,
-      color: "bg-[#45B0A8]",
+      color: "bg-sky-600 dark:bg-sky-400",
+      icon: Baby,
+      iconCls: "text-sky-600 dark:text-white",
     },
     {
       service: "شهادات الوفاة المقيدة",
       count: deaths.length,
       percentage: totalDocuments > 0 ? Math.round((deaths.length / totalDocuments) * 100) : 0,
-      color: "bg-rose-600 dark:bg-rose-500",
+      color: "bg-[#C8433E] dark:bg-[#FF5A52]",
+      icon: HeartCrack,
+      iconCls: "text-[#C8433E] dark:text-white",
     },
   ];
 
@@ -167,7 +178,7 @@ export default function CivilRegistryReportsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77]" />
+              <span className="hw-gold-dot" />
               <span>
                 تقارير ومؤشرات السجل المدني • {user?.branchName || "الفرع المركزي"} • الفترة: {reportingPeriod}
               </span>
@@ -209,9 +220,9 @@ export default function CivilRegistryReportsPage() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="p-3.5 bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-700/40 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs flex items-center gap-2 font-semibold"
+            className="p-3.5 bg-emerald-500/10 dark:bg-[#20C373]/12 border border-emerald-500/20 dark:border-[#20C373]/25 text-[#126B58] dark:text-[#20C373] rounded-xl text-xs flex items-center gap-2 font-semibold"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>تم تصدير التقرير بصيغة CSV.</span>
           </motion.div>
         )}
@@ -219,11 +230,15 @@ export default function CivilRegistryReportsPage() {
 
       <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <StaggerItem className="lg:col-span-5">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
-            <span className="text-sm text-[#456A6D] dark:text-[#BFE5DF]/85 font-bold">
-              إجمالي الوثائق المسجلة
-            </span>
-            <div className="text-4xl font-black text-[#163D42] dark:text-white mt-2 tabular-nums">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between shadow-none hw-gold-accent-line dark:border-white/[0.08]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-[#456A6D] dark:text-[#8E9B9D] font-bold flex items-center gap-2">
+                <span className="hw-gold-dot" />
+                <span>إجمالي الوثائق المسجلة</span>
+              </span>
+              <span className="hw-gold-badge">سجل موثق</span>
+            </div>
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
               {loading ? "..." : <AnimatedCounter value={totalDocuments} locale="en-US" />}
             </div>
           </BentoCard>
@@ -231,19 +246,19 @@ export default function CivilRegistryReportsPage() {
 
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 البطاقات الشخصية
               </span>
-              <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-2 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#126B58] dark:text-[#20C373] mt-2 tabular-nums">
                 {loading ? "..." : <AnimatedCounter value={cards.length} locale="en-US" />}
               </div>
             </BentoCard>
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 القيود العائلية
               </span>
               <div className="text-2xl font-extrabold text-purple-700 dark:text-purple-300 mt-2 tabular-nums">
@@ -253,11 +268,11 @@ export default function CivilRegistryReportsPage() {
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
-              <span className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
+              <span className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                 كادر وموظفو الفرع
               </span>
-              <div className="text-2xl font-extrabold text-[#163D42] dark:text-white mt-2 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#163D42] dark:text-[#F4F7F7] mt-2 tabular-nums">
                 {loading ? "..." : <AnimatedCounter value={employees.length} locale="en-US" />}
               </div>
             </BentoCard>
@@ -266,14 +281,16 @@ export default function CivilRegistryReportsPage() {
       </StaggerGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <BentoCard className="lg:col-span-6 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none">
+        <BentoCard className="lg:col-span-6 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none dark:border-white/[0.08]">
           <div className="flex items-start gap-2.5">
-            <BarChart3 className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF] mt-0.5 shrink-0" />
+            <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+              <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+            </div>
             <div>
-              <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                 المؤشر البياني للوثائق الصادرة
               </h3>
-              <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                 توزيع البطاقات والقيود والوقائع الحيوية
               </p>
             </div>
@@ -282,37 +299,54 @@ export default function CivilRegistryReportsPage() {
           <CapsuleBarChart items={chartItems} height={190} />
         </BentoCard>
 
-        <BentoCard className="lg:col-span-6 p-6 rounded-xl space-y-5 shadow-none">
-          <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-            توزيع الوثائق الصادرة حسب النوع
-          </h3>
-          <div className="space-y-4">
-            {serviceBreakdown.map((item, idx) => (
-              <div key={idx} className="hw-glass-subtle p-3.5 space-y-2 text-xs">
-                <div className="flex justify-between font-semibold text-[#163D42] dark:text-[#E6F1EE]">
-                  <span>{item.service}</span>
-                  <span className="font-mono tabular-nums font-bold">
-                    {item.count.toLocaleString("en-US")} وثيقة ({item.percentage}%)
-                  </span>
+        <BentoCard className="lg:col-span-6 p-6 rounded-xl space-y-5 shadow-none dark:border-white/[0.08]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+              <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+            </div>
+            <h3 className="text-sm font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
+              توزيع الوثائق الصادرة حسب النوع
+            </h3>
+          </div>
+          <div className="space-y-3">
+            {serviceBreakdown.map((item, idx) => {
+              const ItemIcon = item.icon;
+              return (
+                <div
+                  key={idx}
+                  className="hw-glass-subtle p-3.5 space-y-2.5 text-xs"
+                >
+                  <div className="flex justify-between items-center font-semibold text-[#163D42] dark:text-[#F4F7F7] pb-2 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                    <span className="flex items-center gap-2">
+                      <ItemIcon className={`w-4 h-4 shrink-0 ${item.iconCls}`} />
+                      <span>{item.service}</span>
+                    </span>
+                    <span className="font-mono tabular-nums font-bold">
+                      {item.count.toLocaleString("en-US")} وثيقة ({item.percentage}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-[#E2EAE7] dark:bg-[#121718] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-700 ${item.color}`}
+                      style={{ width: `${item.percentage}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-2.5 bg-[#E7EEEB] dark:bg-[#031F21] rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-700 ${item.color}`}
-                    style={{ width: `${item.percentage}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </BentoCard>
       </div>
 
-      <BentoCard className="p-6 rounded-xl space-y-4 shadow-none">
-        <h3 className="text-sm font-extrabold text-[#163D42] dark:text-white flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-          كادر الفرع المسؤول عن معالجة المعاملات
-        </h3>
+      <BentoCard className="p-6 rounded-xl space-y-4 shadow-none dark:border-white/[0.08]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+          </div>
+          <h3 className="text-sm font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
+            كادر الفرع المسؤول عن معالجة المعاملات
+          </h3>
+        </div>
         <div className="hw-table-wrap">
           <table className="w-full text-right text-xs">
             <thead>
@@ -327,31 +361,31 @@ export default function CivilRegistryReportsPage() {
             <tbody>
               {employees.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#6D898A] dark:text-[#BFE5DF]/70">
+                  <td colSpan={5} className="py-8 text-center text-[#6D898A] dark:text-[#8E9B9D]">
                     لا يوجد موظفون مقيدون في هذا الفرع حالياً.
                   </td>
                 </tr>
               ) : (
                 employees.map((emp) => (
                   <tr key={emp.id}>
-                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       {emp.fullName}
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#BFE5DF]">
+                    <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#0C4A4E] dark:text-[#7FD8D1]">
                       {emp.employeeNumber}
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                       {emp.nationalNumber}
                     </td>
-                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#E6F1EE]">
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                       {emp.roleLabel}
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           emp.isActive
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40"
-                            : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40"
+                            ? "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25"
+                            : "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25"
                         }`}
                       >
                         {emp.isActive ? "نشط" : "موقوف"}

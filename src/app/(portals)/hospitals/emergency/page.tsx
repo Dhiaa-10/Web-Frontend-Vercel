@@ -32,6 +32,7 @@ import {
   StaggerItem,
   AnimatedCounter,
 } from "@/components/motion";
+import { ServiceIconTile, HW_ICON_ROW } from "@/components/ui";
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 
@@ -43,8 +44,7 @@ const EMPTY_VITAL_SIGNS = {
   triageLevel: "",
 };
 
-const TRIAGE_INPUT_CLS =
-  "w-full px-3.5 py-2.5 bg-white/80 dark:bg-[#042426]/80 border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/20 rounded-xl text-[#163D42] dark:text-[#F1F6F4] font-mono text-xs placeholder:text-[#6D898A] dark:placeholder:text-[#93B4B1] focus:ring-2 focus:ring-[#147A77] focus:outline-none transition";
+const TRIAGE_INPUT_CLS = "hw-filter-input font-mono text-xs";
 
 function EmergencyTriageContent() {
   const { toast } = useNotification();
@@ -190,14 +190,14 @@ function EmergencyTriageContent() {
       <BentoCard variant="hero" className="rounded-xl p-6 md:p-7 shadow-none">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-200 border border-rose-400/30 backdrop-blur-md mb-2.5">
-              <AlertOctagon className="w-3.5 h-3.5 text-rose-300 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#C8433E]/25 text-white border border-[#FF5A52]/35 mb-2.5">
+              <AlertOctagon className="w-3.5 h-3.5 text-[#FF5A52] animate-pulse" />
               <span>وحدة الفرز السريري وطب الطوارئ</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold text-white">
               الاستعلام الإسعافي السريع
             </h1>
-            <p className="text-[#BFE5DF]/80 text-xs md:text-sm mt-1">
+            <p className="text-[#BFE5DF]/80 dark:text-[#8E9B9D] text-xs md:text-sm mt-1">
               عرض فصيلة الدم والحساسيات الدوائية وجهة اتصال الطوارئ عند الحالات الحرجة
             </p>
           </div>
@@ -211,7 +211,7 @@ function EmergencyTriageContent() {
                 placeholder="أدخل الرقم الوطني للمصاب (11 رقماً)..."
                 value={nationalIdInput}
                 onChange={(e) => setNationalIdInput(e.target.value)}
-                className="w-full pl-4 pr-10 py-2.5 bg-white/10 border border-white/20 rounded-full text-white text-xs font-mono placeholder:text-[#BFE5DF]/65 focus:outline-none focus:border-[#BFE5DF]/60 focus:bg-white/15 transition"
+                className="w-full pl-4 pr-10 py-2.5 bg-white/10 border border-white/20 rounded-xl text-white text-xs font-mono placeholder:text-white/60 focus:outline-none focus:border-[#178A86] focus:bg-white/15 transition"
               />
             </div>
             <button type="submit" className="hw-coral-btn shrink-0 py-2.5 px-5">
@@ -230,15 +230,13 @@ function EmergencyTriageContent() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl p-5 border border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/30 shadow-none flex items-start gap-4">
-              <div className="p-2.5 bg-amber-500/15 rounded-xl text-amber-700 dark:text-amber-300 shrink-0">
-                <AlertCircle className="w-5 h-5" />
-              </div>
+            <BentoCard className="rounded-xl p-5 border-[var(--gold-border)] bg-[var(--gold-soft)] flex items-start gap-4">
+              <ServiceIconTile icon={AlertCircle} tone="gold" size="md" />
               <div>
-                <h3 className="font-bold text-sm text-amber-900 dark:text-amber-200">
+                <h3 className="font-bold text-sm text-[#163D42] dark:text-[#F4F7F7]">
                   الخدمة غير متوفرة حالياً
                 </h3>
-                <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-1 leading-relaxed">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1 leading-relaxed">
                   خدمة استعلام سجلات الطوارئ غير متاحة حالياً.
                 </p>
               </div>
@@ -258,15 +256,15 @@ function EmergencyTriageContent() {
             className="space-y-6"
           >
             {!patientRecord.isVisibleToPerson && !emergencyOverrideActive ? (
-              <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6 md:p-8 space-y-6">
+              <BentoCard className="rounded-xl p-6 md:p-8 space-y-6">
                 <div className="max-w-xl mx-auto text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-amber-500/12 border border-amber-500/25 flex items-center justify-center mx-auto text-amber-600 dark:text-amber-300">
-                    <Lock className="w-8 h-8" />
+                  <div className="flex justify-center">
+                    <ServiceIconTile icon={Lock} tone="gold" size="lg" />
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#163D42] dark:text-white">
+                  <h2 className="text-lg font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                     السجل الطبي التفصيلي محجوب وفق إعدادات خصوصية المواطن
                   </h2>
-                  <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 leading-relaxed">
+                  <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] leading-relaxed">
                     تم تقييد عرض السجل الطبي التفصيلي عبر تطبيق هويتي، وتُعرض بيانات الطوارئ الأساسية فقط أدناه.
                   </p>
 
@@ -279,34 +277,34 @@ function EmergencyTriageContent() {
                       <span>تفعيل صلاحية الطوارئ الاستثنائية</span>
                     </button>
                   </div>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300 font-mono">
+                  <p className="text-[11px] text-[var(--gold-ink)] font-mono">
                     * يتم توثيق تفعيل صلاحية الطوارئ في سجلات التدقيق المركزية.
                   </p>
                 </div>
 
-                <div className="pt-6 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                  <h4 className="text-[#163D42] dark:text-white font-bold text-xs mb-4 flex items-center gap-2">
-                    <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                <div className="pt-6 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                  <h4 className="text-[#163D42] dark:text-[#F4F7F7] font-bold text-xs mb-4 flex items-center gap-2">
+                    <AlertOctagon className="w-4 h-4 text-[#C8433E] dark:text-[#FF5A52]" />
                     بيانات الطوارئ الأساسية:
                   </h4>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                      <div className="text-xs text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1.5">
+                    <div className="p-4 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28">
+                      <div className="text-xs text-[#C8433E] dark:text-[#FF5A52] font-bold flex items-center gap-1.5">
                         <Droplets className="w-3.5 h-3.5" />
                         <span>فصيلة الدم المعتمدة</span>
                       </div>
                       <div
-                        className="text-3xl font-black text-rose-900 dark:text-rose-200 font-mono tabular-nums mt-1.5"
+                        className="text-3xl font-black text-[#C8433E] dark:text-[#FF5A52] font-mono tabular-nums mt-1.5"
                         dir="ltr"
                       >
                         {patientRecord.bloodGroup}
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                      <div className="text-xs text-amber-800 dark:text-amber-300 font-bold mb-1 flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <div className="p-4 rounded-xl bg-[var(--gold-soft)] border border-[var(--gold-border)]">
+                      <div className="text-xs text-[var(--gold-ink)] font-bold mb-1 flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" />
                         الحساسيات وموانع الأدوية
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -314,14 +312,14 @@ function EmergencyTriageContent() {
                           patientRecord.allergies!.map((al, idx) => (
                             <span
                               key={idx}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-500/15 text-amber-800 dark:text-amber-200 rounded-full border border-amber-500/25 text-xs font-semibold"
+                              className="hw-gold-badge"
                             >
                               <AlertTriangle className="w-3 h-3 shrink-0" />
                               <span>{al}</span>
                             </span>
                           ))
                         ) : (
-                          <span className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                          <span className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                             لا توجد حساسيات مسجلة
                           </span>
                         )}
@@ -329,16 +327,16 @@ function EmergencyTriageContent() {
                     </div>
 
                     <div className="hw-glass-subtle p-4 rounded-xl">
-                      <div className="text-xs text-[#0C4A4E] dark:text-[#BFE5DF] font-bold mb-1 flex items-center gap-1">
-                        <Phone className="w-3.5 h-3.5" />
+                      <div className="text-xs text-[#0C4A4E] dark:text-[#F4F7F7] font-bold mb-1 flex items-center gap-1.5">
+                        <Phone className={`w-3.5 h-3.5 ${HW_ICON_ROW}`} />
                         جهة اتصال الطوارئ (الأقارب)
                       </div>
-                      <div className="text-xs text-[#163D42] dark:text-white font-bold mt-1">
+                      <div className="text-xs text-[#163D42] dark:text-[#F4F7F7] font-bold mt-1">
                         {patientRecord.emergencyContactName || "غير محدد"}
                       </div>
                       <a
                         href={`tel:${patientRecord.emergencyContactPhone}`}
-                        className="text-[#0C4A4E] dark:text-[#BFE5DF] font-mono tabular-nums text-xs hover:underline flex items-center gap-1 mt-1 font-bold"
+                        className="text-[#0C4A4E] dark:text-[#178A86] font-mono tabular-nums text-xs hover:underline flex items-center gap-1 mt-1 font-bold"
                       >
                         <Phone className="w-3 h-3" />
                         {patientRecord.emergencyContactPhone || "غير مسجل"}
@@ -350,9 +348,9 @@ function EmergencyTriageContent() {
             ) : (
               <div className="space-y-6">
                 {emergencyOverrideActive && (
-                  <BentoCard className="rounded-xl p-3.5 border border-rose-500/30 bg-rose-500/10 shadow-none text-rose-800 dark:text-rose-200 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <BentoCard className="rounded-xl p-3.5 border-[#F5C2BF] dark:border-[#FF5A52]/28 bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] text-xs flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Unlock className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                      <Unlock className="w-4 h-4 shrink-0" />
                       <span className="font-semibold">
                         تم تفعيل صلاحية الفرز الطارئ الاستثنائي وعرض السجل الكامل لهذا المريض.
                       </span>
@@ -365,13 +363,13 @@ function EmergencyTriageContent() {
                   <StaggerItem className="sm:col-span-3 lg:col-span-2">
                     <BentoCard
                       interactive
-                      className="rounded-xl border border-rose-500/30 shadow-none p-5 h-full flex flex-col justify-between"
+                      className="rounded-xl border-[#F5C2BF] dark:border-[#FF5A52]/28 p-5 h-full flex flex-col justify-between overflow-hidden"
                     >
-                      <span className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                      <span className="text-xs font-bold text-[#C8433E] dark:text-[#FF5A52]">
                         فصيلة الدم المعتمدة
                       </span>
                       <div
-                        className="text-3xl md:text-4xl font-black text-rose-700 dark:text-rose-300 font-mono tabular-nums mt-1.5"
+                        className="text-3xl md:text-4xl font-black text-[#C8433E] dark:text-[#FF5A52] font-mono tabular-nums mt-1.5"
                         dir="ltr"
                       >
                         {patientRecord.bloodGroup}
@@ -382,12 +380,12 @@ function EmergencyTriageContent() {
                   <StaggerItem>
                     <BentoCard
                       interactive
-                      className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+                      className="rounded-xl p-4 h-full flex flex-col justify-between"
                     >
-                      <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                      <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                         الحساسيات الدوائية
                       </span>
-                      <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                      <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
                         <AnimatedCounter value={(patientRecord.allergies || []).length} />
                       </div>
                     </BentoCard>
@@ -396,12 +394,12 @@ function EmergencyTriageContent() {
                   <StaggerItem>
                     <BentoCard
                       interactive
-                      className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+                      className="rounded-xl p-4 h-full flex flex-col justify-between"
                     >
-                      <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                      <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                         الأمراض المزمنة
                       </span>
-                      <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                      <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
                         <AnimatedCounter value={patientRecord.chronicDiseases.length} />
                       </div>
                     </BentoCard>
@@ -410,43 +408,43 @@ function EmergencyTriageContent() {
                   <StaggerItem>
                     <BentoCard
                       interactive
-                      className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-4 h-full flex flex-col justify-between"
+                      className="rounded-xl p-4 h-full flex flex-col justify-between"
                     >
-                      <span className="text-[11px] font-semibold text-[#6D898A] dark:text-[#93B4B1]">
+                      <span className="text-[11px] font-semibold text-[#456A6D] dark:text-[#8E9B9D]">
                         العمليات السابقة
                       </span>
-                      <div className="text-2xl font-bold text-[#163D42] dark:text-white tabular-nums mt-1.5">
+                      <div className="text-2xl font-bold text-[#163D42] dark:text-[#F4F7F7] tabular-nums mt-1.5">
                         <AnimatedCounter value={patientRecord.operations.length} />
                       </div>
                     </BentoCard>
                   </StaggerItem>
                 </StaggerGrid>
 
-                <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-6">
-                  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+                <BentoCard className="rounded-xl p-6">
+                  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                     <div className="flex items-center gap-4">
                       {patientPhoto ? (
                         <img
                           src={patientPhoto}
                           alt={patientName}
-                          className="w-16 h-16 rounded-xl object-cover border border-rose-500/25 shadow-xs shrink-0"
+                          className="w-16 h-16 rounded-xl object-cover border border-[#F5C2BF] dark:border-[#FF5A52]/28 shrink-0"
                         />
                       ) : (
                         <div
-                          className="w-16 h-16 rounded-xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-700 dark:text-rose-300 font-black text-2xl font-mono tabular-nums shadow-xs shrink-0"
+                          className="w-16 h-16 rounded-xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 flex items-center justify-center text-[#C8433E] dark:text-[#FF5A52] font-black text-2xl font-mono tabular-nums shrink-0"
                           dir="ltr"
                         >
                           {patientBloodGroup}
                         </div>
                       )}
                       <div>
-                        <h2 className="text-[#163D42] dark:text-white font-extrabold text-lg">
+                        <h2 className="text-[#163D42] dark:text-[#F4F7F7] font-extrabold text-lg">
                           {patientName}
                         </h2>
-                        <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 flex items-center gap-3 mt-1 flex-wrap">
+                        <div className="text-xs text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-3 mt-1 flex-wrap">
                           <span className="font-mono tabular-nums">الرقم الوطني: {patientNid}</span>
                           <span>•</span>
-                          <span className="text-rose-700 dark:text-rose-300 font-bold">
+                          <span className="text-[#C8433E] dark:text-[#FF5A52] font-bold">
                             فصيلة الدم: <span dir="ltr">{patientBloodGroup}</span>
                           </span>
                           {patientDob && (
@@ -468,7 +466,7 @@ function EmergencyTriageContent() {
                           )}
                         </div>
                         {(patientBirthPlace || patientMaritalLabel !== "—" || patientResidence || patientPhone) && (
-                          <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] flex items-center gap-3 mt-1 flex-wrap">
+                          <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] flex items-center gap-3 mt-1 flex-wrap">
                             {patientBirthPlace && <span>محل الميلاد: {patientBirthPlace}</span>}
                             {patientMaritalLabel !== "—" && <span>الحالة: {patientMaritalLabel}</span>}
                             {patientResidence && <span>العنوان: {patientResidence}</span>}
@@ -484,19 +482,19 @@ function EmergencyTriageContent() {
 
                     <div className="hw-glass-subtle p-3.5 rounded-xl flex items-center gap-3">
                       <div>
-                        <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                        <div className="text-[11px] text-[#6D898A] dark:text-[#8E8F90]">
                           هاتف الطوارئ (الأقارب):
                         </div>
-                        <div className="text-xs text-[#163D42] dark:text-white font-bold">
+                        <div className="text-xs text-[#163D42] dark:text-[#F4F7F7] font-bold">
                           {patientRecord.emergencyContactName || "غير محدد"}
                         </div>
-                        <div className="text-xs text-[#0C4A4E] dark:text-[#BFE5DF] font-mono tabular-nums font-bold">
+                        <div className="text-xs text-[#0C4A4E] dark:text-[#178A86] font-mono tabular-nums font-bold">
                           {patientRecord.emergencyContactPhone || "غير مسجل"}
                         </div>
                       </div>
                       <a
                         href={`tel:${patientRecord.emergencyContactPhone}`}
-                        className="hw-coral-btn p-2.5 rounded-full"
+                        className="hw-coral-btn p-2.5 rounded-xl"
                         aria-label="اتصال سريع بالطوارئ"
                       >
                         <Phone className="w-4 h-4" />
@@ -505,14 +503,14 @@ function EmergencyTriageContent() {
                   </div>
 
                   <div className="mt-5">
-                    <h4 className="text-xs font-bold text-[#163D42] dark:text-white mb-3 flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                      المؤشرات الحيوية الأولية عند الوصول:
+                    <h4 className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] mb-3 flex items-center gap-2.5">
+                      <ServiceIconTile icon={Activity} tone="teal" size="sm" />
+                      <span>المؤشرات الحيوية الأولية عند الوصول:</span>
                     </h4>
 
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
                       <div>
-                        <label className="block text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+                        <label className="block text-[#456A6D] dark:text-[#8E9B9D] mb-1 font-semibold">
                           ضغط الدم
                         </label>
                         <input
@@ -527,7 +525,7 @@ function EmergencyTriageContent() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+                        <label className="block text-[#456A6D] dark:text-[#8E9B9D] mb-1 font-semibold">
                           النبض (نبضة/دقيقة)
                         </label>
                         <input
@@ -542,7 +540,7 @@ function EmergencyTriageContent() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+                        <label className="block text-[#456A6D] dark:text-[#8E9B9D] mb-1 font-semibold">
                           تشبع الأكسجين (%)
                         </label>
                         <input
@@ -557,7 +555,7 @@ function EmergencyTriageContent() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+                        <label className="block text-[#456A6D] dark:text-[#8E9B9D] mb-1 font-semibold">
                           الحرارة (°C)
                         </label>
                         <input
@@ -572,7 +570,7 @@ function EmergencyTriageContent() {
                         />
                       </div>
                       <div className="col-span-2 md:col-span-1">
-                        <label className="block text-[#456A6D] dark:text-[#BFE5DF]/80 mb-1 font-semibold">
+                        <label className="block text-[#456A6D] dark:text-[#8E9B9D] mb-1 font-semibold">
                           تصنيف الفرز
                         </label>
                         <select
@@ -580,7 +578,7 @@ function EmergencyTriageContent() {
                           onChange={(e) =>
                             setVitalSigns({ ...vitalSigns, triageLevel: e.target.value })
                           }
-                          className={`${TRIAGE_INPUT_CLS} text-rose-700 dark:text-rose-300 font-bold`}
+                          className={`${TRIAGE_INPUT_CLS} text-[#C8433E] dark:text-[#FF5A52] font-bold`}
                         >
                           <option value="" disabled>
                             اختر تصنيف الفرز...
@@ -604,92 +602,92 @@ function EmergencyTriageContent() {
                 </BentoCard>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 md:p-6 space-y-4">
-                    <h4 className="text-[#163D42] dark:text-white font-bold text-xs flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                      الحساسيات وموانع الأدوية
+                  <BentoCard className="rounded-xl p-5 md:p-6 space-y-4">
+                    <h4 className="text-[#163D42] dark:text-[#F4F7F7] font-bold text-xs flex items-center gap-2.5">
+                      <ServiceIconTile icon={AlertTriangle} tone="gold" size="sm" />
+                      <span>الحساسيات وموانع الأدوية</span>
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {(patientRecord.allergies || []).length > 0 ? (
                         patientRecord.allergies!.map((al, idx) => (
                           <div
                             key={idx}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/12 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs font-semibold"
+                            className="hw-gold-badge py-1.5 px-3"
                           >
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>حساسية: {al}</span>
                           </div>
                         ))
                       ) : (
-                        <span className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                        <span className="text-xs text-[#6D898A] dark:text-[#8E8F90]">
                           لا توجد حساسيات مسجلة
                         </span>
                       )}
                     </div>
 
-                    <h4 className="text-[#163D42] dark:text-white font-bold text-xs flex items-center gap-2 pt-3 border-t border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
-                      <Heart className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                      الأمراض المزمنة النشطة
+                    <h4 className="text-[#163D42] dark:text-[#F4F7F7] font-bold text-xs flex items-center gap-2.5 pt-3 border-t border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
+                      <ServiceIconTile icon={Heart} tone="danger" size="sm" />
+                      <span>الأمراض المزمنة النشطة</span>
                     </h4>
                     <div className="space-y-2 text-xs">
                       {patientRecord.chronicDiseases.length > 0 ? (
                         patientRecord.chronicDiseases.map((cd) => (
                           <div
                             key={cd.id}
-                            className="hw-glass-subtle p-3 rounded-lg flex items-center justify-between gap-2"
+                            className="hw-glass-subtle p-3 rounded-xl flex items-center justify-between gap-2"
                           >
                             <div>
-                              <span className="font-bold text-[#163D42] dark:text-white">
+                              <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                                 {cd.diseaseName}
                               </span>
                               {cd.medications && (
-                                <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] mt-0.5">
+                                <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] mt-0.5">
                                   الأدوية المداومة: {cd.medications.join("، ")}
                                 </div>
                               )}
                             </div>
                             {cd.severity && (
-                              <span className="px-2.5 py-0.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 rounded-full text-[11px] font-bold">
+                              <span className="px-2.5 py-0.5 bg-[#FCECEB] dark:bg-[#FF5A52]/12 text-[#C8433E] dark:text-[#FF5A52] border border-[#F5C2BF] dark:border-[#FF5A52]/28 rounded-full text-[11px] font-bold">
                                 {cd.severity}
                               </span>
                             )}
                           </div>
                         ))
                       ) : (
-                        <span className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                        <span className="text-xs text-[#6D898A] dark:text-[#8E8F90]">
                           لا توجد أمراض مزمنة مسجلة
                         </span>
                       )}
                     </div>
                   </BentoCard>
 
-                  <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-5 md:p-6 space-y-4">
-                    <h4 className="text-[#163D42] dark:text-white font-bold text-xs flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-[#147A77] dark:text-[#BFE5DF]" />
-                      العمليات الجراحية السابقة
+                  <BentoCard className="rounded-xl p-5 md:p-6 space-y-4">
+                    <h4 className="text-[#163D42] dark:text-[#F4F7F7] font-bold text-xs flex items-center gap-2.5">
+                      <ServiceIconTile icon={Shield} tone="teal" size="sm" />
+                      <span>العمليات الجراحية السابقة</span>
                     </h4>
                     <div className="space-y-2 text-xs">
                       {patientRecord.operations.length > 0 ? (
                         patientRecord.operations.map((op) => (
-                          <div key={op.id} className="hw-glass-subtle p-3.5 rounded-lg space-y-1">
+                          <div key={op.id} className="hw-glass-subtle p-3.5 rounded-xl space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-[#163D42] dark:text-white">
+                              <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                                 {op.operationName}
                               </span>
                               <span
-                                className="text-[#6D898A] dark:text-[#93B4B1] font-mono tabular-nums text-[11px]"
+                                className="text-[#8E8F90] font-mono tabular-nums text-[11px]"
                                 dir="ltr"
                               >
                                 {formatDate(op.operationDate)}
                               </span>
                             </div>
-                            <div className="text-[11px] text-[#6D898A] dark:text-[#93B4B1]">
+                            <div className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D]">
                               {op.hospitalName} • الجراح: {op.surgeonName}
                             </div>
                           </div>
                         ))
                       ) : (
-                        <span className="text-xs text-[#6D898A] dark:text-[#93B4B1]">
+                        <span className="text-xs text-[#6D898A] dark:text-[#8E8F90]">
                           لا توجد عمليات جراحية سابقة
                         </span>
                       )}
@@ -707,71 +705,74 @@ function EmergencyTriageContent() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-3xl p-6 space-y-5">
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-[#0C4A4E]/10 dark:border-[#BFE5DF]/12">
+            <BentoCard className="rounded-2xl p-6 space-y-5">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-[#EAEAEA]/70 dark:border-[#8E8F90]/12">
                 <div className="flex items-center gap-4">
                   {patientCitizen.photoUrl ? (
                     <img
                       src={patientCitizen.photoUrl}
                       alt={patientCitizen.fullName}
-                      className="w-16 h-16 rounded-2xl object-cover border border-rose-500/25 shrink-0"
+                      className="w-16 h-16 rounded-2xl object-cover border border-[#F5C2BF] dark:border-[#FF5A52]/28 shrink-0"
                     />
                   ) : (
                     <div
-                      className="w-16 h-16 rounded-2xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-700 dark:text-rose-300 font-black text-2xl font-mono shrink-0"
+                      className="w-16 h-16 rounded-2xl bg-[#FCECEB] dark:bg-[#FF5A52]/12 border border-[#F5C2BF] dark:border-[#FF5A52]/28 flex items-center justify-center text-[#C8433E] dark:text-[#FF5A52] font-black text-2xl font-mono shrink-0"
                       dir="ltr"
                     >
                       {patientCitizen.bloodType || "—"}
                     </div>
                   )}
                   <div>
-                    <h2 className="text-[#163D42] dark:text-white font-extrabold text-lg">
+                    <h2 className="text-[#163D42] dark:text-[#F4F7F7] font-extrabold text-lg">
                       {patientCitizen.fullName}
                     </h2>
-                    <div className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 flex items-center gap-3 mt-1 flex-wrap">
+                    <div className="text-xs text-[#456A6D] dark:text-[#8E9B9D] flex items-center gap-3 mt-1 flex-wrap">
                       <span className="font-mono">الرقم الوطني: {patientCitizen.nationalNumber}</span>
                       <span>•</span>
-                      <span className="text-rose-700 dark:text-rose-300 font-bold">
+                      <span className="text-[#C8433E] dark:text-[#FF5A52] font-bold">
                         فصيلة الدم: <span dir="ltr">{patientCitizen.bloodType || "غير مسجلة"}</span>
                       </span>
                     </div>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25">
-                  {isServiceUnavailable
-                    ? "بيانات الهوية وفصيلة الدم من السجل المدني (خدمة EHR غير متوفرة)"
-                    : "بيانات الهوية وفصيلة الدم من السجل المدني (لا يوجد سجل طبي مسجل)"}
+                <span className="hw-gold-badge">
+                  <span className="hw-gold-dot" />
+                  <span>
+                    {isServiceUnavailable
+                      ? "بيانات الهوية وفصيلة الدم من السجل المدني (خدمة EHR غير متوفرة)"
+                      : "بيانات الهوية وفصيلة الدم من السجل المدني (لا يوجد سجل طبي مسجل)"}
+                  </span>
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="hw-glass-subtle p-3 rounded-2xl">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">تاريخ الميلاد</span>
-                  <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                <div className="hw-glass-subtle p-3 rounded-xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">تاريخ الميلاد</span>
+                  <span className="font-mono font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                     {patientCitizen.dateOfBirth ? formatDate(patientCitizen.dateOfBirth) : "—"}
                   </span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">محل الميلاد</span>
-                  <span className="font-bold text-[#163D42] dark:text-white">
+                <div className="hw-glass-subtle p-3 rounded-xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">محل الميلاد</span>
+                  <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">
                     {patientCitizen.placeOfBirth || "—"}
                   </span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الجنس</span>
-                  <span className="font-bold text-[#163D42] dark:text-white">{patientGenderLabel}</span>
+                <div className="hw-glass-subtle p-3 rounded-xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">الجنس</span>
+                  <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">{patientGenderLabel}</span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">الحالة الاجتماعية</span>
-                  <span className="font-bold text-[#163D42] dark:text-white">{patientMaritalLabel}</span>
+                <div className="hw-glass-subtle p-3 rounded-xl">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">الحالة الاجتماعية</span>
+                  <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">{patientMaritalLabel}</span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl col-span-2">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">العنوان والسكن</span>
-                  <span className="font-bold text-[#163D42] dark:text-white">{patientResidence || "—"}</span>
+                <div className="hw-glass-subtle p-3 rounded-xl col-span-2">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">العنوان والسكن</span>
+                  <span className="font-bold text-[#163D42] dark:text-[#F4F7F7]">{patientResidence || "—"}</span>
                 </div>
-                <div className="hw-glass-subtle p-3 rounded-2xl col-span-2">
-                  <span className="text-[11px] text-[#6D898A] dark:text-[#93B4B1] block">رقم الهاتف</span>
-                  <span className="font-mono font-bold text-[#163D42] dark:text-white" dir="ltr">
+                <div className="hw-glass-subtle p-3 rounded-xl col-span-2">
+                  <span className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] block">رقم الهاتف</span>
+                  <span className="font-mono font-bold text-[#163D42] dark:text-[#F4F7F7]" dir="ltr">
                     {patientCitizen.phoneNumber || "—"}
                   </span>
                 </div>
@@ -786,12 +787,14 @@ function EmergencyTriageContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-16 text-center text-[#6D898A] dark:text-[#93B4B1]">
-              <AlertOctagon className="w-12 h-12 mx-auto mb-3 text-rose-600 dark:text-rose-400" />
-              <h3 className="text-[#163D42] dark:text-white text-base font-bold">
+            <BentoCard className="rounded-xl p-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+              <div className="flex justify-center mb-3">
+                <ServiceIconTile icon={AlertOctagon} tone="danger" size="lg" />
+              </div>
+              <h3 className="text-[#163D42] dark:text-[#F4F7F7] text-base font-bold">
                 لم يتم العثور على سجل بالرقم الوطني المدخل
               </h3>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1">
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
                 تأكد من كتابة الرقم الوطني المكون من 11 رقماً بدقة.
               </p>
             </BentoCard>
@@ -804,14 +807,14 @@ function EmergencyTriageContent() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: EASE_SMOOTH }}
           >
-            <BentoCard className="rounded-xl border border-[#0C4A4E]/15 dark:border-[#BFE5DF]/15 shadow-none p-16 text-center text-[#6D898A] dark:text-[#93B4B1]">
-              <div className="w-16 h-16 rounded-xl bg-[#E6F1EE] dark:bg-[#0C4A4E]/60 text-[#0C4A4E] dark:text-[#BFE5DF] flex items-center justify-center mx-auto mb-4">
-                <Heart className="w-8 h-8" />
+            <BentoCard className="rounded-xl p-16 text-center text-[#6D898A] dark:text-[#8E9B9D]">
+              <div className="flex justify-center mb-4">
+                <ServiceIconTile icon={Heart} tone="danger" size="lg" />
               </div>
-              <h3 className="text-[#163D42] dark:text-white text-base font-bold">
+              <h3 className="text-[#163D42] dark:text-[#F4F7F7] text-base font-bold">
                 الاستعلام عن بيانات الطوارئ
               </h3>
-              <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/75 mt-1.5 max-w-md mx-auto">
+              <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1.5 max-w-md mx-auto">
                 ابحث بالرقم الوطني للمصاب لعرض بيانات الطوارئ.
               </p>
             </BentoCard>

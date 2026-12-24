@@ -39,27 +39,27 @@ import {
 const REQUEST_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   Issued: {
     label: "تم الإصدار",
-    cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40",
+    cls: "bg-emerald-500/10 text-[#126B58] border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25",
   },
   Approved: {
     label: "معتمد",
-    cls: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-700/40",
+    cls: "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:bg-sky-400/12 dark:text-sky-300 dark:border-sky-400/25",
   },
   UnderReview: {
     label: "قيد المراجعة",
-    cls: "bg-teal-50 text-[#0C4A4E] border-teal-200 dark:bg-teal-950/50 dark:text-[#BFE5DF] dark:border-teal-700/40",
+    cls: "bg-[#147A77]/10 text-[#0C4A4E] border-[#147A77]/20 dark:bg-[#178A86]/15 dark:text-[#7FD8D1] dark:border-[#178A86]/25",
   },
   Rejected: {
     label: "مرفوض",
-    cls: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700/40",
+    cls: "bg-rose-500/10 text-[#C8433E] border-rose-500/20 dark:bg-[#FF5A52]/12 dark:text-[#FF5A52] dark:border-[#FF5A52]/25",
   },
   Cancelled: {
     label: "ملغي",
-    cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/40",
+    cls: "bg-[#163D42]/[0.06] text-[#456A6D] border-[#163D42]/12 dark:bg-[#8E9B9D]/12 dark:text-[#8E9B9D] dark:border-[#8E9B9D]/20",
   },
   Pending: {
     label: "قيد الانتظار",
-    cls: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/40",
+    cls: "bg-[#C29B48]/11 text-[#8A6A24] border-[#C29B48]/28 dark:bg-[#D9B462]/13 dark:text-[#D9B462] dark:border-[#D9B462]/30",
   },
 };
 
@@ -188,7 +188,7 @@ function CivilRegistryDashboardContent() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#BFE5DF]/25 text-[#BFE5DF] text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-[#147A77]" />
+              <span className="hw-gold-dot" />
               <span>
                 مصلحة الأحوال المدنية والسجل المدني • {user?.branchName || "الفرع المركزي"} • الفترة: {reportingPeriod}
               </span>
@@ -204,26 +204,20 @@ function CivilRegistryDashboardContent() {
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {!isSuperAdmin && user?.branchName && (
-                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 p-1">
+                <div className="hw-segmented">
                   <button
                     type="button"
                     onClick={() => setViewScope("branch")}
-                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      viewScope === "branch"
-                        ? "bg-[#BFE5DF] text-[#052F31]"
-                        : "text-white/80 hover:text-white"
-                    }`}
+                    data-active={viewScope === "branch"}
+                    className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
                   >
                     فرعنا فقط ({user.branchName})
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewScope("all")}
-                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      viewScope === "all"
-                        ? "bg-[#BFE5DF] text-[#052F31]"
-                        : "text-white/80 hover:text-white"
-                    }`}
+                    data-active={viewScope === "all"}
+                    className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
                   >
                     كافة الفروع
                   </button>
@@ -279,19 +273,20 @@ function CivilRegistryDashboardContent() {
 
       <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <StaggerItem className="lg:col-span-5">
-          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between border-[#0C4A4E]/25 dark:border-[#BFE5DF]/25 shadow-none">
+          <BentoCard interactive className="p-6 rounded-xl h-full flex flex-col justify-between shadow-none hw-gold-accent-line dark:border-white/[0.08]">
             <div className="flex justify-between items-center gap-2 mb-3">
-              <p className="text-sm text-[#456A6D] dark:text-[#BFE5DF]/85 font-bold">
-                البطاقات الشخصية السارية
+              <p className="text-sm text-[#456A6D] dark:text-[#8E9B9D] font-bold flex items-center gap-2">
+                <span className="hw-gold-dot" />
+                <span>البطاقات الشخصية السارية</span>
               </p>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700/40">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-[#126B58] border border-emerald-500/20 dark:bg-[#20C373]/12 dark:text-[#20C373] dark:border-[#20C373]/25">
                 سارية
               </span>
             </div>
-            <div className="text-4xl font-black text-[#163D42] dark:text-white tabular-nums tracking-tight">
+            <div className="text-4xl font-black text-[#163D42] dark:text-[#F4F7F7] tabular-nums tracking-tight">
               <AnimatedCounter value={totalActiveCards} locale="en-US" />
             </div>
-            <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70 mt-3 tabular-nums">
+            <p className="text-xs text-[#6D898A] dark:text-[#8E8F90] mt-3 tabular-nums">
               من إجمالي {branchCards.length.toLocaleString("en-US")} بطاقة مسجلة بالنطاق
             </p>
           </BentoCard>
@@ -299,55 +294,55 @@ function CivilRegistryDashboardContent() {
 
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
               <div className="flex justify-between items-center gap-2 mb-3">
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                   القيود والبطاقات العائلية
                 </p>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-700/40 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 border border-purple-500/20 dark:bg-purple-400/12 dark:text-purple-300 dark:border-purple-400/25 shrink-0">
                   معتمدة
                 </span>
               </div>
-              <div className="text-2xl font-extrabold text-purple-900 dark:text-purple-200 tabular-nums">
+              <div className="text-2xl font-extrabold text-purple-900 dark:text-purple-300 tabular-nums">
                 <AnimatedCounter value={totalFamilies} locale="en-US" />
               </div>
-              <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              <p className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2">
                 عقود زواج وسجلات أسر موثقة
               </p>
             </BentoCard>
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
               <div className="flex justify-between items-center gap-2 mb-3">
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                   شهادات الميلاد الصادرة
                 </p>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-700/40 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-700 border border-sky-500/20 dark:bg-sky-400/12 dark:text-sky-300 dark:border-sky-400/25 shrink-0">
                   مقيد
                 </span>
               </div>
-              <div className="text-2xl font-extrabold text-sky-800 dark:text-sky-200 tabular-nums">
+              <div className="text-2xl font-extrabold text-sky-800 dark:text-sky-300 tabular-nums">
                 <AnimatedCounter value={totalBirths} locale="en-US" />
               </div>
-              <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              <p className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2">
                 أرقام وطنية ممنوحة للمواليد
               </p>
             </BentoCard>
           </StaggerItem>
 
           <StaggerItem>
-            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none">
+            <BentoCard interactive className="p-5 rounded-xl h-full flex flex-col justify-between shadow-none dark:border-white/[0.08]">
               <div className="flex justify-between items-center gap-2 mb-3">
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/80 font-semibold">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] font-semibold">
                   شهادات الوفاة المسجلة
                 </p>
                 <span className="hw-coral-chip shrink-0">مثبت</span>
               </div>
-              <div className="text-2xl font-extrabold text-rose-800 dark:text-rose-200 tabular-nums">
+              <div className="text-2xl font-extrabold text-[#C8433E] dark:text-[#FF5A52] tabular-nums">
                 <AnimatedCounter value={totalDeaths} locale="en-US" />
               </div>
-              <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/65 mt-2">
+              <p className="text-[11px] text-[#6D898A] dark:text-[#8E8F90] mt-2">
                 إيقاف قيود وتحديث سجلات
               </p>
             </BentoCard>
@@ -356,15 +351,17 @@ function CivilRegistryDashboardContent() {
       </StaggerGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <BentoCard className="lg:col-span-7 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none">
+        <BentoCard className="lg:col-span-7 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none dark:border-white/[0.08]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <BarChart3 className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF] mt-0.5 shrink-0" />
+              <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+              </div>
               <div>
-                <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+                <h3 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                   التوزيع الإحصائي لوثائق ومعاملات السجل المدني
                 </h3>
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                   توزيع الإصدارات والقيود في النطاق المحدد
                 </p>
               </div>
@@ -375,22 +372,24 @@ function CivilRegistryDashboardContent() {
               className="hw-pill-btn !px-3.5 !py-1.5 text-xs"
             >
               <span>التقارير التفصيلية</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
             </Link>
           </div>
 
           <CapsuleBarChart items={chartItems} height={195} />
         </BentoCard>
 
-        <BentoCard className="lg:col-span-5 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none">
+        <BentoCard className="lg:col-span-5 p-6 rounded-xl flex flex-col justify-between gap-4 shadow-none dark:border-white/[0.08]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-start gap-2.5">
-              <Clock className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF] mt-0.5 shrink-0" />
+              <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+              </div>
               <div>
-                <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+                <h3 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
                   أحدث طلبات الخدمة الواردة
                 </h3>
-                <p className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+                <p className="text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                   أحدث الطلبات الواردة للمراجعة
                 </p>
               </div>
@@ -398,22 +397,22 @@ function CivilRegistryDashboardContent() {
 
             <Link
               href="/civil-registry/requests"
-              className="text-xs font-bold text-[#147A77] dark:text-[#BFE5DF] hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-[#147A77] dark:text-[#7FD8D1] hover:underline flex items-center gap-1"
             >
               <span>الكل</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
             </Link>
           </div>
 
           <div className="space-y-2.5 flex-1">
             {loading ? (
-              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+              <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#6D898A] dark:text-[#8E9B9D]">
                 <RefreshCw className="w-4 h-4 animate-spin text-[#147A77]" />
                 <span>جاري تحميل الطلبات...</span>
               </div>
             ) : recentRequests.length === 0 ? (
-              <div className="hw-glass-subtle p-6 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
-                <Clock className="w-7 h-7 mx-auto mb-2 opacity-60 text-[#147A77]" />
+              <div className="hw-glass-subtle p-6 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
+                <Clock className="w-7 h-7 mx-auto mb-2 opacity-60 text-[#147A77] dark:text-[#8E8F90]" />
                 لا توجد طلبات خدمة واردة حالياً.
               </div>
             ) : (
@@ -427,14 +426,14 @@ function CivilRegistryDashboardContent() {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono tabular-nums font-bold text-[11px] text-[#0C4A4E] dark:text-[#BFE5DF]">
+                        <span className="font-mono tabular-nums font-bold text-[11px] text-[#0C4A4E] dark:text-[#7FD8D1]">
                           {req.requestNumber}
                         </span>
-                        <span className="text-xs font-bold text-[#163D42] dark:text-white truncate">
+                        <span className="text-xs font-bold text-[#163D42] dark:text-[#F4F7F7] truncate">
                           {req.personFullName}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#6D898A] dark:text-[#BFE5DF]/70 truncate mt-0.5">
+                      <p className="text-[11px] text-[#6D898A] dark:text-[#8E9B9D] truncate mt-0.5">
                         {req.serviceName}
                       </p>
                     </div>
@@ -454,38 +453,42 @@ function CivilRegistryDashboardContent() {
       <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StaggerItem>
           <Link href="/civil-registry/id-cards" className="block h-full">
-            <BentoCard interactive className="p-5 rounded-xl h-full group flex items-center justify-between gap-3 shadow-none">
+            <BentoCard interactive className="p-5 rounded-xl h-full group flex items-center justify-between gap-3 shadow-none dark:border-white/[0.08]">
               <div>
-                <div className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-semibold">
+                <div className="text-xs text-[#6D898A] dark:text-[#8E8F90] font-semibold">
                   الهوية الوطنية والبطاقات الشخصية
                 </div>
-                <h4 className="text-base font-extrabold text-[#163D42] dark:text-white mt-1">
+                <h4 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7] mt-1">
                   إدارة البطاقات الشخصية
                 </h4>
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
                   إصدار، تجديد، ومعاينة رقمية للبطاقة
                 </p>
               </div>
-              <CreditCard className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+              <div className="w-10 h-10 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                <CreditCard className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
+              </div>
             </BentoCard>
           </Link>
         </StaggerItem>
 
         <StaggerItem>
           <Link href="/civil-registry/families" className="block h-full">
-            <BentoCard interactive className="p-5 rounded-xl h-full group flex items-center justify-between gap-3 shadow-none">
+            <BentoCard interactive className="p-5 rounded-xl h-full group flex items-center justify-between gap-3 shadow-none dark:border-white/[0.08]">
               <div>
-                <div className="text-xs text-[#6D898A] dark:text-[#BFE5DF]/75 font-semibold">
+                <div className="text-xs text-[#6D898A] dark:text-[#8E8F90] font-semibold">
                   السجل العائلي والزواج
                 </div>
-                <h4 className="text-base font-extrabold text-[#163D42] dark:text-white mt-1">
+                <h4 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7] mt-1">
                   القيود والبطاقات العائلية
                 </h4>
-                <p className="text-xs text-[#456A6D] dark:text-[#BFE5DF]/70 mt-1">
+                <p className="text-xs text-[#456A6D] dark:text-[#8E9B9D] mt-1">
                   إصدار بطاقة عائلية وشجرة الأسرة
                 </p>
               </div>
-              <Users className="w-5 h-5 text-[#147A77] dark:text-[#BFE5DF] shrink-0" />
+              <div className="w-10 h-10 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 text-[#147A77] dark:text-[#178A86]" />
+              </div>
             </BentoCard>
           </Link>
         </StaggerItem>
@@ -504,16 +507,21 @@ function CivilRegistryDashboardContent() {
                   شهادات الميلاد والوفاة
                 </p>
               </div>
-              <ShieldCheck className="w-5 h-5 text-[#0C4A4E] dark:text-[#BFE5DF] shrink-0" />
+              <div className="w-10 h-10 rounded-xl bg-white/75 dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-[#C29B48] dark:text-[#D9B462]" />
+              </div>
             </BentoCard>
           </Link>
         </StaggerItem>
       </StaggerGrid>
 
-      <BentoCard className="p-6 rounded-xl space-y-4 shadow-none">
+      <BentoCard className="p-6 rounded-xl space-y-4 shadow-none dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-extrabold text-[#163D42] dark:text-white">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#F0F5F4] dark:bg-[#212A2D] border border-[#2C2C2E]/15 dark:border-[#8E8F90]/25 text-[#2C2C2E] dark:text-[#8E8F90] flex items-center justify-center shrink-0">
+              <CreditCard className="w-4 h-4 text-[#147A77] dark:text-[#178A86]" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#163D42] dark:text-[#F4F7F7]">
               آخر البطاقات الشخصية الصادرة
             </h3>
           </div>
@@ -523,17 +531,17 @@ function CivilRegistryDashboardContent() {
             className="hw-pill-btn !px-4 !py-2 text-xs"
           >
             <span>عرض كافة البطاقات</span>
-            <ArrowUpRight className="w-4 h-4" />
+            <ArrowUpRight className="w-4 h-4 text-[#2C2C2E] dark:text-white" />
           </Link>
         </div>
 
         {loading ? (
-          <div className="py-12 flex justify-center items-center gap-2 text-[#6D898A] dark:text-[#BFE5DF]/70 text-xs">
+          <div className="py-12 flex justify-center items-center gap-2 text-[#6D898A] dark:text-[#8E9B9D] text-xs">
             <RefreshCw className="w-4 h-4 animate-spin text-[#147A77]" />
             <span>جاري تحميل السجلات...</span>
           </div>
         ) : branchCards.length === 0 ? (
-          <div className="py-10 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+          <div className="py-10 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
             {!isSuperAdmin
               ? "لا توجد بطاقات مسجلة لهذا الفرع حالياً."
               : "لا توجد بطاقات مسجلة حالياً."}
@@ -556,21 +564,21 @@ function CivilRegistryDashboardContent() {
               <tbody className="text-xs">
                 {branchCards.slice(0, 5).map((card) => (
                   <tr key={card.id}>
-                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-white">
+                    <td className="py-3.5 px-4 font-bold text-[#163D42] dark:text-[#F4F7F7]">
                       {card.fullName}
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
+                    <td className="py-3.5 px-4 font-mono tabular-nums font-bold text-[#126B58] dark:text-[#20C373]">
                       {card.nationalNumber}
                     </td>
-                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-4 text-[#456A6D] dark:text-[#8E9B9D]">
                       {card.branchName || "مصلحة الأحوال المدنية"}
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                       <span dir="ltr" className="inline-block">
                         {formatDate(card.issueDate)}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#BFE5DF]/80">
+                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#456A6D] dark:text-[#8E8F90]">
                       <span dir="ltr" className="inline-block">
                         {formatDate(card.expiryDate)}
                       </span>
@@ -582,7 +590,7 @@ function CivilRegistryDashboardContent() {
                       />
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 rounded-full font-bold text-[10px] border border-emerald-200 dark:border-emerald-700/40">
+                      <span className="inline-flex items-center gap-1 text-[#126B58] dark:text-[#20C373] bg-emerald-500/10 dark:bg-[#20C373]/12 px-2.5 py-0.5 rounded-full font-bold text-[10px] border border-emerald-500/20 dark:border-[#20C373]/25">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{card.status || "سارية"}</span>
                       </span>
@@ -592,7 +600,7 @@ function CivilRegistryDashboardContent() {
                         href="/civil-registry/id-cards"
                         className="hw-pill-btn !px-3 !py-1.5 text-[11px]"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5 text-[#2C2C2E] dark:text-white" />
                         <span>معاينة</span>
                       </Link>
                     </td>
@@ -611,7 +619,7 @@ export default function CivilRegistryDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#BFE5DF]/70">
+        <div className="p-8 text-center text-xs text-[#6D898A] dark:text-[#8E9B9D]">
           جاري تحميل لوحة التحكم...
         </div>
       }
